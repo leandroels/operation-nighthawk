@@ -11923,10 +11923,10 @@ HOLDS.shotgun = HOLDS.void = HOLDS.smg = HOLDS.lmg = HOLDS.ar; // zelfde greepma
 // ---------- Wapengegevens ----------
 // hip/ads = spreiding in radialen, kick = terugslag, zoom = beeldhoek bij richten
 const WEAPONS = {
-  ar: { name: 'NV-7 Assault Rifle', dmg: 27, up: [1, 3, 6, 10], rpm: 680, mag: 30, res: 210, auto: true, hip: 0.026, ads: 0.0035, kick: 0.011, zoom: 48, reload: 2.1, head: 3, fx: 'ar', shell: 1 },
+  ar: { name: 'NV-7 Assault Rifle', dmg: 35.1, up: [1, 3, 6, 10], rpm: 680, mag: 30, res: 210, auto: true, hip: 0.026, ads: 0.0035, kick: 0.011, zoom: 48, reload: 2.1, head: 3, fx: 'ar', shell: 1 },
   pistol: { name: 'P9 Service Pistol', dmg: 38, rpm: 380, mag: 14, res: Infinity, hip: 0.02, ads: 0.004, kick: 0.018, zoom: 58, reload: 1.5, head: 3, fx: 'pistol', shell: 0.7 },
-  smg: { name: 'Hornet', dmg: 21, up: [1, 3.2, 6.6, 11.5], rpm: 960, mag: 34, res: 272, auto: true, hip: 0.019, ads: 0.006, kick: 0.007, zoom: 54, reload: 1.7, head: 2.6, fx: 'smg', shell: 0.7, slow: 1.08, special: 'Buy it once' },
-  lmg: { name: 'Steamroller', dmg: 36, up: [1, 3, 6, 10], rpm: 620, mag: 100, res: 400, free: true, auto: true, hip: 0.036, ads: 0.0055, kick: 0.012, zoom: 50, reload: 3.8, head: 2.6, fx: 'lmg', shell: 1.2, slow: 0.86, special: 'Buy it once' },
+  smg: { name: 'Hornet', dmg: 27.3, up: [1, 3.2, 6.6, 11.5], rpm: 960, mag: 34, res: 272, auto: true, hip: 0.019, ads: 0.006, kick: 0.007, zoom: 54, reload: 1.7, head: 2.6, fx: 'smg', shell: 0.7, slow: 1.08, special: 'Buy it once' },
+  lmg: { name: 'Steamroller', dmg: 46.8, up: [1, 3, 6, 10], rpm: 620, mag: 100, res: 400, free: true, auto: true, hip: 0.036, ads: 0.0055, kick: 0.012, zoom: 50, reload: 3.8, head: 2.6, fx: 'lmg', shell: 1.2, slow: 0.86, special: 'Buy it once' },
   shotgun: { name: 'Breaker', dmg: 160, rpm: 78, rate: [1, 1, 1, 2.7], auto3: true, mag: 7, res: 42, mag3: 3, res3: 250, pellets: 9, hip: 0.048, ads: 0.03, kick: 0.05, zoom: 58, reload: 2.4, head: 1.8, falloff: 16, fx: 'shotgun', shell: 1.6, special: 'Survive wave or round 2', at: 2 },
   sniper: { name: 'Falcon Eye', dmg: 500, rpm: 46, burst: 3, mag: 6, res: 36, hip: 0.07, ads: 0, kick: 0.055, zoom: 16, reload: 2.7, head: 4, pierce: true, scope: true, fx: 'sniper', shell: 1.4, special: '10 headshots' },
   rail: { name: 'Lasergun', dmg: 66, rpm: 460, rate: [1, 1.3, 1.65, 2], mag: 40, res: 240, auto: true, hip: 0.012, ads: 0, kick: 0.05, zoom: 42, reload: 2.5, head: 2.5, pierce: true, beam: true, fx: 'rail', special: 'Survive wave or round 4', at: 4 },
@@ -11951,6 +11951,7 @@ const PERKS = {
   boom: { name: 'Frag Head', icon: '✸', col: 0xff5a90, text: 'Headshot kills explode' },
   vamp: { name: 'Bloodthirst', icon: '♥', col: 0xd01838, text: 'Every kill restores 8 health' },
   luck: { name: 'Lucky Shot', icon: '∞', col: 0xd0e060, text: '15% chance a shot costs no ammo' },
+  multi: { name: 'Multi Shot', icon: '×2', col: 0x58f0ff, text: '33% more chance that a shot fires a second bullet for free. At 3 dots every shot fires 2' },
   nade: { name: 'Grenadier', icon: '●', col: 0x90b050, text: '2 extra grenades, 1 extra special grenade (never more than 4) and 25% bigger explosions' },
   plate: { name: 'Steel Plate', icon: '▣', col: 0x5a90c0, text: '50 more armor, plus 40 armor after every wave' },
   slide: { name: 'Battering Ram', icon: '➤', col: 0x40e0b0, text: 'Sliding knocks enemies over', max: 2 },
@@ -12101,6 +12102,8 @@ const P = {
   cp: [0, 0, 0], cv: [0, 0, 0], // veren van de camera
 };
 const Input = { k: {}, fire: false, ads: false };
+// Multi Shot: 33%, 66% en dan altijd een tweede kogel zonder extra munitie
+const twin = () => Math.random() < [0, 0.33, 0.66, 1][Math.min(3, perk('multi'))];
 const W = () => wmod(P.cur), full = w => w.auto || w.auto3 && tier(P.cur) > 2; // Breaker: vol automatisch vanaf de derde upgrade
 const fwd = () => V3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch));
 const eyePos = () => Peek.offset(V3(P.pos.x, P.viewY, P.pos.z));
@@ -12141,6 +12144,7 @@ function fire() {
   const sd = w.steady ?? 1; P.bloom = Math.min(0.03 * sd, P.bloom + 0.003 * sd);
   if (!w.hole && !w.rocket && !w.jet && !w.wind) Aim.bend(from, base); Pad.vib(0.1 + w.kick * 9, 0.22 + w.kick * 8, 55 + Math.min(110, w.kick * 1800), 0.3 + w.kick * 10);
   const right = V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), up = V3().crossVectors(right, base);
+  const shoot = (base, mz, two) => {
   if (w.hole) Hole.fire(from, base, DM); else if (w.wonder) Wonder.fire(w, from, base, DM);
   else if (mini) { // Versterkt pistool: kleine raketten met een klap van 3 meter
     const d = base.clone(), wall = rayWorld(from, d, 1);
@@ -12177,11 +12181,17 @@ function fire() {
       }
       if (!w.pellets || i % 2 === 0) Fx.tracer(mz, ep, tier(P.cur) ? TIERS[tier(P.cur)].col : undefined);
     }
-    if (w.burst) { const hd = [...total.values()].some(t => t.head && !t.blocked), i = bn + 1; P.bq = i < w.burst && a.mag > 0 ? { id: P.cur, i, m: hd ? bm * 2 : 1, t: 0.13 } : null; if (P.bq && hd) Hud.points(`Next shot ×${bm * 2}`, 'gold'); }
+    if (w.burst) { const was = two && P.bq?.m > bm, hd = was || [...total.values()].some(t => t.head && !t.blocked), i = bn + 1; P.bq = i < w.burst && a.mag > 0 ? { id: P.cur, i, m: hd ? bm * 2 : 1, t: 0.13 } : null; if (P.bq && hd && !was) Hud.points(`Next shot ×${bm * 2}`, 'gold'); }
     let anyHead = false, killed = false; const burst = tier(P.cur) >= 2 && P.elem?.[P.cur] || P.cur === 'minigun' && tier('minigun') > 2 ? [...total.values()].filter(t => !t.blocked).map(t => t.pt) : null, hitE = new Set(total.keys()); if (burst && !burst.length && missP) burst.push(missP);
-    for (const [e, t] of total) { if (t.blocked) { total.delete(e); Hud.marker(false, false, true); continue; } anyHead ||= t.head || t.weak; Game.cash += 10; if (tier(P.cur) >= 2) element(e, P.cur, t.dmg, t.pt); killed = Foes.hurt(e, t.dmg, { src: w.name, head: t.head, mine: true }) || killed; }
+    for (const [e, t] of total) { if (t.blocked) { total.delete(e); Hud.marker(false, false, true); continue; } anyHead ||= t.head || t.weak; if (!two) Game.cash += 10; if (tier(P.cur) >= 2) element(e, P.cur, t.dmg, t.pt); killed = Foes.hurt(e, t.dmg, { src: w.name, head: t.head, mine: true }) || killed; }
     if (burst?.length) killed = elementBurst(burst, P.cur, w.dmg * DM * (w.pellets || 1), hitE, w.name) || killed;
     if (total.size) Game.hits++; if (total.size) { Hud.marker(killed, anyHead); if (!killed) Sfx.hit(anyHead); }
+  }
+  };
+  shoot(base, mz, false);
+  if (twin()) { // tweede kogel: raketten, bollen en stormen wijken iets uit zodat je ze allebei ziet
+    const s = pick([-1, 1]), k = w.hole || w.wind ? 0.12 : w.rocket || mini || w.wonder && !w.jet || P.cur === 'shotgun' && tier('shotgun') > 1 ? 0.025 : 0, v = P.vel.clone(); Game.shots++;
+    shoot(base.clone().addScaledVector(right, k * s).normalize(), mz.clone().addScaledVector(right, 0.06 * s).addScaledVector(up, 0.03), true); P.vel.copy(v); if (!w.jet) Sfx.play(mini ? 'rocket' : w.fx, { gain: w.quiet ? 0.15 : 0.35, rate: 1.12, delay: 0.035 });
   }
   if (!w.jet) Fx.flash(mz, w.quiet ? 7 : w.hole ? 70 : 38, w.col || (w.hole ? 0x9050ff : 0xffa850), 26);
   const calm = (P.prone ? 0.5 : P.crouch ? 0.75 : 1) * (1 - 0.5 * Peek.m) * (P.bq ? 0.1 : 1); P.kick = Math.min(1.6 * sd, P.kick + (w.kick > 0.03 ? 1 : 0.45) * sd); P.recoil += w.kick * calm; { const q = Math.min(1, w.kick * 22), s = (1 - P.ads * 0.62) * sd; P.gv[2] += (1.1 + q * 1.5) * s; P.gv[3] += (1.6 + q * 5) * s; P.gv[4] += rand(-1, 1) * (0.9 + q * 2.2) * s; P.gv[5] += rand(-1, 1) * (1.6 + q * 4) * s; P.gv[1] += rand(0, 0.25) * s; P.cv[0] += w.kick * 9 * calm; P.cv[2] += rand(-1, 1) * w.kick * 12; } P.yaw += rand(-1, 1) * w.kick * 0.3 * calm; { const u = w.kick * 0.42 * calm; P.pitch = clamp(P.pitch + u, -1.5, 1.5); P.rise = (P.rise || 0) + u; P.pLast = P.pitch; P.riseT = 0.09; }
@@ -15388,7 +15398,7 @@ const Hammer = {
   // Aanval: optillen, neerslaan
   swing(w, a) {
     if (this.t >= 0) return; if (a.mag < this.SC) { Sfx.play('empty', { gain: 0.5 }); if (a.res > 0) reload(); Hud.hint(`A slam needs ${this.SC} ammo`); return; }
-    this.free = perk('luck') && Math.random() < 0.15 * perk('luck'); if (!this.free) a.mag -= this.SC; P.cool = 60 / w.rpm; P.trig = false; Game.shots++; P.insT = 0; this.t = 0; this.hit = false; this.dm = TIERS[tier('hammer')].dmg * (1 + 0.18 * perk('dmg')); Hud.k1 = null; Sfx.play('hamswing', { gain: 0.75 }); Pad.vib(0.15, 0.35, 260);
+    this.free = perk('luck') && Math.random() < 0.15 * perk('luck'); if (!this.free) a.mag -= this.SC; P.cool = 60 / w.rpm; P.trig = false; Game.shots++; P.insT = 0; this.t = 0; this.hit = false; this.dm = (twin() ? 2 : 1) * TIERS[tier('hammer')].dmg * (1 + 0.18 * perk('dmg')); Hud.k1 = null; Sfx.play('hamswing', { gain: 0.75 }); Pad.vib(0.15, 0.35, 260);
   },
   // Sprongen van de klap met de kolf (mêlee): 4, na de eerste verbetering 8
   chain: () => tier('hammer') ? 8 : 4,
@@ -15406,7 +15416,7 @@ const Hammer = {
       if (a.mag <= 0) { if (!this.dry) { this.dry = true; Sfx.play('empty', { gain: 0.5 }); } this.ch = 0; if (a.res > 0) reload(); return; }
       if (P.cool > 0) return; this.ch = Math.min(1, this.ch + dt / this.CT); const c = this.ch; Sfx.hum('skycharge', 'boltjet', null, 0.1 + 0.3 * c, 0.55 + 0.75 * c * c); Pad.vib(0.1 + 0.3 * c, 0.1 + 0.4 * c, 60); Fx.shake = Math.max(Fx.shake, 0.1 * c); if (c < 1) return; this.release(w);
     }
-    Sfx.hum('skybeam', 'boltjet', null, 0.62, 1 + 0.04 * Math.sin(uTime.value * 9)); this.use -= dt; if (this.use <= 0) { if (a.mag <= 0) { this.stop(); if (a.res > 0) reload(); return; } this.use += this.PR; if (!(perk('luck') && Math.random() < 0.15 * perk('luck'))) a.mag--; Hud.k1 = null; Game.shots++; this.hit1 = true; }
+    Sfx.hum('skybeam', 'boltjet', null, 0.62, 1 + 0.04 * Math.sin(uTime.value * 9)); this.use -= dt; if (this.use <= 0) { if (a.mag <= 0) { this.stop(); if (a.res > 0) reload(); return; } this.use += this.PR; if (!(perk('luck') && Math.random() < 0.15 * perk('luck'))) a.mag--; Hud.k1 = null; Game.shots++; this.hit1 = true; this.mul = twin() ? 2 : 1; }
     this.blast(dt);
   },
   release() {
@@ -15428,12 +15438,12 @@ const Hammer = {
     P.gv[2] += rand(0.5) * dt * 20; P.gv[4] += rand(-1, 1) * dt * 14; P.cv[2] += rand(-1, 1) * dt * 5; Fx.shake = Math.max(Fx.shake, 0.16); Foes.heard = 1;
     if ((this.fx -= dt) <= 0) { this.fx = 0.09; Fx.flash(mz, 80, 0x6ab4ff, 9); Fx.flash(end, 90, 0x6ab4ff, 7); Fx.spark(end, 7, 0x80c8ff, 7, 0.035, 0.5, 7); Pad.vib(0.35, 0.5, 120); if (!t && wl) for (let i = 0; i < 2; i++) W.add(end, end.clone().add(V3(rand(-1.2, 1.2), rand(-0.9, 0.9), rand(-1.2, 1.2))), { w: 0.035, life: rand(0.1, 0.25), jag: 0.16 }); }
     if (!tick) return; this.tk += 0.105; if (this.tk < 0) this.tk = 0; if (!t) return; if (this.hit1) { this.hit1 = false; Game.hits++; }
-    const L = this.link([{ e: t, d: 0, t: 0 }], new Set([t]), 1 + this.JB, 7 * area('hammer')), bm = this.zap(), bb = 325 * this.power() / 4; this.nb = L.length; let K = false;
+    const L = this.link([{ e: t, d: 0, t: 0 }], new Set([t]), 1 + this.JB, 7 * area('hammer')), mu = this.mul || 1, bm = this.zap() * mu, bb = 325 * this.power() / 4; this.nb = L.length; let K = false;
     L.forEach((s, i) => {
       const e = s.e, m = Foes.mid(e), big = e.type.boss || e.type.mini, r = 0.45 * (e.s || 1) * (e.type.tiny ? 0.5 : 1); if (s.by) W.add(Foes.mid(s.by), m, { w: 0.13, life: 0.17, jag: 0.09, br: 1, fine: true });
       W.add(m.clone().add(V3(rand(-r, r), rand(-r, r) * 1.6, rand(-r, r))), m.clone().add(V3(rand(-r, r), rand(-r, r) * 1.6, rand(-r, r))), { w: 0.045, life: 0.2, jag: 0.25 }); if (Math.random() < 0.3) Fx.puff(m, 0x5a5048, 0.3, 1, 0.9, false, 0.35, V3(0, 0.9, 0));
       if ((this.zp = (this.zp || 0) + 1) % 7 === 0) Sfx.at('zap', m, 0.5, { delay: 0 }); e.stun = Math.max(e.stun || 0, big ? 0.3 : 0.6);
-      if (Foes.hurt(e, big ? Math.min(bb, e.max * 0.0078) : bm, { src: WEAPONS.hammer.name, mine: true, quiet: true })) { K = true; this.bk++; Fx.spark(m, 14, 0x80c8ff, 7, 0.035, 0.6, 7); }
+      if (Foes.hurt(e, big ? Math.min(bb, e.max * 0.0078) * mu : bm, { src: WEAPONS.hammer.name, mine: true, quiet: true })) { K = true; this.bk++; Fx.spark(m, 14, 0x80c8ff, 7, 0.035, 0.6, 7); }
     }); if (K || Math.random() < 0.35) Hud.marker(K);
   },
   // Slaan met de hamer in je handen: stroomstoot op iedereen vlak voor je
@@ -15677,14 +15687,14 @@ const Laser = {
   W: [1.25, 1.65, 2.15, 2.8], // dikte per niveau
   rad(t = tier('rail')) { return 0.17 * this.W[t]; },
   mk() {
-    const u = { l: { value: 1 }, wd: { value: 1 }, a: { value: 0 }, h: { value: 0 }, uTime }, G = this.G ||= new THREE.PlaneGeometry(2, 1, 1, 60).translate(0, 0.5, 0).rotateX(Math.PI / 2);
+    const u = { l: { value: 1 }, wd: { value: 1 }, a: { value: 0 }, h: { value: 0 }, f: { value: 1 }, uTime }, G = this.G ||= new THREE.PlaneGeometry(2, 1, 1, 60).translate(0, 0.5, 0).rotateX(Math.PI / 2);
     const m = noAO(new THREE.Mesh(G, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u,
-      vertexShader: 'varying float x,z; uniform float wd,l,uTime; void main(){ float t=position.z*position.z; z=t*l; x=position.x; vec4 p=modelViewMatrix*vec4(0.,0.,t,1.); vec3 ax=normalize((modelViewMatrix*vec4(0.,0.,1.,0.)).xyz), sd=normalize(cross(ax,p.xyz)+vec3(1e-5,0.,0.)); float r=wd*(.05+.05*min(z,6.)+.014*max(z-6.,0.))*1.75; p.xyz+=sd*position.x*r; gl_Position=projectionMatrix*p; }',
+      vertexShader: 'varying float x,z; uniform float wd,l,uTime,f; void main(){ float t=position.z*position.z; z=t*l; x=position.x; vec4 p=modelViewMatrix*vec4(0.,0.,t,1.); vec3 ax=normalize((modelViewMatrix*vec4(0.,0.,1.,0.)).xyz), sd=normalize(cross(ax,p.xyz)+vec3(1e-5,0.,0.)); float r=mix((.6+.25*wd)*(.04+.006*min(z,6.)),wd*(.05+.05*min(z,6.)+.014*max(z-6.,0.)),f)*1.75; p.xyz+=sd*position.x*r; gl_Position=projectionMatrix*p; }',
       // Zoals de straal van de hamer, maar rood en rustiger: een witheet hart dat licht kronkelt, met twee dunne slierten eromheen
-      fragmentShader: `varying float x,z; uniform float a,uTime,h,l; ${NOISE} void main(){ float X=x*2., v=3.2*log(1.+z*.6), e=min(1.,z*.9)*clamp((l-z)*.9,.15,1.), fr=e*mix(1.,.3,smoothstep(1.5,8.,z)), T=uTime*7.; vec3 c=vec3(0.);
-        float o=(nvN(vec3(v*.7-uTime*5.,1.,T*.7))-.5)*.34+(nvN(vec3(v*1.9-uTime*11.,5.,T))-.5)*.1, q=abs(X-o*e), k=nvN(vec3(v*2.-uTime*26.,3.,1.));
+      fragmentShader: `varying float x,z; uniform float a,uTime,h,l,f; ${NOISE} void main(){ float X=x*2., v=3.2*log(1.+z*.6), e=min(1.,z*.9)*clamp((l-z)*.9,.15,1.), fr=e*mix(1.,.3,smoothstep(1.5,8.,z)), T=uTime*7.; e*=f; vec3 c=vec3(0.);
+        float o=(nvN(vec3(v*.7-uTime*5.,1.,T*.7))-.5)*.34+(nvN(vec3(v*1.9-uTime*11.,5.,T))-.5)*.1, q=abs(X-o*e), k=mix(.5+.25*sin(uTime*40.),nvN(vec3(v*2.-uTime*26.,3.,1.)),f);
         c+=vec3(1.7,.045,.02)*exp(-q*q*2.6)*(.8+.4*k+.5*h); c+=vec3(3.6,.16,.06)*smoothstep(.42,.1,q)*(.75+.5*k); c+=vec3(5.,2.6,1.9)*smoothstep(.15,.03,q)*(.8+.3*k+.4*h);
-        for(int i=0;i<2;i++){ float s=float(i)*13.+7., f=(nvN(vec3(v*.55-uTime*4.,s,T*.6))-.5)*2.7+(nvN(vec3(v*1.8-uTime*9.,s+3.,T))-.5)*.35, d=abs(X-f*fr), g=smoothstep(.3,.62,nvN(vec3(v*.9-uTime*11.,s+8.,T*.6))+.15*h); c+=(vec3(1.3,.05,.02)*exp(-d*d*22.)+vec3(4.,.5,.25)*smoothstep(.1,.025,d))*g; }
+        if(f>.02) for(int i=0;i<2;i++){ float s=float(i)*13.+7., y=(nvN(vec3(v*.55-uTime*4.,s,T*.6))-.5)*2.7+(nvN(vec3(v*1.8-uTime*9.,s+3.,T))-.5)*.35, d=abs(X-y*fr), g=smoothstep(.3,.62,nvN(vec3(v*.9-uTime*11.,s+8.,T*.6))+.15*h); c+=(vec3(1.3,.05,.02)*exp(-d*d*22.)+vec3(4.,.5,.25)*smoothstep(.1,.025,d))*g*f; }
         gl_FragColor=vec4(c*a*smoothstep(1.,.72,abs(x)),1.); }` })));
     m.frustumCulled = false; m.renderOrder = 4; m.visible = false; scene.add(m);
     const g = noAO(new THREE.Sprite(new THREE.SpriteMaterial({ map: Fx.glow, color: new THREE.Color(1.1, 0.16, 0.05), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); g.visible = false; g.renderOrder = 5; scene.add(g); this.arc ||= new Arcs(scene, 900, () => camera.position, 'vec3(1.,.05,.02)', 'vec3(1.,.5,.36)'); return { m, u, g, k: 0, fx: 0, last: null };
@@ -15700,11 +15710,13 @@ const Laser = {
   burn(p, n, w) {
     if (!this.H) this.hots(); const i = this.hi++ % this.HN, M = new THREE.Matrix4(), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), n), s = 0.55 * w * rand(0.85, 1.15); M.compose(p.clone().addScaledVector(n, 0.012), q, V3(s, s, s)); this.H.setMatrixAt(i, M); this.H.instanceMatrix.needsUpdate = true; this.hot[i] = 0; this.H.visible = true;
   },
-  // Eén straal in beeld zetten: a = loop, b = inslag, h = geraakte muur
+  // Eén straal in beeld zetten: a = loop, b = inslag, h = geraakte muur.
+  // Door het vizier kijk je langs de straal: slierten, bogen en het gloeispoor worden dan een platte streep, dus die gaan weg (f = 0)
   draw(o, a, b, h, w, dt) {
-    const d = Math.max(0.05, a.distanceTo(b)); const ht = o.heat || 0; o.u.h.value = ht; o.u.l.value = d; o.u.wd.value = w * (1 + 0.3 * ht); o.u.a.value = o.k * (0.92 + 0.08 * Math.sin(uTime.value * 61)); o.m.position.copy(a); o.m.lookAt(b); o.m.scale.set(1, 1, d); o.m.visible = true; o.g.visible = !!h; if (h) { o.g.position.copy(b).addScaledVector(h.n, 0.12); o.g.scale.setScalar(w * (3.2 + 0.3 * Math.sin(uTime.value * 43)) * o.k); }
-    if (h) { const L = o.last, st = 0.2 * w; if (!L || L.n.dot(h.n) < 0.9 || L.p.distanceTo(b) > 4) { this.burn(b, h.n, w); o.last = { p: b.clone(), n: h.n.clone(), i: 0 }; } else { const l = L.p.distanceTo(b); if (l > st) { const n = Math.min(14, Math.floor(l / st)), v = b.clone().sub(L.p).multiplyScalar(1 / n); for (let i = 0; i < n; i++) { L.p.add(v); this.burn(L.p, h.n, w); if (L.i++ % 3 === 0) Fx.hole(L.p.clone(), h.n); } } else if ((o.hb = (o.hb || 0) - dt) <= 0) { o.hb = 0.12; this.burn(b, h.n, w * 1.1); } } } else o.last = null;
-    if ((o.fx -= dt) <= 0) { o.fx = 0.05; this.arcs(a, b, h, w, ht); Fx.flash(b.clone().addScaledVector(h ? h.n : V3(0, 1, 0), 0.3), 45 * w, 0xff2a14, 9); if (h) { Fx.spark(b, 5, 0xff6a30, 6, 0.035, 0.5, 7); if (Math.random() < 0.4) Fx.puff(b, 0x2c2724, 0.25, 1.1 * w, 0.9, false, 0.35, V3(h.n.x, 1.2, h.n.z)); } }
+    const f = o === this.own ? clamp(1 - P.ads * 1.6, 0, 1) : 1, aim = f < 0.5; o.u.f.value = f;
+    const d = Math.max(0.05, a.distanceTo(b)); const ht = o.heat || 0; o.u.h.value = ht; o.u.l.value = d; o.u.wd.value = w * (1 + 0.3 * ht); o.u.a.value = o.k * (0.92 + 0.08 * Math.sin(uTime.value * 61)); o.m.position.copy(a); o.m.lookAt(b); o.m.scale.set(1, 1, d); o.m.visible = true; o.g.visible = !!h; if (h) { o.g.position.copy(b).addScaledVector(h.n, 0.12); o.g.scale.setScalar((aim ? 0.35 + 0.1 * w : w) * (3.2 + 0.3 * Math.sin(uTime.value * 43)) * o.k); if (aim) o.g.position.lerp(a, Math.min(0.3, 1.2 / d)); }
+    if (aim) o.last = null; else if (h) { const L = o.last, st = 0.2 * w; if (!L || L.n.dot(h.n) < 0.9 || L.p.distanceTo(b) > 4) { this.burn(b, h.n, w); o.last = { p: b.clone(), n: h.n.clone(), i: 0 }; } else { const l = L.p.distanceTo(b); if (l > st) { const n = Math.min(14, Math.floor(l / st)), v = b.clone().sub(L.p).multiplyScalar(1 / n); for (let i = 0; i < n; i++) { L.p.add(v); this.burn(L.p, h.n, w); if (L.i++ % 3 === 0) Fx.hole(L.p.clone(), h.n); } } else if ((o.hb = (o.hb || 0) - dt) <= 0) { o.hb = 0.12; this.burn(b, h.n, w * 1.1); } } } else o.last = null;
+    if ((o.fx -= dt) <= 0) { o.fx = 0.05; if (!aim) this.arcs(a, b, h, w, ht); if (aim) Fx.flash(b.clone().lerp(a, Math.min(0.5, 2.2 / d)).addScaledVector(h ? h.n : V3(0, 1, 0), 0.8), 12 + 6 * w, 0xff2a14, 26); else Fx.flash(b.clone().addScaledVector(h ? h.n : V3(0, 1, 0), 0.3), 45 * w, 0xff2a14, 9); if (h) { Fx.spark(b, 5, 0xff6a30, 6, 0.035, 0.5, 7); if (Math.random() < 0.4) Fx.puff(b, 0x2c2724, 0.25, 1.1 * w, 0.9, false, 0.35, V3(h.n.x, 1.2, h.n.z)); } }
   },
   // Wie raakt de straal: alles op de lijn, met de dikte van de straal erbij
   hits(o, d, end, rad) {
@@ -15719,12 +15731,12 @@ const Laser = {
       if (a.mag <= 0) { P.trig = false; if (!this.dry) { this.dry = true; Sfx.play('empty', { gain: 0.5 }); } if (a.res > 0) reload(); return; } if (P.cool > 0) return;
       this.on = true; this.min = 0.14; this.use = 0; this.tk = 0; this.bk = 0; this.heat = 0; this.own ||= this.mk(); Sfx.play('rail', { gain: 0.55, rate: 1.25, rev: 0.3 }); P.gv[2] += 1.8; P.gv[3] += 2; P.cv[0] += 0.8; Fx.shake = Math.max(Fx.shake, 0.3); Pad.vib(0.7, 0.8, 160, 0.6);
     }
-    P.trig = false; this.min -= dt; this.use -= dt; if (this.use <= 0) { if (a.mag <= 0) { this.stop(); if (a.res > 0) reload(); return; } this.use += this.PR; if (!(perk('luck') && Math.random() < 0.15 * perk('luck'))) a.mag--; Game.shots++; this.h1 = true; }
+    P.trig = false; this.min -= dt; this.use -= dt; if (this.use <= 0) { if (a.mag <= 0) { this.stop(); if (a.res > 0) reload(); return; } this.use += this.PR; if (!(perk('luck') && Math.random() < 0.15 * perk('luck'))) a.mag--; Game.shots++; this.h1 = true; this.mul = twin() ? 2 : 1; }
     Sfx.hum('laser', 'laserloop', null, 0.6, 1 + 0.06 * tier('rail') + 0.35 * (this.own.heat || 0) + 0.02 * Math.sin(uTime.value * 7)); Foes.heard = 1; Fx.shake = Math.max(Fx.shake, 0.13); P.flashT = Math.max(P.flashT, 0.03); vmMuzzle.material.color.setRGB(5, 0.5, 0.2); vmMuzzle.material.rotation = rand(6); vmMuzzle.scale.setScalar(rand(0.12, 0.17)); P.gv[2] += rand(0.5) * dt * 20; P.gv[4] += rand(-1, 1) * dt * 12; P.gv[3] += rand(-1, 1) * dt * 10; if ((this.pv = (this.pv || 0) - dt) <= 0) { this.pv = 0.1; Pad.vib(0.35, 0.55, 130, 0.5); }
     if ((this.tk -= dt) > 0) return; this.tk = Math.max(0, this.tk + this.TK); this.tick(w);
   },
   tick(w) {
-    const t = tier('rail'), o = eyePos(), d = fwd(), dm = w.dmg * w.rate[t] * (isHard() ? 1.4 : 1) * upDmg('rail') * (1 + 0.18 * perk('dmg')), wall = rayWorld(o, d, 160); let end = wall ? wall.t : 160; const el = Env.shot(o, d, end, dm); if (el < end) end = el; Env.suppress(o, d, end, 0.8);
+    const t = tier('rail'), o = eyePos(), d = fwd(), dm = (this.mul || 1) * w.dmg * w.rate[t] * (isHard() ? 1.4 : 1) * upDmg('rail') * (1 + 0.18 * perk('dmg')), wall = rayWorld(o, d, 160); let end = wall ? wall.t : 160; const el = Env.shot(o, d, end, dm); if (el < end) end = el; Env.suppress(o, d, end, 0.8);
     const L = this.hits(o, d, end, this.rad(t)); Break.ray(o, d, end); if (wall && end === wall.t && wall.box) { if (wall.box.barrel) hurtBarrel(wall.box.barrel, dm); if (wall.box.crate) Break.hurt(wall.box.crate, dm * 0.6, o); }
     let kill = false, head = false, any = false, n = 0, hot = 0; const now = uTime.value; for (const h of L) {
       const e = h.e, pt = o.clone().addScaledVector(d, h.t); let v = dm * (h.head ? w.head * (1 + 0.35 * perk('head')) : 1); e.lzS = now - (e.lzT ?? -9) < 0.35 ? Math.min(this.RT, (e.lzS || 0) + this.TK) : 0; e.lzT = now; const rm = e.lzS / this.RT; hot = Math.max(hot, rm); v *= 1 + this.RM * rm; if (h.shield) { Foes.block(e, v, pt, d, false); v *= 0.55; } else { const wk = h.weak ? 2.5 : Foes.weak(e, d); v *= (h.head ? 1 : e.type.armor || 1) + wk - 1; }
@@ -15735,7 +15747,7 @@ const Laser = {
   },
   stop() { if (!this.on) return; this.on = false; P.cool = Math.max(P.cool, 0.12); if (this.bk >= 5) Game.add(this.bk * 10, `${this.bk} cut down`, 'gold'); this.bk = 0; },
   update(dt) {
-    if (this.on && !this.beat) this.stop(); this.beat = false; const o = this.own; if (o) { o.heat = damp(o.heat || 0, this.on ? this.heat : 0, 7, dt); o.k = damp(o.k, this.on ? 1 : 0, this.on ? 30 : 16, dt); if (o.k < 0.02) { o.m.visible = o.g.visible = false; o.last = null; } else if (P.cur === 'rail' && !P.dead) { const e = eyePos(), d = fwd(), h = rayWorld(e, d, 160); this.draw(o, gunTip('rail'), e.clone().addScaledVector(d, h ? h.t : 160), this.on ? h : null, this.W[tier('rail')], dt); } else { o.k = 0; } }
+    if (this.on && !this.beat) this.stop(); this.beat = false; const o = this.own; if (o) { this.mw = damp(this.mw || 1, this.mul > 1 ? 1.25 : 1, 8, dt); o.heat = damp(o.heat || 0, this.on ? this.heat : 0, 7, dt); o.k = damp(o.k, this.on ? 1 : 0, this.on ? 30 : 16 + 24 * P.ads, dt); if (o.k < 0.02) { o.m.visible = o.g.visible = false; o.last = null; } else if (P.cur === 'rail' && !P.dead) { const e = eyePos(), d = fwd(), h = rayWorld(e, d, 160); this.draw(o, gunTip('rail'), e.clone().addScaledVector(d, h ? h.t : 160), this.on ? h : null, this.W[tier('rail')] * this.mw, dt); } else { o.k = 0; } }
     if (this.H?.visible) { const c = this.hc ||= new THREE.Color(); let n = 0; for (let i = 0; i < this.HN; i++) { if (!(this.hot[i] < this.HT)) continue; const t = this.hot[i] += dt, k = Math.max(0, 1 - t / this.HT); c.setRGB(1.9 * k * k, 0.42 * k ** 4, 0.08 * k ** 6); this.H.setColorAt(i, c); n++; } this.H.instanceColor.needsUpdate = true; if (!n) this.H.visible = false; } this.arc?.update(dt); Halves.run();
   },
   clear() { this.on = false; this.bk = this.heat = 0; this.arc?.clear(); for (const o of [this.own, this.mt]) if (o) { o.k = 0; o.m.visible = o.g.visible = false; o.last = null; } this.hot.length = 0; if (this.H) this.H.visible = false; Halves.q.length = 0; },
@@ -15845,7 +15857,7 @@ const Up = {
     const D = this.tn = 46, r = m.deb = new THREE.InstancedMesh(this.tb ||= new THREE.BoxGeometry(1, 1, 1), this.tm ||= new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), D); r.frustumCulled = false; m.db = []; const c = new THREE.Color(); for (let i = 0; i < D; i++) { const pl = i % 3 === 0, z = rand(0.6, 1.25); m.db.push({ a: rand(6.283), y: Math.random(), v: rand(0.1, 0.26), w: rand(3.4, 6.5), k: rand(0.75, 1.2), s: pl ? [0.05 * z, 0.13 * z, 0.75 * z] : [0.16 * z, 0.11 * z, 0.2 * z], r: V3(rand(6), rand(6), rand(6)), q: V3(rand(-7, 7), rand(-7, 7), rand(-7, 7)) }); r.setColorAt(i, c.set(pick(pl ? [0x6a4c30, 0x4e3a28, 0x7a6248] : [0x5a5550, 0x3c3a38, 0x74695c]))); } m.add(r); return m;
   },
   tornado(from, d, t) {
-    const f = V3(d.x, 0, d.z).normalize(), w = rayWorld(from, f, 6.5), p = from.clone().addScaledVector(f, w ? Math.max(0.3, w.t - 1) : 5.5), y = this.ground(p), Q = this.TW; p.y = y ?? P.pos.y; { const q = Ghost.old(this.tor, 2); if (q) this.end(q); } const m = this.tp.pop() || this.tmesh(); scene.add(m);
+    const f = V3(d.x, 0, d.z).normalize(), w = rayWorld(from, f, 6.5), p = from.clone().addScaledVector(f, w ? Math.max(0.3, w.t - 1) : 5.5), y = this.ground(p), Q = this.TW; p.y = y ?? P.pos.y; { const q = Ghost.old(this.tor, perk('multi') ? 3 : 2); if (q) this.end(q); } const m = this.tp.pop() || this.tmesh(); scene.add(m);
     const o = { vis: Ghost.cur, m, p, d: f, t: 0, up: t, R: Q.R[t], h: Q.H[t], T: Q.T[t], n: 0, k: 0, s: rand(50), lx: 0, lz: 0, fl: 0, lt: rand(0.5, 1), sd: pick([-1, 1]), ce: 99, ct: 0, in: new Set() }; m.u.S.value.set(o.R * 0.74, o.h, o.s); m.disc.scale.setScalar(o.R * 0.95); this.tor.push(o); if (!o.vis && Net.on) { o.id = this.tid = (this.tid || 0) + 1; Net.fx('tor', p, f, t, o.id); } this.spin3(o, 0.001, 0.02);
   },
   // Laat een zombie los: hij valt terug op de grond onder de windhoos
