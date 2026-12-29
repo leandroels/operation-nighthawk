@@ -10737,7 +10737,7 @@ return {OutputPass};})();
 return Object.assign({},m0,m2,m3,m1,m4,m9,m6,m10,m14,m16,m18);})();
 
 </script>
-<script>window.PACKS=[{"src":"data/base-e8e5008247.js","n":769299},{"src":"data/base-27bc4ceef8.js","n":2956796},{"src":"data/base-338bc20def.js","n":2064007},{"src":"data/base-180f65fd66.js","n":2213153},{"src":"data/base-ab92944233.js","n":2403505},{"src":"data/base-060b32027e.js","n":2683428},{"src":"data/base-6772935247.js","n":2865785},{"src":"data/base-b0a45d45ac.js","n":2712951},{"src":"data/base-86ca4226bd.js","n":2995905},{"src":"data/base-b44e5114c9.js","n":2971571},{"src":"data/base-f87eb58b00.js","n":2948284},{"src":"data/base-95404b5fb8.js","n":1587036},{"src":"data/basis-f856f99893.js","n":962850,"map":"basis"}]</script><script>
+<script>window.PACKS=[{"src":"data/base-e8e5008247.js","n":769299},{"src":"data/base-27bc4ceef8.js","n":2956796},{"src":"data/base-338bc20def.js","n":2064007},{"src":"data/base-180f65fd66.js","n":2213153},{"src":"data/base-ab92944233.js","n":2403505},{"src":"data/base-060b32027e.js","n":2683428},{"src":"data/base-6772935247.js","n":2865785},{"src":"data/base-b0a45d45ac.js","n":2712951},{"src":"data/base-86ca4226bd.js","n":2995905},{"src":"data/base-b44e5114c9.js","n":2971571},{"src":"data/base-f87eb58b00.js","n":2948284},{"src":"data/base-0127c61c08.js","n":1962793},{"src":"data/basis-f856f99893.js","n":962850,"map":"basis"}]</script><script>
 'use strict';
 // ---------- Hulpfuncties, opslag en geluid ----------
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -10764,7 +10764,7 @@ Save.load(); if (!Save.data.two) { Save.data.two = 1; Save.data.start = ''; }
 const SR = 44100;
 const Synth = {
   lib: {},
-  make(name, dur, fn, n = 1) { const v = []; for (let k = 0; k < n; k++) { const N = Math.floor(dur * SR), d = new Float32Array(N); fn(d, N, k); let m = 0; for (let i = 0; i < N; i++) { const a = Math.abs(d[i]); if (a > m) m = a; } const g = 0.95 / (m || 1), fo = Math.min(400, N); for (let i = 0; i < N; i++) d[i] *= g * (i > N - fo ? (N - i) / fo : 1); v.push(d); } this.lib[name] = v; },
+  make(name, dur, fn, n = 1) { if (this.skip?.has(name)) return; const v = []; for (let k = 0; k < n; k++) { const N = Math.floor(dur * SR), d = new Float32Array(N); fn(d, N, k); let m = 0; for (let i = 0; i < N; i++) { const a = Math.abs(d[i]); if (a > m) m = a; } const g = 0.95 / (m || 1), fo = Math.min(400, N); for (let i = 0; i < N; i++) d[i] *= g * (i > N - fo ? (N - i) / fo : 1); v.push(d); } this.lib[name] = v; },
   // Ruislaag door een laag- (en hoog)doorlaatfilter dat van f0 naar f1 zakt
   noise(d, N, t0, dur, g, f0, f1, hp = 0, shape = 1) { let l = 0, l2 = 0, h = 0, hx = 0; const s = Math.floor(t0 * SR), n = Math.min(N - s, Math.floor(dur * SR)); for (let i = 0; i < n; i++) { const t = i / n, f = f0 * Math.pow(f1 / f0, t), a = 1 - Math.exp(-6.283 * f / SR), x = Math.random() * 2 - 1; l += a * (x - l); l2 += a * (l - l2); let y = l2; if (hp) { const b = Math.exp(-6.283 * hp / SR); h = b * (h + y - hx); hx = y; y = h; } d[s + i] += y * g * Math.exp(-t * 5.5 * shape) * Math.min(1, i / 12); } },
   sweep(d, N, t0, dur, g, f0, f1, type = 0) { let ph = 0; const s = Math.floor(t0 * SR), n = Math.min(N - s, Math.floor(dur * SR)); for (let i = 0; i < n; i++) { const t = i / n, f = f1 + (f0 - f1) * Math.exp(-t * 7); ph += f / SR; const w = type === 1 ? (ph % 1) * 2 - 1 : Math.sin(6.283 * ph); d[s + i] += w * g * Math.exp(-t * 4.5) * Math.min(1, i / 30); } },
@@ -10933,7 +10933,7 @@ const Assets = {
     }));
     for (const k of names) { this.m[k.slice(2)] = await loader.parseAsync(this.bytes(k).buffer, ''); await tick(); }
     this.sky = new ADD.RGBELoader().parse(this.bytes('sky').buffer); await tick();
-    window.PACK = null; this.ready = true;
+    Voice.take(PACK); window.PACK = null; this.ready = true;
   },
   // Alle meshes van een model met vaste transformatie, gecentreerd op x/z en met de onderkant op y=0
   flat(name, only) {
@@ -12555,7 +12555,7 @@ const Foes = {
     if (e.dead) return false; if (e.ice) return Wonder.shatter(e, info); if (Dead.insta > 0 && info.mine && !e.type.mini) dmg = 1e6; if (e.type.shield && info.blast) { e.open = 2.2; e.stun = Math.max(e.stun || 0, 0.9); if (!e.broken) { e.sh = (e.sh ?? e.type.shield) - dmg; if (e.sh <= 0) this.breakShield(e); } } if (e.type.shield && info.melee && !e.broken) { e.open = 1.8; e.stun = 0.7; }
     if ((e.type.boss || e.type.mini) && info.src !== 't') dmg = Math.min(dmg, e.max * 0.15); if (info.streak && (e.type.boss || e.type.mini)) dmg *= 0.2; e.hp -= dmg; e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; e.alert = Math.max(e.alert, 0.6); e.hitAt = 0;
     if (e.type.boss) while (e.phase < 2 && e.hp < e.max * [0.66, 0.33][e.phase]) { e.phase++; Hud.banner('REINFORCEMENTS', 'Volkov calls in stormers'); for (let i = 0; i < 4; i++) this.spawn('stormer'); }
-    if (e.hp > 0) { Act.hit(e, dmg, info); return false; }
+    if (e.hp > 0) { Act.hit(e, dmg, info); if (!info.quiet) Voice.hurt(e); return false; }
     e.dead = true; e.dieT = 0; e.burst = 0; if (e.laser) e.laser.visible = false; e.push = info.blast ? e.pos.clone().sub(info.blast).setY(0).normalize().multiplyScalar(7) : e.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(info.head ? 2.6 : 1.6);
     if (!e.type.mech) { Rag.start(e, info); const old = this.list.filter(o => o.dead && o.dieT < 900 && !o.type.mech); if (old.length > 9) old[0].dieT = 900; if (Math.random() < 0.4) { const f = this.list.find(o => !o.dead && !o.type.mech && o.pos.distanceTo(e.pos) < 14); if (f) Squad.say(f, this.alive === 1 && !Game.queue.length ? 'last' : 'down'); } } e.type.die?.(e, info); if (e.m.shield) { const S = e.m.shield; scene.attach(S); e.sv = V3(rand(-1, 1), 1.5, rand(-1, 1)).addScaledVector(e.push, 0.4); }
     if (e.m.gun) { scene.attach(e.m.gun); e.gv = V3(rand(-1, 1), 2, rand(-1, 1)).addScaledVector(e.push, 0.3); }
@@ -13724,7 +13724,7 @@ const Dead = {
     if (high && dist < 3.4 && !P.dead && !Stairs.up && !e.clm) { sp *= 0.6; e.hc = (e.hc || 0) + dt; if (e.hc > 1.1) { e.hc = 0; for (const r of [0.95, 1.3]) { const b = V3(P.pos.x - dx / dist * r, P.pos.y + 0.02, P.pos.z - dz / dist * r); if (spaceFree(b.x, b.y, b.z, 0.3, 1.6)) { e.hop = { a: e.pos.clone(), b, t: 0 }; Sfx.at('zatk', e.pos, 0.8); break; } } } } else e.hc = 0;
     // Slaan
     if (e.swing > 0) { e.swing -= dt; sp *= 0.35; if (e.swing <= 0.22 && !e.hitd) { e.hitd = true; Sfx.at('swing', e.pos, 0.8); if (e.bomb) { e.bomb = false; Dead.bomb(e, dist); } else if (dist < T.reach + 0.35 && Math.abs(P.pos.y - e.pos.y) < 1.2) { hurtPlayer(T.bite * (0.8 + Math.min(0.9, Game.wave * 0.05)), e.pos, T.name); Sfx.at('zgore', e.pos, 0.4); P.cv[2] += rand(-4, 4); P.cv[0] += 1; if (T.knock && !P.dead) P.vel.set(dx / dist * T.knock, 3.5, dz / dist * T.knock); } } }
-    else if (dist < T.reach && Math.abs(P.pos.y - e.pos.y) < 1.2 && e.cd <= 0 && !P.dead && !(e.stun > 0)) { e.swing = 0.52; e.hitd = false; e.cd = rand(0.85, 1.2); e.arm = pick([0, 1, 2]); Sfx.at('zatk', e.pos, 0.9, { rate: e.s > 1.2 ? 0.7 : rand(0.9, 1.15) }); }
+    else if (dist < T.reach && Math.abs(P.pos.y - e.pos.y) < 1.2 && e.cd <= 0 && !P.dead && !(e.stun > 0)) { e.swing = 0.52; e.hitd = false; e.cd = rand(0.85, 1.2); e.arm = pick([0, 1, 2]); Voice.bite(e); }
     // De Slager gooit bommen als je ver weg blijft
     if (e.kind === 'slager' && !(e.swing > 0) && !(e.rush > 0) && !(e.wu > 0) && !(e.stun > 0) && !P.dead) { e.bt = Math.max(0, e.bt - dt); if (dist > 9 && dist < 38 && e.bt <= 0 && canSee(V3(e.pos.x, 2.6, e.pos.z), V3(P.pos.x, P.pos.y + 2.2, P.pos.z))) { e.bt = rand(3.2, 4.8); e.bomb = true; e.swing = 0.52; e.hitd = false; e.arm = 0; Sfx.at('zroar', e.pos, 1.1, { rate: 0.9 }); if (!this.bh) { this.bh = 1; Hud.hint('The Butcher throws bombs: keep moving!'); } } }
     if (T.spit && e.see && dist > 5 && dist < 24 && !P.dead) { sp *= 0.5; e.sc = (e.sc ?? rand(1, 3)) - dt; if (e.sc < 0.5 && !e.sw) { e.sw = true; Sfx.at('zspit', e.pos, 1); } if (e.sc <= 0) { e.sc = rand(2.8, 4.4); e.sw = false; const a = V3(e.pos.x + Math.sin(e.yaw) * 0.3, e.pos.y + 1.55 * e.s, e.pos.z + Math.cos(e.yaw) * 0.3), t = clamp(dist / 14, 0.5, 1.5), v = V3(P.pos.x + P.vel.x * t * 0.5, P.pos.y + 0.2, P.pos.z + P.vel.z * t * 0.5).sub(a).multiplyScalar(1 / t); v.y += 0.5 * 12 * t; Shots.add({ kind: 'acid', pos: a, vel: v, grav: 12, r: 2.4, dmg: 26, life: 4, src: 'Acid' }); } }
@@ -15221,6 +15221,35 @@ Synth.make('shatter', 1.1, (d, N) => { Synth.noise(d, N, 0, 0.09, 2.6, 13000, 30
 </script>
 <script>
 'use strict';
+// ---------- Zombiestemmen: opgenomen geluiden (CC0) in plaats van gemaakte ----------
+// C = "Zombies Sound Pack" van artisticdude, E = "Zombie moans" van Darsycho, beide OpenGameArt. 4 bits per monster, 24 kHz mono
+const Voice = {
+  raw: null, R: 24000,
+  MAP: { zgroan: ['C15', 'C16', 'C17', 'C18', 'C21', 'E1', 'E2'], zscream: ['C9', 'C12', 'C14', 'C19'], zatk: ['C2', 'C4', 'C7', 'C22', 'C23'], zhurt: ['C3', 'C5', 'C6', 'C11', 'C13', 'C24'], zdie: ['C1', 'C8', 'C10', 'C20'], zroar: ['C16', 'C17', 'C18'] },
+  STEP: [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767],
+  // Bewaart de stemmen voordat het pakket uit het geheugen gaat
+  take(P) { const ids = [...new Set(Object.values(this.MAP).flat())]; if (!ids.every(k => P['z/' + k])) return; this.raw = {}; for (const k of ids) this.raw[k] = P['z/' + k]; Synth.skip = new Set([...Object.keys(this.MAP), 'zround']); },
+  decode(s) {
+    const b = atob(s), d = new Float32Array(b.length * 2); let p = 0, x = 20; for (let i = 0; i < d.length; i++) { const c = b.charCodeAt(i >> 1), n = i & 1 ? c >> 4 : c & 15, q = n & 7, v = (2 * q + 1) * this.STEP[x] >> 3; p = clamp(n & 8 ? p - v : p + v, -32768, 32767); x = clamp(x + (q < 4 ? -1 : (q - 3) * 2), 0, 88); d[i] = p / 32768; } return d;
+  },
+  // Naar de snelheid van het spel, met vloeiende tussenwaarden; k < 1 = lager en langer
+  at(d, k = 1) { const r = this.R / SR * k, N = Math.floor((d.length - 3) / r), o = new Float32Array(N); for (let i = 0; i < N; i++) { const t = i * r, j = Math.floor(t), u = t - j, a = d[j ? j - 1 : 0], b = d[j], c = d[j + 1], e = d[j + 2]; o[i] = (b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - e + u * (3 * (b - c) + e - a)))) * Math.min(1, (N - i) / 500); } return o; },
+  build() {
+    if (!this.raw) return; const D = {}; for (const k in this.raw) D[k] = this.decode(this.raw[k]); this.raw = null; Synth.skip = null;
+    for (const n in this.MAP) Synth.lib[n] = this.MAP[n].map(k => this.at(D[k], n === 'zroar' ? 0.74 : 1));
+    // Nieuwe ronde: verre horde achter een lage klok
+    Synth.make('zround', 4.6, (d, N) => { for (let q = 0; q < 7; q++) { const v = this.at(D[pick(this.MAP.zgroan)], rand(0.62, 0.85)), s = Math.floor(rand(0.2, 2.4) * SR), g = rand(0.2, 0.42); let l = 0, m = 0; for (let i = 0; i < v.length && s + i < N; i++) { l += 0.16 * (v[i] - l); m += 0.16 * (l - m); d[s + i] += m * g; } } Synth.ring(d, N, 0, 4.4, 0.34, [[73.4, 1, 1.1], [87.6, 0.5, 1.5], [146.1, 0.5, 1.7], [176.4, 0.35, 2.1], [219, 0.2, 2.8]]); Synth.noise(d, N, 0, 0.08, 1.4, 1800, 250, 50); });
+  },
+  // Uithalen: in een menigte niet allemaal tegelijk
+  b: 0, bite(e) { const n = uTime.value, big = e.s > 1.2; if (!big && Math.abs(n - this.b) < 0.28) return; this.b = n + rand(0, 0.12); Sfx.at('zatk', e.pos, 0.9, { rate: big ? 0.7 : rand(0.9, 1.15) }); },
+  // Geraakt maar niet dood: korte grom, niet bij elke kogel
+  t: 0, hurt(e) { if (!e.type.undead || e.type.hound || e.type.fly || e.rise > 0.9) return; const n = uTime.value; if (n < (e.vt || 0) || Math.abs(n - this.t) < 0.09) return; e.vt = n + rand(0.7, 1.4); this.t = n; Sfx.at('zhurt', e.pos, 0.75, { rate: e.s > 1.2 ? 0.7 : rand(0.88, 1.12) }); },
+};
+Sfx.VO.add('zhurt');
+
+</script>
+<script>
+'use strict';
 // ---------- Aankleding van de Nacht van de Doden: bloedmaan, grondmist, graven met kaarsen, haperende lampen ----------
 const Doom = {
   k: 0, fl: 0, built: false,
@@ -15434,6 +15463,31 @@ const ICONS = {"ar":"data:image/webp;base64,UklGRoYKAABXRUJQVlA4WAoAAAAwAAAAKwEA
 </script>
 <script>
 'use strict';
+// ---------- Zacht voorbereiden: shaders laten bouwen zonder de pagina stil te zetten ----------
+// Wat nog niet klaar is wordt een beeld overgeslagen; de browser krijgt tussendoor steeds de beurt
+const Soft = {
+  on: false, pend: 0, t0: 0, ready: 0, TOTAL: 150, WAIT: {},
+  init() {
+    const gl = renderer.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'), log = gl.getProgramInfoLog.bind(gl), draw = renderer.renderBufferDirect, seen = new WeakMap();
+    // three vraagt dit vlak voor het eerste gebruik; te vroeg vragen zet alles stil
+    gl.getProgramInfoLog = p => { if (this.on) { if (ext ? !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) : performance.now() - this.t0 > 40) throw this.WAIT; this.ready++; } return log(p); };
+    renderer.renderBufferDirect = (cam, sc, geo, mat, ob, grp) => {
+      if (!this.on) return draw(cam, sc, geo, mat, ob, grp); let k = seen.get(ob); if (!k) seen.set(ob, k = new Set()); const id = mat.id;
+      if (!k.has(id) && performance.now() - this.t0 > 40) { this.pend++; return; } try { draw(cam, sc, geo, mat, ob, grp); k.add(id); } catch (e) { if (e !== this.WAIT) throw e; this.pend++; }
+    };
+  },
+  // Tekent net zo lang tot alles in beeld echt klaar is
+  async paint() {
+    this.on = true; const start = performance.now(); try { do { this.pend = 0; this.t0 = performance.now(); renderer.shadowMap.needsUpdate = true; Post.render(); this.show(); await Loader.rest(this.pend ? 25 : 0); } while (this.pend && performance.now() - start < 240000); } finally { this.on = false; }
+  },
+  // Zware stukken rekenwerk krijgen er ook een pauze tussen
+  async each(list, fn) { let t = performance.now(); for (const [i, x] of list.entries()) { fn(x, i); if (performance.now() - t > 40) { this.show(); await Loader.rest(0); t = performance.now(); } } },
+  show() { const n = Math.min(this.ready, this.TOTAL); Loader.bar(Math.max(Loader.p, 0.9 + 0.098 * n / this.TOTAL), n < this.TOTAL ? `Preparing graphics ${n} / ${this.TOTAL}. The first visit takes longest` : 'Almost ready'); },
+};
+
+</script>
+<script>
+'use strict';
 // ---------- Richthulp voor de controller: vertragen, meedraaien, vastpakken bij richten, kogelmagnetisme ----------
 const wrapA = a => ((a + Math.PI) % 6.283185 + 6.283185) % 6.283185 - Math.PI, DEG = Math.PI / 180;
 const Aim = {
@@ -15574,7 +15628,7 @@ const Loader = {
     this.on = true; this.wait = false; show('load'); const m = MODES.find(x => x[0] === Save.data.kind) || MODES[0], pl = PLACES.find(x => x[0] === Save.data.theme) || PLACES[0], L = $('load');
     L.style.backgroundImage = `linear-gradient(0deg,#0b0a0ef2 0,#0b0a0e60 45%,#0b0a0e30),${this.pic()}`; $('ldp').textContent = pl[1]; $('ldm').textContent = m[1]; $('ldd').textContent = m[2]; $('ldt').textContent = pick(this.TIPS); L.className = 'on'; this.bar(0, 'Loading');
   },
-  bar(p, t) { this.p = p; $('ldb').style.width = (p * 100).toFixed(1) + '%'; if (t) $('lds').textContent = t; $('ldn').textContent = Math.round(p * 100) + '%'; },
+  bar(p, t) { this.p = p; const v = p < 0.9 ? p * 0.7 / 0.9 : Math.min(1, 0.7 + (p - 0.9) * 3); $('ldb').style.width = (v * 100).toFixed(1) + '%'; if (t) $('lds').textContent = t; $('ldn').textContent = Math.round(v * 100) + '%'; },
   rest: (ms = 25) => new Promise(r => setTimeout(r, ms)),
   tag: src => new Promise((ok, no) => { const s = document.createElement('script'); s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); no(new Error('Could not load the game files. Are the data and img folders next to index.html?')); }; s.src = src; document.head.append(s); }),
   // Online met echte voortgang; vanaf de schijf mag een browser geen fetch doen en is een script-tag genoeg
@@ -15596,7 +15650,7 @@ const Loader = {
     try {
       const T = this.time = {}, t0 = performance.now(), mark = k => T[k] = Math.round(performance.now() - t0); await this.files(); mark('files'); this.bar(0.5, 'Preparing models');
       await Assets.load(p => this.bar(0.5 + 0.2 * p)); mark('models'); this.bar(0.7, 'Creating sound'); await this.rest();
-      for (const f of [() => Music.build(), () => Synth.build(), () => Synth.extra(), () => Synth.extra2(), () => Synth.extra3(), () => Synth.extra4(), () => Synth.extra5(), () => Synth.extra6()]) { f(); this.bar(this.p + 0.01); await this.rest(0); } Sfx.fill(); mark('sound');
+      for (const f of [() => Music.build(), () => Synth.build(), () => Synth.extra(), () => Synth.extra2(), () => Synth.extra3(), () => Synth.extra4(), () => Synth.extra5(), () => Synth.extra6(), () => Voice.build()]) { f(); this.bar(this.p + 0.01); await this.rest(0); } Sfx.fill(); mark('sound');
       this.bar(0.77, 'Building the world'); await this.rest(); await buildAll(() => this.bar(Math.min(0.9, this.p + 0.012))); mark('world'); this.bar(0.9, 'Final checks'); await this.rest(); Mood.theme(Save.data.theme); await warmUp(); mark('ready');
       Lobby.ok = true; window.NV_READY = true; this.busy = false; this.bar(1, 'Ready'); this.wait = true; $('load').classList.add('rdy'); this.prompt();
     } catch (e) { console.error(e); this.busy = false; $('load').classList.add('bad'); $('lds').textContent = String(e.message || e); }
@@ -15783,13 +15837,16 @@ function frame(now) {
 }
 // Speelt onzichtbaar een kort gevecht zodat alle materialen al klaarstaan
 async function warmUp() {
-  const keep = JSON.stringify(Save.data); Game.mode = 'warm'; try { Shop.lights(0); P.safe = 99; P.pos.set(0, 0, 33); P.yaw = 0; for (const id of ORDER) give(id);
-  const kinds = Object.keys(TYPES), sp = (k, i) => { const e = Foes.spawn(k, [(i % 7 - 3) * 1.4, 27 - Math.floor(i / 7) * 2]); if (e) { e.pos.x = (i % 7 - 3) * 1.4; e.pos.z = 27 - Math.floor(i / 7) * 2; } return e; }; [...kinds, 'soldaat', 'soldaat', 'soldaat'].forEach(sp);
-  for (const k of ['zone', 'bom', 'kist']) { Mission.bag = [k]; Mission.begin(); if (Mission.cur?.box) Mission.cur.box.visible = true; Mission.cur?.g.position.set(1, 0, 27); updatePlayer(0.016); Post.render(); Mission.end(); }
-  for (const id of ORDER) { P.cur = id; updatePlayer(0.016); for (const j of ORDER) GUNS[j].g.visible = true; } for (const id of ORDER) { const s = Me.set(id); s.L.visible = s.R.visible = true; } Foes.update(0.016); Post.render(); await new Promise(r => setTimeout(r));
-  const a = V3(0, 1, 28); Fx.boom(a, 4); Fx.boomS(a, 2); Fx.shell(a.clone(), V3(0, 1, 0), 1, false); Fx.splat(V3(0, 0, 28), V3(0, 1, 0), 1); Fx.print(V3(0, 0, 28), 0, 'stepSnow'); Fx.tracer(a, V3(2, 1, 20)); Fx.impact(V3(1, 1, 28), V3(0, 0, 1), false, 'metal'); Fires.add(V3(2, 0, 28), 2, 1); Hammer.slam(V3(1, 0, 28)); Wonder.warm(V3(0, 1, 27)); ORDER.forEach((id, i) => { if (i > 9) Ground.add(id, { mag: 1, res: 1, up: 0 }, V3(i - 12, 0, 26)); }); ORDER.forEach((id, i) => Ground.add(id, { mag: 1, res: 1, up: i % 4 }, V3(i % 5 - 2, 0, 28 + (i > 4 ? 1 : 0)))); Drops.add(V3(-1, 0, 28), 'armor'); Drops.add(V3(-2, 0, 28), 'ammo'); Drops.perk(V3(-3, 0, 28)); for (const e of [...Foes.list]) { const p = Foes.mid(e); Fx.flesh(p, V3(0, 0, -1), true, e.type.mech); Foes.hurt(e, 1e6, { src: 't', head: false }); }
-  for (const t of [0, 0.3, 1]) { Mood.set(t, true); for (let i = 0; i < 5; i++) Game.step(0.05); renderer.shadowMap.needsUpdate = true; Post.render(); await new Promise(r => setTimeout(r)); }
-  } catch (e) { console.warn('opwarmen', e); }
+  const keep = JSON.stringify(Save.data); Game.mode = 'warm'; Game.given = new Set(ORDER); const Q = window.WT = {}; let q0 = performance.now(); const tm = k => { const n = performance.now(); Q[k] = Math.round(n - q0); q0 = n; }; const own = [[Save, 'write'], [Sfx, 'play'], [Sfx, 'tone'], [Kill, 'start']].map(([o, k]) => { const f = o[k]; o[k] = () => {}; return () => { o[k] = f; }; }); try { Soft.init(); Shop.lights(0); P.safe = 99; P.pos.set(0, 0, 33); P.yaw = 0; await Soft.each(ORDER, id => give(id)); tm('give');
+  const kinds = Object.keys(TYPES), sp = (k, i) => { const e = Foes.spawn(k, [(i % 7 - 3) * 1.4, 27 - Math.floor(i / 7) * 2]); if (e) { e.pos.x = (i % 7 - 3) * 1.4; e.pos.z = 27 - Math.floor(i / 7) * 2; } return e; }; await Soft.each([...kinds, 'soldaat', 'soldaat', 'soldaat'], sp); tm('spawn');
+  for (const k of ['zone', 'bom', 'kist']) { Mission.bag = [k]; Mission.begin(); if (Mission.cur?.box) Mission.cur.box.visible = true; Mission.cur?.g.position.set(1, 0, 27); updatePlayer(0.016); await Soft.paint(); Mission.end(); } tm('missies');
+  await Soft.each(ORDER, id => { P.cur = id; updatePlayer(0.016); }); tm('wapens'); await Soft.each(ORDER, id => Me.set(id)); tm('handen'); for (const j of ORDER) { GUNS[j].g.visible = true; const s = Me.set(j); s.L.visible = s.R.visible = true; } Foes.update(0.016);
+  // Kerkhof en alle vijf zombiekleren ook alvast klaarzetten
+  Doom.build(); Doom.g.visible = true; const cul = []; Doom.g.traverse(o => { if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); { const cl = Dead.mats().cloth, zs = []; for (let i = 0; i < 3; i++) sp(kinds.find(k => TYPES[k].undead && Dead.ty[k]), 28 + i); for (const e of Foes.list) if (e.type.undead) e.m.root?.traverse?.(o => { if (cl.includes(o.material)) zs.push(o); }); zs.forEach((o, i) => { o.material = cl[i % 5]; }); Q.cloth = zs.length; }
+  await Soft.paint(); Doom.g.visible = false; for (const o of cul) o.frustumCulled = true; tm('beeld');
+  const a = V3(0, 1, 28); Fx.boom(a, 4); Fx.boomS(a, 2); Fx.shell(a.clone(), V3(0, 1, 0), 1, false); Fx.splat(V3(0, 0, 28), V3(0, 1, 0), 1); Fx.print(V3(0, 0, 28), 0, 'stepSnow'); Fx.tracer(a, V3(2, 1, 20)); Fx.impact(V3(1, 1, 28), V3(0, 0, 1), false, 'metal'); Fires.add(V3(2, 0, 28), 2, 1); Hammer.slam(V3(1, 0, 28)); Wonder.warm(V3(0, 1, 27)); await Soft.each(ORDER, (id, i) => { if (i > 9) Ground.add(id, { mag: 1, res: 1, up: 0 }, V3(i - 12, 0, 26)); }); await Soft.each(ORDER, (id, i) => Ground.add(id, { mag: 1, res: 1, up: i % 4 }, V3(i % 5 - 2, 0, 28 + (i > 4 ? 1 : 0)))); Drops.add(V3(-1, 0, 28), 'armor'); Drops.add(V3(-2, 0, 28), 'ammo'); Drops.perk(V3(-3, 0, 28)); for (const e of [...Foes.list]) { const p = Foes.mid(e); Fx.flesh(p, V3(0, 0, -1), true, e.type.mech); Foes.hurt(e, 1e6, { src: 't', head: false }); } tm('effecten');
+  for (const t of [0, 0.3, 1]) { Mood.set(t, true); await Soft.each([0, 1, 2, 3, 4], () => Game.step(0.05)); await Soft.paint(); } tm('licht');
+  } catch (e) { console.warn('opwarmen', e); } finally { own.forEach(f => f()); }
   Object.assign(Save.data, JSON.parse(keep)); Foes.clear(); Fires.clear(); Blast.clear(); Shots.clear(); Drops.clear(); Streaks.reset(); Mission.reset(); Hud.clear(); $('medals').innerHTML = ''; $('say').innerHTML = ''; Squad.t = 0; Object.assign(Game, { slowT: 0, state: 'inter', wave: 0, queue: [], score: 0, kills: 0, heads: 0, streak: 0, multi: 0 }); resetBarrels(); buildGrid(); Waves.seen.clear(); Fx.wipe(); resetPlayer(true); Mood.set(SITE.t0, true); Game.mode = 'menu';
 }
 // Bouwt de gekozen wereld, wapens en figuren
