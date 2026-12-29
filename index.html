@@ -11895,7 +11895,7 @@ const WEAPONS = {
   lmg: { name: 'Steamroller', dmg: 36, rpm: 620, mag: 100, res: 400, auto: true, hip: 0.036, ads: 0.0055, kick: 0.012, zoom: 50, reload: 3.8, head: 2.6, fx: 'lmg', shell: 1.2, slow: 0.86, special: 'Buy it once' },
   shotgun: { name: 'Breaker', dmg: 20, rpm: 78, mag: 7, res: 42, pellets: 9, hip: 0.06, ads: 0.042, kick: 0.05, zoom: 58, reload: 2.4, head: 1.8, falloff: 9, fx: 'shotgun', shell: 1.6, special: 'Survive wave or round 2', at: 2 },
   sniper: { name: 'Falcon Eye', dmg: 200, rpm: 46, mag: 5, res: 35, hip: 0.07, ads: 0, kick: 0.055, zoom: 16, reload: 2.7, head: 4, pierce: true, scope: true, fx: 'sniper', shell: 1.4, special: '10 headshots' },
-  rail: { name: 'Thunder', dmg: 540, rpm: 46, mag: 4, res: 24, hip: 0.012, ads: 0, kick: 0.05, zoom: 42, reload: 2.5, head: 2.5, pierce: true, beam: true, fx: 'rail', special: 'Survive wave or round 4', at: 4 },
+  rail: { name: 'Railgun', dmg: 540, rpm: 46, mag: 4, res: 24, hip: 0.012, ads: 0, kick: 0.05, zoom: 42, reload: 2.5, head: 2.5, pierce: true, beam: true, fx: 'rail', special: 'Survive wave or round 4', at: 4 },
   rocket: { name: 'Inferno', dmg: 340, rpm: 60, mag: 3, res: 15, hip: 0.01, ads: 0, kick: 0.045, zoom: 55, reload: 2.9, rocket: true, fx: 'rocket', special: 'Survive wave or round 6', at: 6 },
   minigun: { name: 'Midas', dmg: 30, rpm: 1700, mag: 250, res: 750, auto: true, hip: 0.034, ads: 0.016, kick: 0.0035, zoom: 60, reload: 3.4, head: 2, spin: 0.5, slow: 0.75, fx: 'minigun', shell: 1, special: 'Defeat Volkov or the Butcher' },
   void: { name: 'Black Star', dmg: 0, rpm: 40, mag: 2, res: 6, hip: 0.004, ads: 0, kick: 0.05, zoom: 52, reload: 3.1, hole: true, fx: 'holeshot', special: 'Survive wave or round 8', at: 8 },
@@ -12107,7 +12107,7 @@ function fire() {
     const d = base.clone(), wall = rayWorld(from, d, 1);
     Shots.add({ kind: 'rocket', pos: wall ? from.clone() : from.clone().addScaledVector(d, 0.9).addScaledVector(up, -0.12), vel: d.multiplyScalar(48), mine: true, r: 7 * area(P.cur), dmg: w.dmg * DM, life: 5, src: w.name });
   } else {
-    const total = new Map();
+    const total = new Map(); let missP = null;
     for (let i = 0; i < (w.pellets || 1); i++) {
       const an = rand(6.283), s = spread * Math.sqrt(Math.random());
       const d = base.clone().addScaledVector(right, Math.cos(an) * s).addScaledVector(up, Math.sin(an) * s).normalize();
@@ -12123,7 +12123,7 @@ function fire() {
       }
       if (hits.length && !w.pierce) end = hits[0].t;
       const ep = from.clone().addScaledVector(d, end); Break.ray(from, d, end);
-      if (wall && end === wall.t) {
+      if (wall && end === wall.t) { if (!missP) missP = ep.clone().addScaledVector(wall.n, 0.12);
         Fx.impact(ep, wall.n, i === 0, wall.box ? wall.box.k || 'stone' : 'dirt');
         if (wall.box && wall.box.barrel) hurtBarrel(wall.box.barrel, w.dmg); if (wall.box?.crate) Break.hurt(wall.box.crate, w.dmg * DM * 0.6, from);
         const b = wall.box, t1 = b && !w.beam && !b.barrel ? Break.through(b, from, d) : null; if (t1 !== null && Break.can(b, t1 - end, w)) { // door dun materiaal heen
@@ -12131,17 +12131,18 @@ function fire() {
           Fx.tracer(o2, o2.clone().addScaledVector(d, h2 ? h2.t : L2), 0xffd090, 0.012, 0.05);
         }
       }
-      if (w.beam) { Fx.tracer(mz, ep, 0x50e8ff, 0.12, 0.55); Fx.tracer(mz, ep, 0xffffff, 0.04, 0.4); Fx.flash(ep, 120, 0x50e8ff, 6); Fx.spark(ep, 24, 0x70f0ff, 8, 0.06); }
+      if (w.beam) { Fx.tracer(mz, ep, 0x9c0000, 0.13, 0.5); Fx.tracer(mz, ep, 0xc00000, 0.05, 0.4); Fx.flash(ep, 120, 0xff2a14, 6); Fx.spark(ep, 24, 0xff4a28, 8, 0.06); }
       else if (!w.pellets || i % 2 === 0) Fx.tracer(mz, ep, tier(P.cur) ? TIERS[tier(P.cur)].col : undefined);
     }
-    let anyHead = false, killed = false;
+    let anyHead = false, killed = false; const burst = tier(P.cur) >= 2 && P.elem?.[P.cur] ? [...total.values()].filter(t => !t.blocked).map(t => t.pt) : null, hitE = new Set(total.keys()); if (burst && !burst.length && missP) burst.push(missP);
     for (const [e, t] of total) { if (t.blocked) { total.delete(e); Hud.marker(false, false, true); continue; } anyHead ||= t.head || t.weak; Game.cash += 10; if (tier(P.cur) >= 2) element(e, P.cur, t.dmg, t.pt); killed = Foes.hurt(e, t.dmg, { src: w.name, head: t.head, mine: true }) || killed; }
+    if (burst?.length) killed = elementBurst(burst, P.cur, w.dmg * DM * (w.pellets || 1), hitE, w.name) || killed;
     if (total.size) Game.hits++; if (total.size) { Hud.marker(killed, anyHead); if (!killed) Sfx.hit(anyHead); }
   }
-  if (!w.jet) Fx.flash(mz, w.quiet ? 7 : w.beam || w.hole ? 70 : 38, w.col || (w.hole ? 0x9050ff : w.beam ? 0x50e8ff : 0xffa850), 26);
+  if (!w.jet) Fx.flash(mz, w.quiet ? 7 : w.beam || w.hole ? 70 : 38, w.col || (w.hole ? 0x9050ff : w.beam ? 0xff2a14 : 0xffa850), 26);
   const calm = (P.prone ? 0.5 : P.crouch ? 0.75 : 1) * (1 - 0.5 * Peek.m); P.kick = Math.min(1.6, P.kick + (w.kick > 0.03 ? 1 : 0.45)); P.recoil += w.kick * calm; { const q = Math.min(1, w.kick * 22), s = 1 - P.ads * 0.62; P.gv[2] += (1.1 + q * 1.5) * s; P.gv[3] += (1.6 + q * 5) * s; P.gv[4] += rand(-1, 1) * (0.9 + q * 2.2) * s; P.gv[5] += rand(-1, 1) * (1.6 + q * 4) * s; P.gv[1] += rand(0, 0.25) * s; P.cv[0] += w.kick * 9 * calm; P.cv[2] += rand(-1, 1) * w.kick * 12; } P.yaw += rand(-1, 1) * w.kick * 0.3 * calm; { const u = w.kick * 0.42 * calm; P.pitch = clamp(P.pitch + u, -1.5, 1.5); P.rise = (P.rise || 0) + u; P.pLast = P.pitch; P.riseT = 0.09; }
   Fx.shake = Math.max(Fx.shake, w.kick > 0.03 ? 0.22 : 0.05);
-  vmMuzzle.material.color.set(w.col ? w.col : w.hole ? 0x9a50ff : w.beam ? 0x60e8ff : 0xffc060); if (tier(P.cur) && !w.hole && !w.beam && !w.wonder) vmMuzzle.material.color.lerp(new THREE.Color(TIERS[tier(P.cur)].col), 0.3); vmMuzzle.material.rotation = rand(6); vmMuzzle.scale.setScalar(rand(0.18, 0.3) * (1 - 0.35 * P.ads) * (w.kick > 0.03 ? 1.7 - 0.6 * P.ads : 1) * (w.quiet ? 0.3 : 1)); P.flashT = 0.045; vmMuzzle.material.color.multiplyScalar(w.fx === 'pistol' ? 3 : 5); if (w.shell) P.shellIn = w.fx === 'shotgun' ? 0.32 : w.fx === 'sniper' ? 0.55 : 0.001; if (w.jet) P.flashT = 0; else Fx.puff(mz, 0x8a8078, 0.1, 0.5, 0.5, false, 0.12, base.clone().multiplyScalar(1.5));
+  vmMuzzle.material.color.set(w.col ? w.col : w.hole ? 0x9a50ff : w.beam ? 0xc00000 : 0xffc060); if (tier(P.cur) && !w.hole && !w.beam && !w.wonder) vmMuzzle.material.color.lerp(new THREE.Color(TIERS[tier(P.cur)].col), 0.3); vmMuzzle.material.rotation = rand(6); vmMuzzle.scale.setScalar(rand(0.18, 0.3) * (1 - 0.35 * P.ads) * (w.kick > 0.03 ? 1.7 - 0.6 * P.ads : 1) * (w.quiet ? 0.3 : 1)); P.flashT = 0.045; vmMuzzle.material.color.multiplyScalar(w.fx === 'pistol' ? 3 : 5); if (w.shell) P.shellIn = w.fx === 'shotgun' ? 0.32 : w.fx === 'sniper' ? 0.55 : 0.001; if (w.jet) P.flashT = 0; else Fx.puff(mz, 0x8a8078, 0.1, 0.5, 0.5, false, 0.12, base.clone().multiplyScalar(1.5));
   if (a.mag === 0 && a.res > 0 && !w.auto) setTimeout(() => { if (Game.mode === 'play') reload(); }, 350);
 }
 // G ingedrukt houden = lont laten branden, loslaten = gooien
@@ -13030,6 +13031,16 @@ function grantPerk(k) {
   const o = PERKS[k]; const h0 = maxHp(); P.perks[k] = perk(k) + 1; if (k === 'heart') P.hp = Math.min(maxHp(), P.hp + maxHp() - h0); if (k === 'health') P.hp = Math.min(maxHp(), P.hp + 40); if (k === 'plate') P.armor = Math.min(maxArmor(), P.armor + 50); if (k === 'nade') P.grenades = maxNades();
   Sfx.play('perk', { gain: 0.8, rev: 0.4 }); Hud.banner(`${o.name.toUpperCase()}${P.perks[k] > 3 ? ' ×' + P.perks[k] : P.perks[k] > 1 ? ' ' + 'I'.repeat(P.perks[k]) : ''}`, k === 'heart' ? `Maximum health is now ${maxHp()}` : o.text, 'unlock'); Hud.perks();
 }
+// Elementkogels spatten bij inslag uiteen: 40% schade aan iedereen binnen 2 meter
+const EB = { R: 2, t: 0 };
+function elementBurst(pts, id, dmg, skip, src) {
+  const k = P.elem[id], col = ELEMENTS[k].col, near = new Map(); let kill = false;
+  for (const p of pts) for (const e of Foes.list) { if (e.dead || e.fin || skip.has(e) || e.rise > 0.9) continue; const m = Foes.mid(e), l = Math.max(0, m.distanceTo(p) - 0.45 * e.s); if (l > EB.R || l > 0.5 && !canSee(p, m)) continue; const v = dmg * 0.4 * (1 - 0.4 * l / EB.R) * (e.type.armor || 1), o = near.get(e); if (!o || o.v < v) near.set(e, { v, p }); }
+  for (const [e, o] of near) kill = Foes.hurt(e, o.v, { src, mine: true, quiet: true, blast: o.p }) || kill;
+  if (near.size && !skip.size) { Game.cash += 10; Hud.marker(kill); }
+  const n = uTime.value; if (Math.abs(n - EB.t) > 0.09) { EB.t = n; for (const p of pts.slice(0, 3)) { Wonder.wave(p, EB.R, col, 0.45); Fx.flash(p, 60, col, 10); Fx.spark(p, 9, col, 6, 0.03, 0.4, 6); Fx.puff(p, col, 0.3, 1.5, 0.22, true, 0.4); } Sfx.at(k === 'schok' ? 'zap' : k === 'vorst' ? 'freeze' : 'plasmahit', pts[0], 0.35, { rate: k === 'brand' ? 0.75 : 1.3 }); }
+  return kill;
+}
 // Kettingbliksem, brand en vorst van gesmede wapens
 function element(e, id, dmg, pt) {
   const k = P.elem?.[id]; if (!k || e.dead && k !== 'schok') return; const w = WEAPONS[id]; if (Math.random() > (w.auto ? 0.16 : w.pellets ? 0.6 : 0.75)) return; const t = tier(id);
@@ -13725,11 +13736,11 @@ const Dead = {
     if ((e.lt = (e.lt ?? rand(0.3)) - dt) <= 0 && m.lod) { e.lt = 0.3; const f = dist > 7.5; m.lod.a.geometry = f ? m.lod.lo : m.lod.hi; m.lod.a.castShadow = dist < 14; const crowd = Foes.alive, sh = dist < (crowd > 30 ? 11 : crowd > 18 ? 15 : 30); if (m.lod.sh !== sh) { m.lod.sh = sh; for (const q of m.meshes) q.castShadow = sh; } m.lod.b.visible = dist < 24; m.root.userData.noAO = dist > (crowd > 24 ? 10 : 16); }
     if (!e.zi) { e.zi = true; const w = Game.wave; e.hp = e.max *= 1 + w * 0.05; e.sp0 = T.speed * (T.shamble ? rand(0.75, 1.15) * (0.62 + Math.min(1.5, w * 0.12)) : rand(0.92, 1.08)); if (e.kind === 'slager') { const n = Dead.bn || 0; Dead.bn = n + 1; e.hp = e.max *= Math.pow(1.1, n); e.sp0 = T.speed * Math.pow(1.2, n); } e.rise = T.rise ?? 1.5; e.sd = rand(9); e.gr = rand(0.5, 5); Sfx.at('zdig', e.pos, 0.7); }
     if (e.rise > 0) { e.rise -= dt * (e.stun > 0 ? 0.3 : 1); const k = clamp(e.rise / 1.5, 0, 1); e.pos.y = -1.75 * e.s * k * k; if (Math.random() < dt * 22) Fx.puff(V3(e.pos.x + rand(-0.4, 0.4), 0.05, e.pos.z + rand(-0.4, 0.4)), 0x4a3b2a, 0.15, 0.7, 0.7, false, 0.7, V3(rand(-0.6, 0.6), rand(0.8, 2), rand(-0.6, 0.6))); e.yaw = Math.atan2(dx, dz); if (e.rise <= 0) e.pos.y = 0; Dead.pose(e, dt, 0, 1 - k); return; }
-    let sp = e.sp0; if (P.dead) sp *= 0.25; if (e.stun > 0) sp = 0; if (e.cold > 0) sp *= 0.4; else if (e.scorch > 0) sp *= 0.7; if (e.flinch > 0.6 && !T.mini && e.kind !== 'bruut') sp *= 0.45; const up = e.pos.y > 0.5; if (up || (e.see && dist < 5 && !high)) _f.set(dx / dist, 0, dz / dist); else flowDir(e.pos, _f); if (P.dead) _f.set(Math.sin(e.sd + uTime.value * 0.3), 0, Math.cos(e.sd * 2 + uTime.value * 0.25));
+    let sp = e.sp0; if (P.dead) sp *= 0.25; if (e.stun > 0) sp = 0; if (e.cold > 0) sp *= 0.4; else if (e.scorch > 0) sp *= 0.7; if (e.flinch > 0.6 && !T.mini && e.kind !== 'bruut') sp *= 0.45; const up = e.pos.y > 0.5; if (up && dist > 1.6 && sp > 0 && Math.hypot(e.vel.x, e.vel.z) < 0.35 * sp) { e.us = (e.us || 0) + dt; if (e.us > 0.7) { e.us = 0; e.uf = 2.5; } } else e.us = 0; if (e.uf > 0) e.uf -= dt; if (up && !(e.uf > 0 && !high) || (e.see && dist < 5 && !high)) _f.set(dx / dist, 0, dz / dist); else flowDir(e.pos, _f); if (P.dead) _f.set(Math.sin(e.sd + uTime.value * 0.3), 0, Math.cos(e.sd * 2 + uTime.value * 0.25));
     e.cd -= dt; e.gr -= dt; if (e.gr <= 0) { e.gr = rand(3.5, 9); if (dist < 26 && Dead.say <= 0) { Dead.say = 0.35; Sfx.at(T.scream && Math.random() < 0.6 ? 'zscream' : 'zgroan', e.pos, T.scream ? 0.8 : 1, { rate: e.s > 1.2 ? 0.7 : rand(0.86, 1.14) }); } }
     // Omhoog klimmen als de speler op iets staat
     if (e.hop) { const h = e.hop; h.t += dt / 0.75; const k = Math.min(1, h.t); e.pos.lerpVectors(h.a, h.b, k); e.pos.y = lerp(h.a.y, h.b.y, Math.min(1, k * 1.35)) + Math.sin(k * 3.14) * 0.35; e.vel.set(0, 0, 0); if (k >= 1) e.hop = null; Dead.pose(e, dt, 3, 1); return; }
-    if (high && dist < 3.4 && !P.dead && !Stairs.up && !e.clm) { sp *= 0.6; e.hc = (e.hc || 0) + dt; if (e.hc > 1.1) { e.hc = 0; for (const r of [0.95, 1.3]) { const b = V3(P.pos.x - dx / dist * r, P.pos.y + 0.02, P.pos.z - dz / dist * r); if (spaceFree(b.x, b.y, b.z, 0.3, 1.6)) { e.hop = { a: e.pos.clone(), b, t: 0 }; Sfx.at('zatk', e.pos, 0.8); break; } } } } else e.hc = 0;
+    if (high && dist < 3.4 && !P.dead && !Stairs.up && !e.clm) { sp *= 0.6; e.hc = (e.hc || 0) + dt; if (e.hc > 1.1) { e.hc = 0; for (const [r, any] of [[0.95], [1.3], [0.7], [0.95, 1], [1.3, 1]]) { const b = V3(P.pos.x - dx / dist * r, P.pos.y + 0.02, P.pos.z - dz / dist * r); if (spaceFree(b.x, b.y, b.z, 0.3, 1.6) && (any || Stairs.floor(b.x, b.z, b.y) > b.y - 0.15)) { if (any) e.cd = 0; e.hop = { a: e.pos.clone(), b, t: 0 }; Sfx.at('zatk', e.pos, 0.8); break; } } } } else e.hc = 0;
     // Slaan
     if (e.swing > 0) { e.swing -= dt; sp *= 0.35; if (e.swing <= 0.22 && !e.hitd) { e.hitd = true; Sfx.at('swing', e.pos, 0.8); if (e.bomb) { e.bomb = false; Dead.bomb(e, dist); } else if (dist < T.reach + 0.35 && Math.abs(P.pos.y - e.pos.y) < 1.2) { hurtPlayer(T.bite * (0.8 + Math.min(0.9, Game.wave * 0.05)), e.pos, T.name); Sfx.at('zgore', e.pos, 0.4); P.cv[2] += rand(-4, 4); P.cv[0] += 1; if (T.knock && !P.dead) P.vel.set(dx / dist * T.knock, 3.5, dz / dist * T.knock); } } }
     else if (dist < T.reach && Math.abs(P.pos.y - e.pos.y) < 1.2 && e.cd <= 0 && !P.dead && !(e.stun > 0)) { e.swing = 0.52; e.hitd = false; e.cd = rand(0.85, 1.2); e.arm = pick([0, 1, 2]); Voice.bite(e); }
@@ -14671,9 +14682,22 @@ const Stairs = {
     if (this.up) buildField(Ruin.X + this.ax + 0.2, Ruin.Z + this.z0); else buildField(P.pos.x, P.pos.z);
   },
   at(u, o) { const L = this.ax - this.bx; if (u < L) { const x = this.ax - u; o.set(Ruin.X + x, clamp((2.15 - x) / 0.7 * 0.4, 0, this.F), Ruin.Z + this.z0); } else o.set(Ruin.X + this.bx, this.F, Ruin.Z + this.z0 - (u - L)); return o; },
+  // Overal op de kaart: wie van een rand stapt schuift los van het voorwerp en valt
+  floor(x, z, y, m = 0.12) { let f = 0; for (const b of colliders) if (b.y1 <= y + 0.1 && b.y1 > f && x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m) f = b.y1; return f; },
+  out(b, p, r, o) { const g = [p.x + r - b.x0, b.x1 - p.x + r, p.z + r - b.z0, b.z1 - p.z + r], k = g.indexOf(Math.min(...g)); if (k < 2) o.x += k ? 1 : -1; else o.z += k > 2 ? 1 : -1; },
+  fall(e, dt) {
+    const p = e.pos, r = e.r; if (e.fe > 0) e.fe -= dt; if (!(p.y > 0.01) && !(e.fe > 0) || e.rise > 0 || e.lift || e.ice || e.type.fly || e.type.boss) return;
+    // Zit hij na een val in een voorwerp, dan er zijwaarts uit
+    const o = _fo.set(0, 0, 0); for (const b of colliders) if (b.y1 > p.y + 0.12 && overlap(b, p.x, p.y + 0.02, p.z, r - 0.02, 1)) this.out(b, p, r, o); if (o.x || o.z) { o.normalize(); p.x += o.x * 2.5 * dt; p.z += o.z * 2.5 * dt; }
+    if (!(p.y > 0.01)) return; const f = this.floor(p.x, p.z, p.y); if (p.y <= f + 0.02) { p.y = f; e.fv = 0; return; }
+    // Eerst los van de rand waar hij net stond; wat lager ligt vangt hem op
+    let low = f; o.set(0, 0, 0); for (const b of colliders) if (b.y1 > f + 0.02 && b.y1 <= p.y + 0.1 && overlap(b, p.x, b.y1 - 0.05, p.z, r, 0.04)) { if (b.y1 > p.y - 0.12) this.out(b, p, r, o); else low = Math.max(low, b.y1); }
+    if (o.x || o.z) { o.normalize(); const nx = p.x + o.x * 3.2 * dt, nz = p.z + o.z * 3.2 * dt; if (spaceFree(nx, p.y, nz, r, e.h || 1.7)) { p.x = nx; p.z = nz; } return; }
+    e.fe = 1.5; e.fv = (e.fv || 0) + 16 * dt; p.y = Math.max(low, p.y - e.fv * dt); if (p.y <= low + 0.01) { if (e.fv > 4) { Sfx.at('step', p, 1.3, { rate: 0.7 }); e.flinch = 1; } e.fv = 0; }
+  },
   move(e, dt) {
     const p = e.pos, x = p.x - Ruin.X, z = p.z - Ruin.Z, T = e.type;
-    if (HAVEN || T.fly || T.boss || T.mech && !T.low || e.r > 0.7 || e.hop || e.leap > 0 || Math.abs(x) > 14 || Math.abs(z) > 12) return moveBody(e, dt);
+    if (HAVEN || T.fly || T.boss || T.mech && !T.low || e.r > 0.7 || e.hop || e.leap > 0 || Math.abs(x) > 14 || Math.abs(z) > 12) { moveBody(e, dt); if (!e.hop && !(e.leap > 0)) this.fall(e, dt); return; }
     const len = this.ax - this.bx + this.z0 - this.z1, sp0 = Math.max(2, Math.min(4.4, (e.sp0 || T.speed) * 0.8)) * (e.cold > 0 ? 0.42 : e.scorch > 0 ? 0.7 : 1) * (e.stun > 0 || P.dead ? 0 : 1);
     if (e.clm) {
       const c = e.clm, dir = this.up || e.post ? 1 : -1, q = this.at(clamp(c.u + dir * 0.8, 0, len), _st); let go = sp0;
@@ -14691,10 +14715,7 @@ const Stairs = {
       const g = Math.hypot(gx, gz); if (g > 0.9 || (g && !this.up)) { e.vel.x = gx / g * sp0; e.vel.z = gz / g * sp0; }
     }
     if (e.post) e.vel.set(0, 0, 0); moveBody(e, dt); if (top) { e.stuck = 0; e.last.copy(p); }
-    if (p.y > 0.01 && !(e.rise > 0)) { // van een rand af: vallen
-      let f = 0; for (const b of colliders) if (b.y1 <= p.y + 0.1 && b.y1 > f && p.x > b.x0 - 0.12 && p.x < b.x1 + 0.12 && p.z > b.z0 - 0.12 && p.z < b.z1 + 0.12) f = b.y1;
-      if (p.y > f + 0.02) { e.fv = (e.fv || 0) + 16 * dt; p.y = Math.max(f, p.y - e.fv * dt); if (p.y <= f + 0.01) { if (e.fv > 4) { Sfx.at('step', p, 1.3, { rate: 0.7 }); e.flinch = 1; } e.fv = 0; } } else { p.y = f; e.fv = 0; }
-    }
+    this.fall(e, dt);
   },
   // Scherpschutter achter de zandzakken op de verdieping
   post(e) {
@@ -14702,7 +14723,7 @@ const Stairs = {
     if (Math.hypot(P.pos.x - x, P.pos.z - z) < 15 ) return; const f = fwd(), d = Math.hypot(x - P.pos.x, z - P.pos.z); if ((f.x * (x - P.pos.x) + f.z * (z - P.pos.z)) / d > 0.35 && canSee(eyePos(), V3(x, this.F + 1.5, z))) return; e.pos.set(x, this.F, z); e.last.copy(e.pos); e.post = true;
   },
 };
-const _st = V3();
+const _st = V3(), _fo = V3();
 { const s = Foes.spawn; Foes.spawn = function (k, n) { const e = s.call(this, k, n); if (!n) Stairs.post(e); return e; }; }
 
 </script>
@@ -15308,7 +15329,7 @@ const Up = {
   INFO: { wind: ['Shots leave a 3 second tornado', 'Bigger, stronger tornado', 'Devastating tornado'], hammer: ['Lightning beam chains to 8, extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Bigger, longer lasting cold field', 'Freezes even faster', 'Freezes almost at once'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits explode into a poison cloud for 3 seconds', 'Bigger cloud, and the poison sticks to them', 'Poisoned dead burst into new clouds'], rocket: ['Bigger blast', 'Even bigger blast', 'Devastating blast'], void: ['Pulls from further away', 'Even wider pull', 'Devastating pull'] },
   // Alleen wapens met gewone kogels krijgen speciale munitie
   el: id => { const w = WEAPONS[id]; return !w.wonder && !w.slam && !w.hole && !w.rocket; },
-  text(id) { const t = tier(id), w = WEAPONS[id], L = []; if (w.dmg && !w.slam) L.push(`${Math.round((TIERS[t].dmg - 1) * 100)}% more damage`); L.push(w.slam ? 'more charges' : `${t * 20}% more magazine and ammo`); if (this.INFO[id]) L.push(this.INFO[id][t - 1].toLowerCase()); if (P.elem[id]) L.push(`${ELEMENTS[P.elem[id]].name.toLowerCase()} rounds`); const s = L.join(', '); return s[0].toUpperCase() + s.slice(1); },
+  text(id) { const t = tier(id), w = WEAPONS[id], L = []; if (w.dmg && !w.slam) L.push(`${Math.round((TIERS[t].dmg - 1) * 100)}% more damage`); L.push(w.slam ? 'more charges' : `${t * 20}% more magazine and ammo`); if (this.INFO[id]) L.push(this.INFO[id][t - 1].toLowerCase()); if (P.elem[id]) L.push(`${ELEMENTS[P.elem[id]].name.toLowerCase()} rounds with a 2 meter blast`); const s = L.join(', '); return s[0].toUpperCase() + s.slice(1); },
   ground(p, max = 6) { const h = rayWorld(p, V3(0, -1, 0), max); return h ? p.y - h.t : null; },
   // ---- Cyclone: windhoos ----
   tornado(from, d, t) {
