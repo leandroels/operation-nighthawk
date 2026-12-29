@@ -11985,7 +11985,7 @@ function buildGuns() {
     mk('shotgun', { model: h, parts: { Pump: pump }, pump: 'Pump', pumpD: 0.075, muzzle: V3(0, 0.038, -0.555), eject: V3(0.03, 0.022, 0), sight: 0.0875, hipY: -0.152, hipZ: -0.42, adsZ: -0.21 }); }
   { const h = new THREE.Group(), q = ADD.cloneSkinned(Assets.m.bolt_action_rifle_7_62.scene), parts = {}; q.rotation.y = Math.PI / 2; q.traverse(o => { if (o.isMesh && /bullet/.test(o.name)) o.visible = false; if (/bolt_[ab]$/.test(o.name)) { (parts.bolts ||= []).push(o); o.userData.p = o.position.clone(); } }); h.add(q);
     mk('sniper', { model: h, bolts: parts.bolts, muzzle: V3(0, 0.045, -0.62), eject: V3(0.03, 0.05, 0.2), sight: 0.09, hipX: 0.16, hipY: -0.17, hipZ: -0.56, adsZ: -0.5 }); }
-  { const h = new THREE.Group(), q = ADD.cloneSkinned(Assets.m.scifi.scene); q.rotation.y = Math.PI / 2; q.scale.setScalar(0.44); const col = { Grey: gunMat(0x24282d, 0.42, 0.75), Black: gunMat(0x16181b, 0.55, 0.3), White: gunMat(0x59616a, 0.42, 0.5), Main: new THREE.MeshStandardMaterial({ color: 0x052a30, emissive: 0x30e0ff, emissiveIntensity: 2.6 }) }; let mg; q.traverse(o => { if (o.isMesh) { o.material = col[o.material.name] || o.material; if (o.name === 'Magazine') { mg = o; o.material = col.Black; o.userData.p = o.position.clone(); } } }); h.add(q);
+  { const h = new THREE.Group(), q = ADD.cloneSkinned(Assets.m.scifi.scene); q.rotation.y = Math.PI / 2; q.scale.setScalar(0.44); const col = { Grey: gunMat(0x24282d, 0.42, 0.75), Black: gunMat(0x16181b, 0.55, 0.3), White: gunMat(0x59616a, 0.42, 0.5), Main: new THREE.MeshStandardMaterial({ color: 0x260206, emissive: 0xff0014, emissiveIntensity: 0.95 }) }; let mg; q.traverse(o => { if (o.isMesh) { o.material = col[o.material.name] || o.material; if (o.name === 'Magazine') { mg = o; o.material = col.Black; o.userData.p = o.position.clone(); } } }); h.add(q);
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.036 - i * 0.003, 0.0055, 10, 24), i % 2 ? col.Main : col.Grey); t.position.set(0, 0.12, -0.41 - i * 0.035); h.add(t); } cyl(h, col.Black, 0.014, 0.17, 0, 0.12, -0.46); redDot(h, 0.205, 0.05);
     mk('rail', { model: h, glow: col.Main, magM: mg, muzzle: V3(0, 0.12, -0.57), sight: 0.205, hipX: 0.17, hipY: -0.23, hipZ: -0.46, adsZ: -0.28 }); }
   { const h = new THREE.Group(), f = Assets.flat('rpg'), q = new THREE.Group(); for (const p of f.parts) { const im = p.mat.map; const k = new THREE.Mesh(roundOff(p.g), gunMat(0xb8b4a8, 0.55, 0.25, { map: im })); q.add(k); } q.children.forEach(c => c.position.y = -f.size.y / 2); const turn = new THREE.Group(); turn.add(q); turn.rotation.z = -Math.PI / 2; turn.scale.setScalar(0.36); h.add(turn);
@@ -12131,7 +12131,7 @@ function fire() {
           Fx.tracer(o2, o2.clone().addScaledVector(d, h2 ? h2.t : L2), 0xffd090, 0.012, 0.05);
         }
       }
-      if (w.beam) { Fx.tracer(mz, ep, 0x9c0000, 0.13, 0.5); Fx.tracer(mz, ep, 0xc00000, 0.05, 0.4); Fx.flash(ep, 120, 0xff2a14, 6); Fx.spark(ep, 24, 0xff4a28, 8, 0.06); }
+      if (w.beam) { Laser.shot(mz, ep); Fx.flash(ep, 120, 0xff2a14, 6); Fx.spark(ep, 24, 0xff4a28, 8, 0.06); }
       else if (!w.pellets || i % 2 === 0) Fx.tracer(mz, ep, tier(P.cur) ? TIERS[tier(P.cur)].col : undefined);
     }
     let anyHead = false, killed = false; const burst = tier(P.cur) >= 2 && P.elem?.[P.cur] ? [...total.values()].filter(t => !t.blocked).map(t => t.pt) : null, hitE = new Set(total.keys()); if (burst && !burst.length && missP) burst.push(missP);
@@ -12304,7 +12304,7 @@ function updatePlayer(dt) {
   if (gun.pump && gun.parts[gun.pump]) slideBone(gun.parts[gun.pump], wp.pump * gun.pumpD);
   if (gun.slide) slideBone(gun.slide, (P.inv[P.cur].mag === 0 && !t ? 1 : cyc(P.slideT, 0.08) + pulse(t, 0.7, 0.8, 0.84, 0.88)) * 0.035);
   if (gun.bolts) for (const m of gun.bolts) slideBone(m, wp.bolt * 0.08);
-  if (gun.glow) gun.glow.emissiveIntensity = 1.6 + Math.sin(P.breath * 5) * 0.3 + (P.cool > 0 ? 0 : 1.2) + P.flashT * 200;
+  if (gun.glow) gun.glow.emissiveIntensity = (gun === GUNS.rail ? 0.26 : 1) * (1.6 + Math.sin(P.breath * 5) * 0.3 + (P.cool > 0 ? 0 : 1.2) + P.flashT * (gun === GUNS.rail ? 60 : 200));
   if (gun.spin) gun.spin.rotation.z += P.spin * dt * 34;
   LaserDot.update(); GunLight.update(dt); Me.hands(gun, wp, P.cur, dt); Me.body(dt);
   vmMuzzle.visible = P.flashT > 0 && !scoped; vmFlash.intensity = P.flashT > 0 ? 1.1 : 0;
@@ -15324,6 +15324,19 @@ Sfx.VO.add('zhurt');
 <script>
 'use strict';
 // ---------- Bijzondere krachten van versterkte wapens: windhoos, kouveld, vuurdood en onweer ----------
+// Railgun: een doorlopende rode laser van de loop tot aan de inslag
+const Laser = {
+  L: [], T: 0.3,
+  shot(a, b) {
+    let o = this.L.find(q => q.t >= this.T) || (this.L.length > 3 ? this.L[0] : null); if (!o) {
+      const u = { t: { value: 0 }, l: { value: 1 }, uTime }, G = this.G ||= new THREE.CylinderGeometry(1, 1, 1, 20, 24, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
+      const m = noAO(new THREE.Mesh(G, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: 'varying vec3 n,v; varying float z; void main(){ z=position.z; vec3 ax=normalize((modelViewMatrix*vec4(0.,0.,1.,0.)).xyz); float D=-(modelViewMatrix*vec4(0.,0.,position.z,1.)).z; vec4 p=modelViewMatrix*vec4(position.xy*(.012+.0078*max(D,0.)),position.z,1.); n=normalMatrix*normal; v=-p.xyz-ax*dot(-p.xyz,ax); gl_Position=projectionMatrix*p; }', fragmentShader: `varying vec3 n,v; varying float z; uniform float t,l,uTime; ${NOISE} void main(){ float f=abs(dot(normalize(n),normalize(v))); float k=nvN(vec3(z*l*2.5-uTime*30.,3.,1.)); float a=1.-smoothstep(.4,1.,t); vec3 c=vec3(2.6,.02,.05)*pow(f,3.)*(.65+.5*k)+vec3(3.4,.10,.12)*smoothstep(.93,.99,f); gl_FragColor=vec4(c*a,1.); }` }))); m.frustumCulled = false; m.renderOrder = 4; o = { m, u, t: 0 }; this.L.push(o);
+    }
+    const d = a.distanceTo(b); o.t = 0; o.u.t.value = 0; o.u.l.value = d; o.m.position.copy(a); o.m.lookAt(b); o.m.scale.set(1, 1, d); scene.add(o.m);
+  },
+  update(dt) { for (const o of this.L) if (o.t < this.T) { o.t += dt; const k = Math.min(1, o.t / this.T); o.u.t.value = k; o.m.scale.x = o.m.scale.y = 1 - 0.35 * k; if (k >= 1) scene.remove(o.m); } },
+  clear() { for (const o of this.L) { o.t = this.T; scene.remove(o.m); } },
+};
 const Up = {
   tor: [], fields: [], bq: [], sq: [], tp: [], fp: [],
   INFO: { wind: ['Shots leave a 3 second tornado', 'Bigger, stronger tornado', 'Devastating tornado'], hammer: ['Lightning beam chains to 8, extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Bigger, longer lasting cold field', 'Freezes even faster', 'Freezes almost at once'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits explode into a poison cloud for 3 seconds', 'Bigger cloud, and the poison sticks to them', 'Poisoned dead burst into new clouds'], rocket: ['Bigger blast', 'Even bigger blast', 'Devastating blast'], void: ['Pulls from further away', 'Even wider pull', 'Devastating pull'] },
@@ -15422,12 +15435,12 @@ const Up = {
     for (const e of [...Foes.list]) { if (e.dead || e.fin || e.rise > 0.9 || s.seen.has(e) || Foes.mid(e).distanceTo(V3(p.x, p.y + 1, p.z)) > s.r + 0.6) continue; s.seen.add(e); Hammer.shock({ e, c, dm: s.dm, sky: 0 }); }
   },
   update(dt) {
-    Nades.update(dt); for (const o of [...this.gas]) this.toxic(o, dt); this.stick(dt); for (const q of [...this.gq]) if ((q.t -= dt) <= 0) { this.gq.splice(this.gq.indexOf(q), 1); this.cloud(q.p, 2.1, 3, true); } for (const o of [...this.tor]) this.wind(o, dt); for (const o of [...this.fields]) this.cold(o, dt);
+    Nades.update(dt); Laser.update(dt); for (const o of [...this.gas]) this.toxic(o, dt); this.stick(dt); for (const q of [...this.gq]) if ((q.t -= dt) <= 0) { this.gq.splice(this.gq.indexOf(q), 1); this.cloud(q.p, 2.1, 3, true); } for (const o of [...this.tor]) this.wind(o, dt); for (const o of [...this.fields]) this.cold(o, dt);
     if (this.bq.length) { let n = 0; for (const o of [...this.bq]) if ((o.t -= dt) <= 0 && n < 2) { n++; this.bq.splice(this.bq.indexOf(o), 1); this.burst(o); } }
     if (this.sq.length) for (const s of [...this.sq]) if ((s.t -= dt) <= 0) { this.sq.splice(this.sq.indexOf(s), 1); this.strike(s); }
   },
-  clear() { Nades.clear(); for (const o of [...this.gas]) this.clean(o); this.gq.length = 0; for (const o of [...this.tor]) { o.n = 0; this.end(o); } for (const o of [...this.fields]) this.melt(o); this.bq.length = this.sq.length = 0; this.ft = 0; },
-  warm(a) { this.cloud(V3(a.x, 0, a.z), 2, 1); for (const o of this.gas) { o.m.scale.setScalar(2); o.m.u.a.value = 1; } Nades.warm(a); Hammer.view.add(V3(-0.1, 0, -0.6), V3(0.1, 0, -0.6), { w: 0.01, life: 30 }); Hammer.view.update(0.001); { const b = ADD.cloneSkinned(GUNS.ar.model); b.traverse(o => { o.frustumCulled = false; }); b.position.copy(a); b.scale.setScalar(1.25); scene.add(b); Nades.wm.push(b); } this.tornado(a, V3(0, 0, -1), 1); this.field(a, V3(0, -1, -0.2).normalize(), [], 0); for (const o of this.fields) { o.g = 1; o.m.material.uniforms.g.value = 1; o.m.material.uniforms.a.value = 1; } this.burst({ p: a.clone(), up: 1 }); },
+  clear() { Nades.clear(); Laser.clear(); for (const o of [...this.gas]) this.clean(o); this.gq.length = 0; for (const o of [...this.tor]) { o.n = 0; this.end(o); } for (const o of [...this.fields]) this.melt(o); this.bq.length = this.sq.length = 0; this.ft = 0; },
+  warm(a) { Laser.shot(V3(a.x - 1, 1, a.z), V3(a.x + 1, 1, a.z)); this.cloud(V3(a.x, 0, a.z), 2, 1); for (const o of this.gas) { o.m.scale.setScalar(2); o.m.u.a.value = 1; } Nades.warm(a); Hammer.view.add(V3(-0.1, 0, -0.6), V3(0.1, 0, -0.6), { w: 0.01, life: 30 }); Hammer.view.update(0.001); { const b = ADD.cloneSkinned(GUNS.ar.model); b.traverse(o => { o.frustumCulled = false; }); b.position.copy(a); b.scale.setScalar(1.25); scene.add(b); Nades.wm.push(b); } this.tornado(a, V3(0, 0, -1), 1); this.field(a, V3(0, -1, -0.2).normalize(), [], 0); for (const o of this.fields) { o.g = 1; o.m.material.uniforms.g.value = 1; o.m.material.uniforms.a.value = 1; } this.burst({ p: a.clone(), up: 1 }); },
 };
 jetLoop('gas', 2.4, (d, N) => { let a = 0, b = 0; for (let i = 0; i < N; i++) { const n = Math.random() * 2 - 1; a += 0.35 * (n - a); b += 0.05 * (a - b); d[i] = (a - b) * 0.3; } for (let k = 0; k < 46; k++) { const t0 = rand(0, N / SR - 0.1), f = rand(260, 620), M = Math.floor(0.07 * SR), s = Math.floor(t0 * SR); for (let i = 0; i < M && s + i < N; i++) { const t = i / SR; d[s + i] += Math.sin(6.2832 * (f + f * 6 * t) * t) * Math.sin(i / M * 3.1416) * 0.35; } } });
 Synth.make('gasburst', 1, (d, N) => { Synth.sweep(d, N, 0, 0.35, 1.8, 170, 38); Synth.noise(d, N, 0, 0.7, 1.7, 3400, 420, 200, 0.7); for (let i = 0; i < 12; i++) Synth.sweep(d, N, rand(0.05, 0.6), 0.07, rand(0.2, 0.5), rand(250, 500), rand(700, 1300)); Synth.drive(d, N, 1.3); }, 2);
