@@ -10765,19 +10765,7 @@ const Synth = {
   ring(d, N, t0, dur, g, parts) { const s = Math.floor(t0 * SR), n = Math.min(N - s, Math.floor(dur * SR)); for (const [f, a, dec] of parts) for (let i = 0; i < n; i++) d[s + i] += Math.sin(6.283 * f * i / SR) * a * g * Math.exp(-i / SR * dec) * Math.min(1, i / 20); },
   drive(d, N, k) { for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * k); },
   click(d, N, t, g, f = 2600) { this.noise(d, N, t, 0.018, g * 1.6, 9000, 2500, 900); this.ring(d, N, t, 0.05, g * 0.5, [[f, 0.6, 110], [f * 1.53, 0.4, 150], [f * 2.31, 0.25, 190]]); },
-  gun(name, o, n = 4) { this.make(name, o.len, (d, N) => {
-    const v = 1 + rand(-0.05, 0.05); this.noise(d, N, 0, 0.011, o.crack * 3, 16000, 9000, 2500, 0.6); this.noise(d, N, 0.001, o.body[1], o.body[0] * 3.4, o.body[2] * v, o.body[3], 90); this.sweep(d, N, 0, o.thump[1], o.thump[0], o.thump[2] * v, o.thump[3]); this.noise(d, N, 0.003, o.body[1] * 0.5, o.crack * 1.4, 7500, 1800, 700); this.drive(d, N, o.drive || 2.4);
-    for (const [t, g, f] of o.mech || []) this.click(d, N, t * v, g, f * v);
-    this.noise(d, N, 0.02, o.len - 0.03, o.tail * 1.5, 2100, 240, 60, 0.75); for (const [t, g] of o.echo || [[0.11, 0.16], [0.19, 0.1], [0.31, 0.07]]) this.noise(d, N, t * v, 0.2, g * 2.2, 1500, 350, 90);
-  }, n); },
   build() {
-    this.gun('ar', { len: 0.75, crack: 0.75, body: [1, 0.13, 3600, 420], thump: [1.1, 0.13, 190, 48], tail: 0.17, mech: [[0.034, 0.1, 3100], [0.058, 0.07, 2300]] });
-    this.gun('pistol', { len: 0.6, crack: 0.9, body: [0.85, 0.09, 4600, 700], thump: [0.8, 0.09, 260, 75], tail: 0.12, mech: [[0.04, 0.16, 3800], [0.068, 0.1, 2900]] });
-    this.gun('shotgun', { len: 1.2, crack: 0.8, body: [1.3, 0.3, 2700, 180], thump: [1.6, 0.27, 140, 34], tail: 0.3, drive: 3.4 }, 3);
-    this.gun('sniper', { len: 2, crack: 1.4, body: [1.2, 0.24, 5200, 260], thump: [1.6, 0.3, 170, 32], tail: 0.36, drive: 3.6, echo: [[0.16, 0.34], [0.3, 0.24], [0.5, 0.17], [0.78, 0.1]] }, 2);
-    this.gun('minigun', { len: 0.3, crack: 0.6, body: [1, 0.075, 3400, 600], thump: [1.1, 0.075, 210, 62], tail: 0.07, echo: [[0.09, 0.08]] }, 5);
-    this.gun('smg', { len: 0.45, crack: 0.5, body: [0.9, 0.08, 2600, 420], thump: [1, 0.09, 180, 58], tail: 0.1, mech: [[0.026, 0.16, 3400], [0.046, 0.1, 2600]] }); this.gun('lmg', { len: 0.85, crack: 0.8, body: [1.15, 0.16, 3000, 320], thump: [1.4, 0.16, 165, 42], tail: 0.2, drive: 3, mech: [[0.04, 0.12, 2100], [0.07, 0.08, 2700]] });
-    this.gun('enemy', { len: 0.8, crack: 0.55, body: [1, 0.15, 2700, 300], thump: [0.9, 0.12, 170, 50], tail: 0.24, mech: [[0.04, 0.05, 2500]] });
     this.make('rail', 1.7, (d, N) => { this.noise(d, N, 0, 0.012, 3, 16000, 9000, 3000); this.sweep(d, N, 0, 0.55, 0.55, 2600, 70, 1); this.sweep(d, N, 0, 0.7, 1.7, 130, 26); this.noise(d, N, 0, 0.3, 2.4, 6000, 300, 120); this.drive(d, N, 2.6); this.ring(d, N, 0.02, 1.5, 0.12, [[880, 1, 3.2], [1318, 0.7, 4], [2217, 0.5, 5], [3340, 0.35, 7]]); this.noise(d, N, 0.05, 1.5, 0.5, 3800, 300, 400); }, 2);
     this.make('rocket', 1.5, (d, N) => { this.sweep(d, N, 0, 0.25, 1.4, 120, 36); this.noise(d, N, 0, 0.14, 3, 3200, 500, 60); this.noise(d, N, 0.05, 1.4, 2.6, 2600, 420, 140, 0.55); this.drive(d, N, 2); }, 2);
     this.make('explosion', 3, (d, N) => { this.noise(d, N, 0, 0.02, 4, 14000, 5000, 500); this.sweep(d, N, 0, 1.1, 2.4, 95, 21); this.noise(d, N, 0, 0.75, 6, 2200, 70, 0); this.drive(d, N, 3.2); this.noise(d, N, 0.05, 2.9, 1.4, 900, 90, 0, 0.7); for (let i = 0; i < 26; i++) this.noise(d, N, rand(0.25, 1.7), 0.03, rand(0.2, 0.7), rand(2000, 6000), 900, 500); }, 3);
@@ -10801,18 +10789,11 @@ const Synth = {
     this.make('woodhit', 0.3, (d, N) => { this.noise(d, N, 0, 0.03, 2, 6000, 1500, 400); this.ring(d, N, 0, 0.18, 0.9, [[410, 1, 14], [730, 0.6, 18], [1240, 0.3, 24]]); });
     this.make('shieldhit', 0.5, (d, N) => { this.click(d, N, 0, 1, 3000); this.ring(d, N, 0, 0.45, 0.8, [[640, 1, 7], [1130, 0.7, 9], [1890, 0.5, 11], [2920, 0.3, 14]]); });
     this.make('shieldbreak', 1.1, (d, N) => { this.noise(d, N, 0, 0.2, 3, 9000, 1500, 300); for (let i = 0; i < 9; i++) this.ring(d, N, rand(0, 0.35), 0.4, 0.25, [[rand(1800, 5200), 1, 10]]); this.sweep(d, N, 0, 0.3, 1, 160, 50); });
-    this.make('buzz', 0.5, (d, N) => { let p = 0, q = 0; for (let i = 0; i < N; i++) { const t = i / N, e = Math.sin(t * Math.PI); p += (182 + 6 * Math.sin(t * 25)) / SR; q += 247 / SR; d[i] = (((p % 1) * 2 - 1) * 0.35 + ((q % 1) * 2 - 1) * 0.25 + (Math.random() - 0.5) * 0.2) * e; } });
     this.make('lockon', 0.4, (d, N) => { for (const t of [0, 0.11, 0.22]) this.ring(d, N, t, 0.07, 0.6, [[1750, 1, 8]]); });
     this.make('rotor', 0.42, (d, N) => { for (const t of [0, 0.12, 0.24]) { this.sweep(d, N, t, 0.1, 0.9, 85, 42); this.noise(d, N, t, 0.09, 1.1, 700, 160, 30); } this.noise(d, N, 0, 0.4, 0.16, 2600, 2600, 900, 1); });
     this.make('beep', 0.12, (d, N) => this.ring(d, N, 0, 0.09, 0.8, [[1240, 1, 5], [2480, 0.4, 7]]));
-    this.make('servo', 0.16, (d, N) => { this.click(d, N, 0, 0.7, 1500); this.sweep(d, N, 0, 0.1, 0.25, 900, 500); });
-    this.make('growl', 0.5, (d, N) => { let p = 0; for (let i = 0; i < N; i++) { const t = i / N; p += (90 + 130 * t) / SR; d[i] = Math.sign(Math.sin(6.283 * p)) * 0.5 * Math.sin(t * Math.PI) * (0.6 + 0.4 * Math.sin(i * 0.02)); } this.noise(d, N, 0, 0.4, 0.5, 2600, 900, 400, 0.7); this.drive(d, N, 2); });
     this.make('bite', 0.3, (d, N) => { this.click(d, N, 0, 1.4, 1800); this.click(d, N, 0.05, 1, 1200); this.noise(d, N, 0, 0.14, 1.6, 2600, 500, 100); });
-    this.make('mechdie', 0.9, (d, N) => { this.noise(d, N, 0, 0.1, 2, 7000, 900, 200); let p = 0; for (let i = 0; i < N; i++) { const t = i / N; p += lerp(620, 60, Math.sqrt(t)) / SR; d[i] += ((p % 1) * 2 - 1) * 0.45 * (1 - t) * (Math.random() < 0.94 ? 1 : 0); } });
-    this.make('kscream', 0.6, (d, N) => { let p = 0; for (let i = 0; i < N; i++) { const t = i / N; p += (330 + 260 * t + 18 * Math.sin(i * 0.004)) / SR; const s = (p % 1) * 2 - 1; d[i] = (s * 0.5 + Math.sin(6.283 * p * 2) * 0.3) * Math.sin(Math.min(1, t * 6) * 1.57) * (1 - t * 0.5); } this.noise(d, N, 0, 0.5, 0.4, 3400, 1500, 700, 0.8); this.drive(d, N, 1.6); });
     this.make('flame', 0.5, (d, N) => { let y = 0; for (let i = 0; i < N; i++) { const t = i / N; y += ((Math.random() * 2 - 1) - y) * 0.16; d[i] = y * 2.6 * Math.sin(t * Math.PI) * (0.8 + 0.2 * Math.sin(i * 0.003)); } });
-    // Portofoonstemmen: onverstaanbaar gebrabbel met klinkers, de ondertitel vertelt de rest
-    for (let v = 1; v <= 3; v++) this.make('radio' + v, 1.3, (d, N) => { this.click(d, N, 0, 0.5, 2400); let p = 0, f1 = 500, f2 = 1400, a1 = 0, b1 = 0, a2 = 0, b2 = 0, am = 0, tg = 1, nx = 0; const V = [[720, 1240], [420, 2100], [330, 2350], [520, 950], [360, 780]]; for (let i = 0; i < N; i++) { const t = i / SR; if (i >= nx) { nx = i + rand(0.07, 0.15) * SR; [f1, f2] = pick(V); tg = Math.random() < 0.16 ? 0.05 : rand(0.6, 1); } p += (118 + v * 12 + 22 * Math.sin(t * 5 + v) - t * 14) / SR; const s = (p % 1 < 0.35 ? 1 : -0.35) + (Math.random() - 0.5) * 0.35; const q = (f, x, y) => { const w = 6.283 * f / SR, r = 0.985; const o = s * 0.03 + 2 * r * Math.cos(w) * x - r * r * y; return o; }; const n1 = q(f1, a1, b1); b1 = a1; a1 = n1; const n2 = q(f2, a2, b2); b2 = a2; a2 = n2; am += (tg - am) * 0.003; d[i] += (n1 * 0.5 + n2 * 0.5) * am * (t < 1.08 ? 1 : Math.max(0, 1 - (t - 1.08) * 12)); } this.drive(d, N, 2.2); this.noise(d, N, 0, 1.12, 0.09, 4000, 4000, 900, 1); this.click(d, N, 1.14, 0.5, 2000); });
     this.make('thunder', 4, (d, N) => { this.noise(d, N, 0, 0.05, 2, 6000, 1500, 200); for (let i = 0; i < 9; i++) this.noise(d, N, rand(0, 1.4), rand(0.6, 2), rand(0.8, 2.6), rand(500, 1100), 60, 0, 0.7); this.sweep(d, N, 0.1, 2.5, 0.9, 60, 24); }, 2);
     this.make('forge', 1.8, (d, N) => { this.noise(d, N, 0, 0.03, 4, 9000, 2500, 500); this.sweep(d, N, 0, 0.5, 2, 110, 28); this.ring(d, N, 0, 1.7, 0.5, [[310, 1, 3], [523, 0.8, 3.5], [811, 0.6, 5], [1390, 0.4, 7], [2210, 0.3, 9]]); this.noise(d, N, 0.12, 1.5, 0.9, 5200, 1200, 900, 0.7); this.drive(d, N, 1.8); });
     this.make('buy', 0.5, (d, N) => { this.click(d, N, 0, 0.8, 2600); this.ring(d, N, 0.05, 0.4, 0.6, [[1568, 1, 11], [2349, 0.7, 13], [3136, 0.4, 18]]); this.click(d, N, 0.09, 0.5, 3300); });
@@ -10837,7 +10818,6 @@ const Synth = {
     this.make('lap', 1.5, (d, N) => { let l = 0, h = 0; for (let i = 0; i < N; i++) { const t = i / N, x = Math.random() * 2 - 1, a = 0.03 + 0.07 * Math.sin(t * 3.14); l += a * (x - l); h += 0.008 * (l - h); d[i] = (l - h) * Math.pow(Math.sin(t * 3.14), 1.5) * 2.2; } for (let i = 0; i < 5; i++) this.ring(d, N, rand(0.2, 1), 0.08, 0.05, [[rand(500, 1200), 1, 40]]); }, 4);
     this.make('horn', 5, (d, N) => { let l = 0; for (let i = 0; i < N; i++) { const t = i / SR; let x = 0; for (const [f, a] of [[73, 1], [73.6, 0.8], [110.2, 0.6], [146.5, 0.35]]) x += (((t * f) % 1) * 2 - 1) * a; l += 0.045 * (x - l); d[i] = Math.tanh(l * 1.6) * Math.min(1, t / 0.25) * Math.min(1, Math.max(0, (4 - t)) / 0.6) * 0.8; } });
     this.make('gull', 1.6, (d, N) => { let p = 0; const n = 2 + Math.floor(rand(3)), b = rand(1050, 1350); for (let i = 0; i < N; i++) { const t = i / SR, c = t / (1.6 / n), u = c % 1, k = Math.floor(c); if (k >= n) break; const f = b * (1 + 0.55 * Math.sin(Math.min(1, u * 1.5) * 3.14)) * (1 - k * 0.04); p += f / SR; const e = Math.sin(Math.min(1, u * 1.35) * 3.14) ** 0.7; d[i] = (Math.sin(6.283 * p) + 0.5 * Math.sin(12.566 * p) + 0.3 * Math.sin(18.85 * p)) * e * 0.3 * (0.7 + 0.3 * Math.sin(t * 190)); } }, 4);
-    this.make('grunt', 0.42, (d, N, k) => { let ph = 0; const f0 = [128, 104, 146, 92][k], F = [[620, 1], [1080, 0.6], [2450, 0.22]], st = F.map(() => [0, 0]); for (let i = 0; i < N; i++) { const t = i / N, f = f0 * (1.25 - 0.55 * t); ph += f / SR; const src = ((ph % 1) * 2 - 1) * 0.6 + (Math.random() * 2 - 1) * (0.25 + t * 0.4), e = Math.min(1, t * 18) * Math.exp(-t * 4.2); let y = 0; F.forEach(([fc, g], j) => { const w = 6.283 * fc * (1 - t * 0.2) / SR, r = 0.985, s = st[j], o = src * 0.03 + 2 * r * Math.cos(w) * s[0] - r * r * s[1]; s[1] = s[0]; s[0] = o; y += o * g; }); d[i] = Math.tanh(y * 1.6) * e; } this.noise(d, N, 0, 0.05, 0.6, 1200, 300, 80); }, 4);
     this.make('hurt', 0.35, (d, N) => { this.sweep(d, N, 0, 0.16, 1.3, 130, 45); this.noise(d, N, 0, 0.11, 2.4, 1300, 200, 40); }, 3); this.make('armorHit', 0.4, (d, N) => { this.sweep(d, N, 0, 0.1, 0.8, 160, 60); this.noise(d, N, 0, 0.03, 1.8, 5200, 1500, 500); this.ring(d, N, 0, 0.35, 0.4, [[720, 1, 17], [1190, 0.8, 20], [2030, 0.4, 28]]); }, 3);
     this.make('armorBreak', 0.9, (d, N) => { this.sweep(d, N, 0, 0.2, 1.2, 150, 40); for (let i = 0; i < 22; i++) { const t = Math.pow(Math.random(), 1.8) * 0.5, f = rand(1600, 5200); this.ring(d, N, t, 0.2, rand(0.1, 0.3), [[f, 1, 32], [f * 1.7, 0.5, 45]]); this.noise(d, N, t, 0.014, rand(0.4, 1), 9000, 3000, 1500); } });
     this.make('pickup', 0.35, (d, N) => { this.click(d, N, 0, 0.6, 1700); this.ring(d, N, 0.03, 0.3, 0.4, [[660, 1, 12], [990, 0.6, 13]]); }); this.make('armorUp', 0.8, (d, N) => { this.noise(d, N, 0, 0.2, 1, 2200, 700, 200); this.click(d, N, 0.16, 1, 1200); this.click(d, N, 0.3, 1.2, 1500); this.ring(d, N, 0.3, 0.5, 0.35, [[392, 1, 7], [587, 0.8, 8], [784, 0.5, 9]]); });
@@ -10850,7 +10830,7 @@ const Sfx = {
   fill() { const c = this.ctx; if (c) for (const k in Synth.lib) this.buf[k] ||= Synth.lib[k].map(d => { const b = c.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; }); },
   init() {
     if (this.ctx) { this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = this.ctx = new AC(); this.master = c.createGain(); this.master.gain.value = Save.data.vol; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.14; this.bus = c.createGain(); this.comp = comp; const mu = this.muf = c.createBiquadFilter(); mu.type = 'lowpass'; mu.frequency.value = 20000; mu.Q.value = 0.4; this.bus.connect(mu); mu.connect(comp); comp.connect(this.master); this.master.connect(c.destination);
+    const c = this.ctx = new AC(); this.master = c.createGain(); this.master.gain.value = Save.data.vol; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.14; this.bus = c.createGain(); this.comp = comp; const mu = this.muf = c.createBiquadFilter(); mu.type = 'lowpass'; mu.frequency.value = 20000; mu.Q.value = 0.4; this.bus.connect(mu); mu.connect(comp); comp.connect(this.master); this.master.connect(c.destination);
     this.fill();
     const cr = c.sampleRate, n = Math.floor(cr * 2.2), ir = c.createBuffer(2, n, cr); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (0.55 - 0.47 * t) * (Math.random() * 2 - 1 - l); d[i] = l * Math.pow(1 - t, 2.4) * Math.exp(-t * 3.5) * 0.55; } for (const e of [0.043, 0.091, 0.147, 0.23]) d[Math.floor((e + ch * 0.006) * cr)] += 0.5 * (1 - e * 2.5); }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.5; this.rev.connect(rg); rg.connect(this.bus);
@@ -10862,19 +10842,15 @@ const Sfx = {
   volume(v) { if (this.ctx) this.master.gain.value = v; },
   tension(v) { if (this.ctx) this.pad.gain.setTargetAtTime(v * 0.035, this.ctx.currentTime, 1.5); },
   play(name, o = {}) {
-    const v = this.buf[name]; if (!this.ctx || !v || (o.gain ?? 1) < 0.006 || this.live > 70) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = pick(v); s.playbackRate.value = (o.rate || 1) * rand(0.97, 1.03); g.gain.value = o.gain ?? 1; let n = s;
-    if (o.lp && o.lp < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n.connect(f); n = f; } n.connect(g); let out = g; if (o.pan) { const p = c.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); g.connect(p); out = p; } out.connect(o.dry ? this.comp : this.bus); if (o.rev) { const r = c.createGain(); r.gain.value = o.rev; out.connect(r); r.connect(this.rev); }
+    const v = this.buf[name]; if (!this.ctx || !v || (o.gain ?? 1) < 0.006 || this.live > (o.v3 || o.pan ? 70 : 110)) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.next(name); s.playbackRate.value = (o.rate || 1) * rand(0.97, 1.03); g.gain.value = o.gain ?? 1; let n = s;
+    if (o.lp && o.lp < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n.connect(f); n = f; } n.connect(g); let out = g; if (o.v3 && this.live < 48) { const p = this.place(o.v3), q = c.createStereoPanner(); q.pan.value = (o.pan || 0) * 0.65; g.connect(p); p.connect(q); out = q; } else if (o.pan) { const p = c.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); g.connect(p); out = p; } out.connect(o.dry ? this.comp : this.bus); if (o.rev) { const r = c.createGain(); r.gain.value = o.rev; out.connect(r); r.connect(this.rev); }
     this.live++; s.onended = () => this.live--; s.start(c.currentTime + (o.delay || 0));
   },
-  spatial(pos) { const dx = pos.x - P.pos.x, dz = pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1; return { d, g: 1 / (1 + d * 0.085), pan: (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / d * 0.8, lp: 17000 / (1 + d * 0.13) }; },
-  at(name, pos, gain = 1, o = {}) { const s = this.spatial(pos); this.play(name, { gain: gain * s.g, pan: s.pan, lp: s.lp, rev: 0.15 + Math.min(0.5, s.d * 0.015), delay: s.d / 340, ...o }); },
-  shot(k, quiet) { if (quiet) { this.play(k, { gain: 0.34, lp: 1700, rate: 1.12 }); this.play('swing', { gain: 0.22, rate: 1.9 }); this.play('empty', { gain: 0.2, rate: 1.3 }); return; } const g = { pistol: 0.62, shotgun: 0.95, sniper: 1, rail: 0.9, rocket: 0.9, minigun: 0.5, ar: 0.62, smg: 0.52, lmg: 0.7, holeshot: 0.9 }[k] || 0.6; this.play(k, { gain: g, rev: { sniper: 0.7, shotgun: 0.45, rail: 0.5, minigun: 0.14 }[k] ?? 0.28 }); if (k === 'shotgun') this.play('pump', { gain: 0.6, delay: 0.24 }); if (k === 'sniper') { this.play('bolt', { gain: 0.55, delay: 0.34 }); this.play('bolt', { gain: 0.55, delay: 0.78, rate: 0.92 }); } },
   reload(k, d) { this.play('magOut', { gain: 0.65, delay: d * 0.14, rate: k === 'pistol' ? 1.2 : 1 }); this.play('magIn', { gain: 0.75, delay: d * 0.58, rate: k === 'pistol' ? 1.15 : k === 'minigun' ? 0.75 : 1 }); this.play(k === 'shotgun' ? 'pump' : k === 'rail' || k === 'holeshot' ? 'charge' : 'bolt', { gain: k === 'rail' || k === 'holeshot' ? 0.22 : 0.65, delay: d * (k === 'rail' ? 0.62 : 0.8) }); },
-  enemyShot(pos, rate = 1) { this.at('enemy', pos, 0.62, { rate }); }, explosion(pos) { const s = this.spatial(pos); this.play('explosion', { gain: Math.min(1, s.g * 1.7), pan: s.pan * 0.6, lp: s.lp * 1.4, rev: 0.5, delay: s.d / 340 }); },
+  explosion(pos) { const s = this.spatial(pos); this.play('explosion', { gain: Math.min(1, s.g * 1.7), pan: s.pan * 0.6, lp: s.lp * 1.4, rev: 0.5, delay: s.d / 340 }); },
   hit(head) { if (head) this.play('headshot', { gain: 0.75, rev: 0.1 }); else { this.play('hit', { gain: 0.42 }); this.play('flesh', { gain: 0.3 }); } },
   kill(head, chain = 1) { const r = Math.pow(1.0595, Math.min(7, chain - 1)); if (head) this.play('headkill', { gain: 0.95, rate: r, rev: 0.16 }); else this.play('kill', { gain: 0.85, rate: r, rev: 0.08 }); if (chain > 1) this.tone(784 * r, 784 * r, 0.22, 0.07, 'triangle', 0.09); },
   hurt() { this.play('hurt', { gain: 0.75 }); }, step(run) { const s = surfaceAt(P.pos); this.play(s, { gain: (run ? 0.32 : 0.2) * (s === 'stepMetal' ? 0.8 : 1), rate: run ? 1.08 : 0.95 }); Fx.print(P.pos, P.yaw + Math.PI, s); }, click(delay = 0) { this.play('empty', { gain: 0.35, delay }); },
-  motor(s) { if (!this.ctx) return; const n = this.ctx.currentTime; if (n < (this.mt || 0)) return; this.mt = n + 0.045; this.tone(70 + s * 210, 74 + s * 215, 0.09, 0.07 * s + 0.015, 'sawtooth'); },
   tone(f0, f1, dur, gain, type = 'sine', delay = 0, pan = 0) { if (!this.ctx || gain < 0.004) return; const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + dur + 0.02); },
   melody(notes, step = 0.12, gain = 0.13) { notes.forEach((n, i) => { this.tone(n, n, 0.4, gain, 'triangle', i * step); this.tone(n * 2, n * 2, 0.25, gain * 0.25, 'sine', i * step); }); },
 };
@@ -12577,7 +12553,7 @@ const Foes = {
   // Raakkans: afstand, beweging en vooral hoe lang je al in het open veld staat
   chance(e, dist) { const sp = Math.hypot(P.vel.x, P.vel.z); return clamp(e.type.acc - dist * 0.0105, 0.1, 0.6) * (sp > 6.4 ? 0.5 : sp > 2 ? 0.78 : 1.15) * (P.prone ? 0.62 : P.crouch ? 0.85 : 1) * lerp(0.4, 1.5, P.expose) * (0.7 + Math.min(0.6, Game.wave * 0.05)) * (P.ground ? 1 : 0.7) * (1 - 0.45 * Math.min(1, e.supp || 0)); },
   shoot(e) {
-    const T = e.type, a = this.muzzle(e), eye = eyePos(), to = V3(P.pos.x, P.pos.y + P.h * 0.65, P.pos.z), dist = a.distanceTo(to); Sfx.enemyShot(a, { soldaat: 1, hospik: 1.05, drone: 1.35, schild: 1.15 }[e.kind] || 0.82); Fx.puff(a, 0xffb050, 0.4, 0.2, 0.05, true); if (Math.random() < 0.4) Fx.flash(a, 26, 0xffa040, 24); e.ping = 1.5; e.kick = 1;
+    const T = e.type, a = this.muzzle(e), eye = eyePos(), to = V3(P.pos.x, P.pos.y + P.h * 0.65, P.pos.z), dist = a.distanceTo(to); Sfx.enemyShot(a, { soldaat: 1, hospik: 1.05, drone: 1.35, schild: 1.15 }[e.kind] || 0.82, e.kind === 'drone' ? 0.55 : 1); Fx.puff(a, 0xffb050, 0.4, 0.2, 0.05, true); if (Math.random() < 0.4) Fx.flash(a, 26, 0xffa040, 24); e.ping = 1.5; e.kick = 1;
     const o = V3(e.pos.x, a.y, e.pos.z), hit = Math.random() < this.chance(e, dist) && (canSee(o, to) || canSee(o, eye)); if (!hit) { const sd = pick([-1, 1]); to.x += rand(0.35, 1.2) * sd; to.z += rand(0.35, 1.2) * pick([-1, 1]); to.y += rand(-0.7, 0.8); }
     const d = to.clone().sub(o).normalize(), w = hit ? null : rayWorld(o, d, 90), end = hit ? to : o.clone().addScaledVector(d, w ? w.t : 90); Fx.tracer(a, end, 0xff7a38, 0.011, 0.06);
     if (w) Fx.impact(end, w.n, Math.random() < 0.5, w.box ? w.box.k || 'stone' : 'dirt'); if (!hit && (!w || w.t > dist) && !P.dead && !Team.sub) Shock.miss(o, end); if (hit) hurtPlayer(T.dmg * this.pain() * (dist > 24 ? 0.8 : 1), e.pos, T.name);
@@ -12598,7 +12574,7 @@ const Foes = {
     while (e.path && e.path.length > 1 && lineFree(e.pos.x, e.pos.z, e.path[1].x, e.path[1].z)) e.path.shift(); const n = e.path && e.path[0]; if (!n) return false; const d = Math.hypot(n.x - e.pos.x, n.z - e.pos.z); if (d < 0.25) { e.path.shift(); return e.path.length > 0; } _f.set((n.x - e.pos.x) / d, 0, (n.z - e.pos.z) / d); return true;
   },
   throwNade(e) {
-    const a = V3(e.pos.x, 1.6, e.pos.z), t = 1.15, to = V3(P.pos.x + rand(-1.2, 1.2), P.pos.y + 0.2, P.pos.z + rand(-1.2, 1.2)), v = to.sub(a).multiplyScalar(1 / t); v.y += 0.5 * 16 * t; const fb = Game.wave > 3 && Math.random() < 0.25; Shots.add({ kind: 'grenade', flash: fb, pos: a, vel: v, grav: 16, r: 5.5, dmg: 95, life: fb ? 1.7 : 2.5, src: 'Grenade', foe: true }); this.nadeT = rand(7, 11); Sfx.at('pin', a, 0.9); Sfx.at('grunt', a, 0.5); Squad.say(e, 'nade', true);
+    const a = V3(e.pos.x, 1.6, e.pos.z), t = 1.15, to = V3(P.pos.x + rand(-1.2, 1.2), P.pos.y + 0.2, P.pos.z + rand(-1.2, 1.2)), v = to.sub(a).multiplyScalar(1 / t); v.y += 0.5 * 16 * t; const fb = Game.wave > 3 && Math.random() < 0.25; Shots.add({ kind: 'grenade', flash: fb, pos: a, vel: v, grav: 16, r: 5.5, dmg: 95, life: fb ? 1.7 : 2.5, src: 'Grenade', foe: true }); this.nadeT = rand(7, 11); Sfx.at('pin', a, 0.9); Sfx.at('effort', a, 0.5); Squad.say(e, 'nade', true);
   },
   soldier(e, dt, dist) { // geeft [snelheid, wilRichten] terug; _f = looprichting
     const T = e.type; e.stT += dt; e.hitAt = (e.hitAt ?? 9) + dt; e.wantCrouch = 0; let sp = T.speed;
@@ -12621,7 +12597,7 @@ const Foes = {
     const T = e.type; if (!e.laser) { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0, 0.5); e.laser = noAO(new THREE.Mesh(g, laserMat)); scene.add(e.laser); } e.laser.visible = false;
     if (e.post && dist < 9 && P.pos.y > 2) e.post = false; if (!e.see || (dist < 9 && !e.post)) { e.charge = 0; e.snd = 0; if (dist < 9) _f.multiplyScalar(-1); return [T.speed, dist < 9]; }
     e.cd -= dt; _f.set(0, 0, 0); e.wantCrouch = e.post ? (e.cd > 0.5 ? 0.8 : 0) : 0.6; if (e.cd > 0) return [0, true];
-    if (!e.charge) { e.charge = 0.001; Sfx.at('charge', e.pos, 0.35); Hud.hint('Sniper aiming: take cover!'); } e.charge += dt; if (e.charge < 1.25) e.lock = V3(P.pos.x, P.pos.y + P.h * 0.72, P.pos.z);
+    if (!e.charge) { e.charge = 0.001; Sfx.at('bolt', e.pos, 0.9); Hud.hint('Sniper aiming: take cover!'); } e.charge += dt; if (e.charge < 1.25) e.lock = V3(P.pos.x, P.pos.y + P.h * 0.72, P.pos.z);
     const a = this.muzzle(e), d = e.lock.clone().sub(a).normalize(), w = rayWorld(a, d, 90), L = w ? w.t : 90; e.laser.visible = true; e.laser.position.copy(a); e.laser.lookAt(a.clone().add(d)); const k = e.charge > 1.25 ? 0.03 : 0.012; e.laser.scale.set(k, k, L); e.aimAt = e.lock;
     if (e.charge > 1.55) { e.charge = 0; e.cd = rand(2.2, 3.4) - Math.min(1, Game.wave * 0.06); e.kick = 2; Sfx.at('sniper', a, 0.9); Fx.flash(a, 80, 0xffb060, 14); Fx.puff(a, 0xffb050, 0.7, 0.3, 0.08, true); const c = V3(P.pos.x, P.pos.y + P.h * 0.6, P.pos.z), t = c.clone().sub(a).dot(d), miss = a.clone().addScaledVector(d, t).distanceTo(c); Fx.tracer(a, a.clone().addScaledVector(d, L), 0xffd0a0, 0.05, 0.25); if (t > 0 && t < L + 0.3 && miss < 0.55) hurtPlayer(T.dmg, e.pos, T.name); else { Sfx.play('whiz', { gain: 0.7 }); if (w) Fx.impact(a.clone().addScaledVector(d, L), w.n, true); } }
     return [0, true];
@@ -12679,7 +12655,7 @@ const Foes = {
         if (m.shield && !e.broken) { const S = m.shield, op = e.open > 0 ? 1 : 0; e.ok = damp(e.ok || 0, op, 9, dt); S.position.set(lerp(-0.02, 0.34, e.ok), lerp(1.06, 0.8, e.ok) - e.crouch * 0.3, 0.47 - (e.sk || 0) * 0.07); S.rotation.set(-0.04 - (e.sk || 0) * 0.12, e.ok * 0.9, e.ok * 0.35); S.updateMatrixWorld(true); m.gun.position.x = lerp(-0.2, -0.29, k); m.gun.position.y += 0.02; m.gun.position.z += 0.1; m.gun.updateMatrixWorld(true); }
         e.blind = Math.max(0, (e.blind || 0) - dt); Rig.arm(m, 'R', pt(m.g.R), dr(-0.12, -0.1, -1), dr(0, 1, -0.3), side.clone().multiplyScalar(-0.7).setY(-1), e.s); if (m.shield && !e.broken) Rig.arm(m, 'L', m.shield.localToWorld(V3(-0.02, 0, -0.09)), V3(-1, 0.2, 0.1).transformDirection(m.shield.matrixWorld), V3(0, 1, 0).transformDirection(m.shield.matrixWorld), side.multiplyScalar(0.6).setY(-1), e.s); else if (e.blind > 0.15) { const q = wpos(B.Head, V3()), fw2 = V3(0, 0, 1).transformDirection(m.root.matrixWorld); q.addScaledVector(fw2, 0.19 * e.s); q.y += (0.1 + Math.sin(uTime.value * 9) * 0.015) * e.s; Rig.arm(m, 'L', q, V3(-1, 0.25, 0).transformDirection(m.root.matrixWorld), fw2.clone().multiplyScalar(1), side.multiplyScalar(0.8).setY(-0.6), e.s); } else Rig.arm(m, 'L', Act.hand(e, pt(m.g.L), pt), dr(0.8, 0.12, -0.45), dr(0.35, 0, -1), side.multiplyScalar(0.6).setY(-1), e.s); Rig.fingers(m, 'R', 'grip'); Rig.fingers(m, 'L', 'hold');
       }
-      e.step = (e.step || 0) + sp * dt; if (e.step > 2.3) { e.step = 0; const sf = SNOW.value > 0.5 || dist < 16 ? surfaceAt(e.pos) : 'step'; if (dist < 30) Fx.print(e.pos, e.yaw + Math.PI, sf); if (dist < 16) Sfx.at(sf, e.pos, e.s > 1.1 ? 0.9 : 0.45, { rate: e.s > 1.1 ? 0.7 : 1 }); }
+      e.step = (e.step || 0) + sp * dt; if (e.step > 2.3) { e.step = 0; const sf = SNOW.value > 0.5 || dist < 16 ? surfaceAt(e.pos) : 'step'; if (dist < 30) Fx.print(e.pos, e.yaw + Math.PI, sf); } if (!e.act && !(e.stun > 0)) Sfx.foot(e, sp, dt);
   },
   boss(e, dt, dist, high) {
     e.slam = Math.max(0, (e.slam ?? 3) - dt); e.rock = (e.rock ?? 4) - dt;
@@ -12833,9 +12809,9 @@ TYPES.hond.step = function (e, dt, dist, dx, dz, high) {
   else if (e.see && dist < 9 && !high) { if (dist > 1) _f.set(dx / dist, 0, dz / dist); if (e.cd <= 0 && dist < 4.6 && sp) { e.leap = 0.5; e.bit = false; e.ld = V3(dx / dist, 0, dz / dist); Sfx.at('growl', e.pos, 0.9); } else if (e.cd > 0 && dist < 5) { _f.set(dz / dist * e.strafe - dx / dist * 0.5, 0, -dx / dist * e.strafe - dz / dist * 0.5).normalize(); sp *= 0.7; } } else if (e.see && dist < 24) { const z = Math.sin(uTime.value * 4 + e.max) * 0.6; _f.set(_f.x + dz / dist * z, 0, _f.z - dx / dist * z).normalize(); }
   Foes.push(e, dt, sp, dist, dx, dz, high); const v = Math.hypot(e.vel.x, e.vel.z), yaw = v > 0.5 && !(e.leap > 0) ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(dx, dz); let da = yaw - e.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); e.yaw += da * Math.min(1, dt * 11); e.ph = (e.ph || rand(6)) + v * dt * 3.1;
   m.root.position.copy(e.pos); m.root.rotation.set(0, e.yaw, 0); const am = Math.min(1, v / 4), gal = clamp((v - 4) / 4, 0, 1); m.b.position.y = 0.54 + Math.abs(Math.sin(e.ph)) * 0.05 * am - (e.leap > 0 ? 0 : 0) - e.flinch * 0.12; m.b.rotation.set(Math.sin(e.ph) * 0.1 * gal - (e.leap > 0 ? 0.35 : 0), 0, clamp(-da * 0.4, -0.3, 0.3) + e.flinch * 0.3 * e.strafe); m.h.rotation.x = -Math.sin(e.ph) * 0.12 * gal; m.jaw.rotation.x = 0.12 + (e.leap > 0 ? 0.5 : Math.sin(uTime.value * 9 + e.max) * 0.05);
-  m.legs.forEach((l, i) => { const ph = e.ph + lerp(l.p, i % 2 ? 0 : Math.PI, gal * 0.8), a = e.leap > 0 ? (i % 2 ? -0.9 : 0.9) : Math.sin(ph) * 0.62 * am, k = e.leap > 0 ? 0.5 : 0.75 + Math.max(0, Math.cos(ph)) * 0.8 * am; l.u.rotation.x = a - k * 0.52; l.l.rotation.x = k; }); e.step = (e.step || 0) + v * dt; if (e.step > 1.1) { e.step = 0; if (dist < 20) Sfx.at('servo', e.pos, 0.35, { rate: rand(0.9, 1.2) }); }
+  m.legs.forEach((l, i) => { const ph = e.ph + lerp(l.p, i % 2 ? 0 : Math.PI, gal * 0.8), a = e.leap > 0 ? (i % 2 ? -0.9 : 0.9) : Math.sin(ph) * 0.62 * am, k = e.leap > 0 ? 0.5 : 0.75 + Math.max(0, Math.cos(ph)) * 0.8 * am; l.u.rotation.x = a - k * 0.52; l.l.rotation.x = k; }); e.step = (e.step || 0) + v * dt; if (e.step > 1.1) { e.step = 0; } if (!(e.leap > 0)) Sfx.foot(e, v, dt, 'dog');
 };
-TYPES.hond.die = function (e, info) { Fx.spark(V3(e.pos.x, 0.5, e.pos.z), 26, 0xffb050, 6, 0.03, 0.7, 6); Fx.puff(V3(e.pos.x, 0.6, e.pos.z), 0x444444, 0.4, 1.4, 0.9); Sfx.at('mechdie', e.pos, 1); e.spin = V3(rand(-3, 3), rand(-3, 3), pick([-1, 1]) * rand(4, 7)); e.vy = info.blast ? 6 : 2.6; };
+TYPES.hond.die = function (e, info) { Fx.spark(V3(e.pos.x, 0.5, e.pos.z), 26, 0xffb050, 6, 0.03, 0.7, 6); Fx.puff(V3(e.pos.x, 0.6, e.pos.z), 0x444444, 0.4, 1.4, 0.9); Sfx.at('wreck', e.pos, 0.8); e.spin = V3(rand(-3, 3), rand(-3, 3), pick([-1, 1]) * rand(4, 7)); e.vy = info.blast ? 6 : 2.6; };
 TYPES.hond.dead = function (e, dt) { const m = e.m; if (!e.rest) { e.vy -= 14 * dt; e.pos.y += e.vy * dt; m.b.rotation.z += e.spin.z * dt; m.root.rotation.y += e.spin.y * dt; if (e.pos.y <= -0.38 + Math.abs(Math.cos(m.b.rotation.z)) * 0.0) { e.pos.y = -0.38; if (e.vy < -2.5) { e.vy *= -0.3; e.spin.multiplyScalar(0.5); Sfx.at('metalhit', e.pos, 0.6); } else { e.rest = true; m.b.rotation.z = (e.spin.z > 0 ? 1 : -1) * Math.PI / 2; } } m.root.position.set(e.pos.x, e.pos.y, e.pos.z); for (const l of m.legs) { l.u.rotation.x = damp(l.u.rotation.x, 0.3, 5, dt); l.l.rotation.x = damp(l.l.rotation.x, 1.1, 5, dt); } } if (e.dieT < 6 && Math.random() < dt * 5) { Fx.spark(V3(e.pos.x, 0.25, e.pos.z), 3, 0x90d0ff, 2.5, 0.02, 0.4, 6); if (Math.random() < 0.3) Fx.puff(V3(e.pos.x, 0.3, e.pos.z), 0x333333, 0.2, 0.9, 1.4, false, 0.5, V3(0, 0.9, 0)); } };
 // ---------- Drone ----------
 TYPES.drone.build = function () {
@@ -12850,17 +12826,17 @@ TYPES.drone.step = function (e, dt, dist, dx, dz) {
   const nx = clamp(e.pos.x + e.vel.x * dt, -39, 39), nz = clamp(e.pos.z + e.vel.z * dt, -39, 39), ny = Math.max(1.2, e.pos.y + e.vy * dt); if (spaceFree(nx, e.pos.y - 0.25, nz, 0.4, 0.5)) { e.pos.x = nx; e.pos.z = nz; } else { e.vel.multiplyScalar(0.5); e.vy = 3; e.strafe *= -1; } if (spaceFree(e.pos.x, ny - 0.25, e.pos.z, 0.4, 0.5) || e.pos.y > 7) e.pos.y = Math.min(8, ny); else if (!spaceFree(e.pos.x, e.pos.y - 0.25, e.pos.z, 0.4, 0.5)) e.pos.y += dt * 4;
   for (const o of Foes.list) if (o !== e && !o.dead && o.type.fly) { const ax = e.pos.x - o.pos.x, az = e.pos.z - o.pos.z, q = Math.hypot(ax, az) || 0.1; if (q < 2) { e.vel.x += ax / q * dt * 9; e.vel.z += az / q * dt * 9; } }
   const yaw = Math.atan2(dx, dz); let da = yaw - e.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); e.yaw += da * Math.min(1, dt * 7); const fw = e.vel.x * Math.sin(e.yaw) + e.vel.z * Math.cos(e.yaw), sd = e.vel.x * Math.cos(e.yaw) - e.vel.z * Math.sin(e.yaw); m.root.position.copy(e.pos); m.root.rotation.order = 'YXZ'; m.root.rotation.set(fw * 0.07 + 0.05 + e.flinch * 0.25, e.yaw, -sd * 0.08 + e.flinch * 0.3 * e.strafe); for (const r of m.rotors) r.rotation.y += dt * 50;
-  e.bz = (e.bz || 0) - dt; if (e.bz <= 0) { e.bz = 0.42; if (dist < 34) Sfx.at('buzz', e.pos, 0.5, { delay: 0, rate: 0.95 + Math.min(0.2, Math.hypot(e.vel.x, e.vel.z) * 0.03) }); }
-  if (P.dead || e.stun > 0) { e.burst = 0; return; } if (e.burst > 0) { e.bt -= dt; if (e.bt <= 0) { e.bt = T.gap; e.burst--; if (e.see) Foes.shoot(e); if (!e.burst) e.cd = rand(...T.cd); } } else if (e.see && e.alert > 0.8 && dist < T.range && (e.cd -= dt) <= 0) { e.burst = T.burst; e.bt = 0.45; Sfx.at('lockon', e.pos, 0.7); }
+  Sfx.drone(e);
+  if (P.dead || e.stun > 0) { e.burst = 0; return; } if (e.burst > 0) { e.bt -= dt; if (e.bt <= 0) { e.bt = T.gap; e.burst--; if (e.see) Foes.shoot(e); if (!e.burst) e.cd = rand(...T.cd); } } else if (e.see && e.alert > 0.8 && dist < T.range && (e.cd -= dt) <= 0) { e.burst = T.burst; e.bt = 0.45; Sfx.at('lockon', e.pos, 0.22); }
 };
 TYPES.drone.muzzle = e => V3(e.pos.x + Math.sin(e.yaw) * 0.4, e.pos.y - 0.12, e.pos.z + Math.cos(e.yaw) * 0.4);
-TYPES.drone.die = function (e) { Fx.spark(e.pos, 22, 0xffc060, 6, 0.03, 0.6, 6); e.vy = 1.5; e.spin = V3(rand(-6, 6), rand(8, 14), rand(-6, 6)); Sfx.at('mechdie', e.pos, 1, { rate: 1.3 }); };
+TYPES.drone.die = function (e) { Fx.spark(e.pos, 22, 0xffc060, 6, 0.03, 0.6, 6); e.vy = 1.5; e.spin = V3(rand(-6, 6), rand(8, 14), rand(-6, 6)); Sfx.at('wreck', e.pos, 0.6, { rate: 1.3 }); };
 TYPES.drone.dead = function (e, dt) { if (e.rest) return; const m = e.m; e.vy -= 13 * dt; e.pos.y += e.vy * dt; e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; m.root.position.copy(e.pos); m.root.rotation.x += e.spin.x * dt; m.root.rotation.y += e.spin.y * dt; m.root.rotation.z += e.spin.z * dt; if (Math.random() < dt * 40) Fx.puff(e.pos.clone(), 0x2a2a2a, 0.25, 0.9, 0.8, false, 0.6); let fl = 0.12; for (const b of colliders) if (overlap(b, e.pos.x, e.pos.y - 0.1, e.pos.z, 0.15, 0.3)) fl = Math.max(fl, b.y1 + 0.1); if (e.pos.y <= fl) { e.pos.y = fl; m.root.position.y = fl; e.rest = true; m.root.rotation.set(rand(-0.4, 0.4), rand(6), pick([0.4, 2.8])); Fx.boomS(e.pos.clone(), 1.6, 0xff8a30); for (const o of [...Foes.list]) if (!o.dead && o.pos.distanceTo(e.pos) < 2) Foes.hurt(o, 60, { src: 'Crashed drone', mine: true, blast: e.pos }); } };
 
 // ---------- Gedrag van de nieuwe soldaten ----------
 TYPES.kamikaze.ai = function (e, dt, dist, high) {
-  e.beep = (e.beep || 0) - dt; const k = clamp(dist / 18, 0.12, 1); if (e.beep <= 0) { e.beep = k * 0.55; Sfx.at('beep', e.pos, 0.9, { rate: 1.6 - k * 0.6, delay: 0 }); e.lit = 0.09; } e.lit = (e.lit || 0) - dt; for (const l of e.m.leds) l.material.emissiveIntensity = e.lit > 0 ? 9 : 0.3;
-  if (e.see && dist < 7 && !high) _f.set((P.pos.x - e.pos.x) / dist, 0, (P.pos.z - e.pos.z) / dist); if (!e.fuse && dist < 2.4 && e.see) { e.fuse = 0.42; Sfx.at('kscream', e.pos, 1); } if (e.fuse) { e.fuse -= dt; if (e.fuse <= 0) { Foes.hurt(e, 1e9, { src: 'Self-destruct', boom: true, streak: true, self: true }); return [0, false]; } return [3, true]; } return [this.speed * (dist < 12 && e.see ? 1.12 : 0.92), false];
+  e.beep = (e.beep || 0) - dt; const k = clamp(dist / 18, 0.12, 1); if (e.beep <= 0) { e.beep = k * 0.55; Sfx.at('beep', e.pos, 0.45, { rate: 1.6 - k * 0.6, delay: 0 }); e.lit = 0.09; } e.lit = (e.lit || 0) - dt; for (const l of e.m.leds) l.material.emissiveIntensity = e.lit > 0 ? 9 : 0.3;
+  if (e.see && dist < 7 && !high) _f.set((P.pos.x - e.pos.x) / dist, 0, (P.pos.z - e.pos.z) / dist); if (!e.fuse && dist < 2.4 && e.see) { e.fuse = 0.42; Sfx.at('effort', e.pos, 0.9); } if (e.fuse) { e.fuse -= dt; if (e.fuse <= 0) { Foes.hurt(e, 1e9, { src: 'Self-destruct', boom: true, streak: true, self: true }); return [0, false]; } return [3, true]; } return [this.speed * (dist < 12 && e.see ? 1.12 : 0.92), false];
 };
 TYPES.kamikaze.die = function (e, info) { const p = e.pos.clone().setY(e.pos.y + 1), self = !!info.self; setTimeout(() => { if (Game.mode === 'menu') return; explode(p, 5.2, self ? 78 : 230, { mine: !self, src: self ? 'Kamikaze' : 'Bomb vest', streak: false }); }, self ? 0 : 160); };
 TYPES.schild.ai = function (e, dt, dist, high) { const S = e.m.shield; if (S) { e.sh ??= this.shield; e.open = Math.max(0, (e.open || 0) - dt); e.sk = damp(e.sk || 0, 0, 9, dt); } const hold = 5.5; if (e.see && dist < hold) { _f.set((P.pos.z - e.pos.z) / dist * e.strafe, 0, -(P.pos.x - e.pos.x) / dist * e.strafe); return [this.speed * 0.5, true]; } return [this.speed * (e.see ? 0.85 : 1.25) * (e.open > 0 ? 0.3 : 1), e.see]; };
@@ -12869,7 +12845,7 @@ TYPES.vlam.ai = function (e, dt, dist, high) {
   if (e.flame > 0) {
     e.flame -= dt; sp *= 0.55; e.ft = (e.ft || 0) - dt; const mz = Foes.muzzle(e), d = V3(Math.sin(e.yaw), 0, Math.cos(e.yaw)); d.y = clamp((P.pos.y + 0.9 - mz.y) / Math.max(dist, 2), -0.5, 0.5); if (e.ft <= 0) { e.ft = 0.035; for (let i = 0; i < 2; i++) { const v = d.clone().multiplyScalar(rand(12, 16)).add(V3(rand(-1.2, 1.2), rand(-0.4, 1), rand(-1.2, 1.2))); Fx.puff(mz.clone(), pick([0xff7a20, 0xffa030, 0xff5010]), 0.46, rand(1.4, 2.1), rand(0.45, 0.62), true, 0.75, v); } if (Math.random() < 0.3) Fx.flash(mz.clone().addScaledVector(d, 3), 55, 0xff7020, 12); }
     e.fs = (e.fs || 0) - dt; if (e.fs <= 0) { e.fs = 0.24; Sfx.at('flame', mz, 1, { delay: 0 }); } e.fh = (e.fh || 0) - dt; const an = Math.cos(e.yaw - Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z)); if (e.fh <= 0 && dist < R + 0.5 && an > 0.9 && canSee(V3(e.pos.x, 1.6, e.pos.z), eyePos())) { e.fh = 0.2; hurtPlayer(6 * Foes.pain(), e.pos, this.name); P.burn = 1.2; } if (e.flame <= 0) e.fl = rand(1.6, 2.6);
-  } else if (e.fl <= 0 && dist < R - 0.5 && e.see) { e.flame = rand(1.8, 2.8); Sfx.at('charge', e.pos, 0.5, { rate: 1.6 }); }
+  } else if (e.fl <= 0 && dist < R - 0.5 && e.see) { e.flame = rand(1.8, 2.8); Sfx.at('flame', e.pos, 0.6, { rate: 1.5 }); }
   if (dist > 11 && e.see) { e.nd = (e.nd ?? 3) - dt; if (e.nd <= 0) { e.nd = rand(3.5, 5.5); const t = 1.1, a = V3(e.pos.x, 1.9, e.pos.z), v = V3(P.pos.x + rand(-1, 1), 0.2, P.pos.z + rand(-1, 1)).sub(a).multiplyScalar(1 / t); v.y += 6 * t; Shots.add({ kind: 'fire', pos: a, vel: v, grav: 12, r: 3.6, dmg: 46, life: 4, src: 'Firebomb', scale: 1.6, pool: true }); Sfx.at('swing', a, 1, { rate: 0.7 }); } }
   if (e.hp < e.max * 0.5 && !e.rage) { e.rage = true; Hud.banner('THE FIRE CHIEF IS FURIOUS', 'Shoot the tanks on his back', 'danger'); e.fl = 0; } return [sp * (e.rage ? 1.15 : 1), dist < 14 || e.see];
 };
@@ -12887,7 +12863,7 @@ function medic(e, dt) {
 // ---------- Roepen: de vijand vertelt wat hij doet, zodat jij kunt reageren ----------
 const Squad = {
   t: 0, text: { contact: ['Contact! There he is!', 'Enemy in sight!', 'I see him!'], flank: ['I\'m flanking!', 'Hit him from the side!', 'Cover me, I\'m moving!'], nade: ['Grenade out!', 'Smoke him out!'], down: ['Man down!', 'We lost one!', 'He got him!'], lost: ['I lost him!', 'Where did he go?'], heal: ['Hold on, I\'ll patch you up!', 'Medic here!'], reload: ['Reloading! Cover me!', 'Mag empty!'], last: ['I\'m the last one! Send backup!'], hurt: ['I\'m hit!', 'I need help!'] },
-  say(e, k, force) { if (Game.mode === 'menu' || Dead.on) return; if ((this.t > 0 && !force) || !e || e.dead && k !== 'down' || e.type.mech || e.kind === 'kamikaze') return; this.t = rand(3.2, 5.5); const d = e.pos.distanceTo(P.pos); if (d > 45) return; Sfx.at('radio' + (1 + Math.floor(rand(3))), e.pos, 0.85, { rate: e.s > 1.1 ? 0.8 : rand(0.92, 1.1) }); Hud.say(e.type.name, pick(this.text[k])); },
+  say(e, k, force) { if (Game.mode === 'menu' || Dead.on) return; if ((this.t > 0 && !force) || !e || e.dead && k !== 'down' || e.type.mech || e.kind === 'kamikaze') return; this.t = rand(3.2, 5.5); const d = e.pos.distanceTo(P.pos); if (d > 45) return; Hud.say(e.type.name, pick(this.text[k])); },
 };
 // ---------- Samenstelling van golven ----------
 const Waves = {
@@ -12974,7 +12950,7 @@ const Shop = {
     // ---- Radio: teamgenoot inhuren ----
     {
       const x = SHOPPOS.med[0] + 2.3, z = SHOPPOS.med[1], g = this.place(x, z, Math.PI), grn = paint(0x3c4a34); pt(g, B(0.8, 0.5, 0.5), grn, 0, 0.25, 0); pt(g, B(0.46, 0.3, 0.26), dark, -0.08, 0.65, 0); pt(g, B(0.2, 0.1, 0.01), em(0x3aa8ff, 3), -0.14, 0.7, 0.135); pt(g, C(0.03, 0.03), steel, 0.06, 0.6, 0.13); pt(g, C(0.008, 1.5), steel, 0.12, 1.5, -0.08); this.light(x, 1.2, z - 0.5, 0x3aa8ff, 4, 4);
-      const full = () => Team.list.filter(a => !a.dead).length >= 2 || Team.dom; this.add({ pos: V3(x, 0, z - 0.4), r: 2, col: 0x3aa8ff, label: () => full() ? 'Your team is complete' : 'Call in a teammate', cost: () => full() ? 0 : 1250, use: () => { if (full()) return false; const a = Team.add(); Sfx.play('radio2', { gain: 0.6 }); Hud.banner(a.name.toUpperCase() + ' FIGHTS AT YOUR SIDE', '', 'unlock'); } });
+      const full = () => Team.list.filter(a => !a.dead).length >= 2 || Team.dom; this.add({ pos: V3(x, 0, z - 0.4), r: 2, col: 0x3aa8ff, label: () => full() ? 'Your team is complete' : 'Call in a teammate', cost: () => full() ? 0 : 1250, use: () => { if (full()) return false; const a = Team.add(); Sfx.play('squelch', { gain: 0.6 }); Hud.banner(a.name.toUpperCase() + ' FIGHTS AT YOUR SIDE', '', 'unlock'); } });
     }
     // ---- Wapenborden ----
     for (const [id, x, z, ry, cost, y = 0] of SHOPPOS.boards) {
@@ -13475,7 +13451,7 @@ arm(x, y, z, l) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, l),
 const Ally = {
   n: 0, on: null,
   reset() { this.n = 0; if (this.on) this.on.g.visible = false; this.on = null; P.zip = null; },
-  call() { if (this.n <= 0 || P.dead || this.on) return; this.n--; const g = this.g ||= (() => { const h = heliModel(false); scene.add(h); return h; })(); g.visible = true; this.on = { g, t: 0, a: rand(6.28), cd: 0, scan: 0, e: null, p: V3(0, 40, 60), rk: 3 }; Hud.banner('GOSHAWK INBOUND', 'Your own attack helicopter, 25 seconds', 'streak'); Sfx.play('radio1', { gain: 0.6 }); },
+  call() { if (this.n <= 0 || P.dead || this.on) return; this.n--; const g = this.g ||= (() => { const h = heliModel(false); scene.add(h); return h; })(); g.visible = true; this.on = { g, t: 0, a: rand(6.28), cd: 0, scan: 0, e: null, p: V3(0, 40, 60), rk: 3 }; Hud.banner('GOSHAWK INBOUND', 'Your own attack helicopter, 25 seconds', 'streak'); Sfx.play('squelch', { gain: 0.6 }); },
   update(dt) {
     const o = this.on; if (!o) return; o.t += dt; o.a += dt * 0.32; const away = o.t > 25, R = away ? 90 : 13, tx = clamp(P.pos.x + Math.sin(o.a) * R, away ? -120 : -34, away ? 120 : 34), tz = clamp(P.pos.z + Math.cos(o.a) * R, away ? -120 : -34, away ? 120 : 34), px = o.p.x, pz = o.p.z; o.p.x = damp(o.p.x, tx, away ? 0.5 : 1.1, dt); o.p.z = damp(o.p.z, tz, away ? 0.5 : 1.1, dt); o.p.y = damp(o.p.y, away ? 45 : 12.5 + Math.sin(uTime.value) * 0.5, 0.9, dt); if (o.t > 31) { o.g.visible = false; this.on = null; return; }
     if ((o.scan -= dt) <= 0 || o.e?.dead) { o.scan = 0.35; o.e = null; let b = 45; for (const e of Foes.list) if (!e.dead) { const c = Foes.mid(e), d = c.distanceTo(o.p); if (d < b && canSee(o.p, c)) { b = d; o.e = e; } } }
@@ -13624,7 +13600,7 @@ const Dead = {
       else if (e.wu > 0) { e.wu -= dt; sp = 0; e.rd = V3(dx / dist, 0, dz / dist); if (e.wu <= 0) { e.rush = 1.25; e.rh = false; } } else if (e.ch <= 0 && e.see && dist > 5 && dist < 20 && !high && !P.dead) { e.ch = rand(5, 8); e.wu = 0.95; Sfx.at('zroar', e.pos, 1.5, { rate: e.s > 1.7 ? 0.8 : 1 }); if (dist < 16) Hud.hint('He\'s charging at you: jump aside!'); }
     }
     Foes.push(e, dt, sp, dist, dx, dz, high); const v = Math.hypot(e.vel.x, e.vel.z), yaw = v > 0.4 && !(dist < 3) ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(dx, dz); let da = yaw - e.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); e.yaw += da * Math.min(1, dt * (e.kind === 'dode' ? 5 : 8)); Dead.pose(e, dt, v, 1);
-    e.step = (e.step || 0) + v * dt; if (e.step > 1.5 * e.s) { e.step = 0; if (dist < 14) { Sfx.at('step', e.pos, e.s > 1.2 ? 1.2 : 0.35, { rate: e.s > 1.2 ? 0.55 : 0.85 }); if (e.s > 1.3) Fx.shake = Math.max(Fx.shake, clamp(0.16 - dist / 100, 0, 0.12)); } }
+    Sfx.foot(e, v, dt, 'undead'); e.step = (e.step || 0) + v * dt; if (e.step > 1.5 * e.s) { e.step = 0; if (dist < 14) { if (e.s > 1.3) Fx.shake = Math.max(Fx.shake, clamp(0.16 - dist / 100, 0, 0.12)); } }
   },
   pose(e, dt, v, rise) {
     const m = e.m, B = m.bones, T = e.type, s = e.s, t = uTime.value + e.sd * 7, run = v > 3.1 * s; m.anim.play(v < 0.3 ? 'Idle_Neutral' : run ? 'Run' : 'Walk', v < 0.3 ? 0.8 : clamp(v / s / (run ? 4.6 : 1.7), 0.5, 1.7)); for (const b of [B.Torso, B.Neck]) if (b.userData.q) b.quaternion.copy(b.userData.q); m.anim.update(dt); for (const b of [B.Torso, B.Neck]) (b.userData.q ||= new THREE.Quaternion()).copy(b.quaternion); m.root.position.copy(e.pos); m.root.rotation.set(0, e.yaw, 0);
@@ -14171,6 +14147,116 @@ const Break = {
 </script>
 <script>
 'use strict';
+// ---------- Geluid 2: wapens in lagen, propellers als doorlopende lus, voetstappen en stemmen met echte richting ----------
+Synth.extra6 = () => {
+  const S = Synth, PI2 = 6.283185;
+  // Ruis door een resonerend bandfilter: geeft een schot zijn eigen klankkleur
+  const band = (d, N, t0, dur, g, f, q, dec) => { let lo = 0, bd = 0; const s = Math.floor(t0 * SR), n = Math.min(N - s, Math.floor(dur * SR)), F = 2 * Math.sin(Math.PI * f / SR), k = Math.exp(-dec / SR); let e = g; for (let i = 0; i < n; i++) { const hi = (Math.random() * 2 - 1) - lo - bd / q; bd += F * hi; lo += F * bd; d[s + i] += bd * e * Math.min(1, i / 8); e *= k; } };
+  // Drukgolf uit de loop: een harde piek met een onderdruk erachter
+  const blast = (d, N, t0, g, ms) => { const s = Math.floor(t0 * SR), T = ms / 1000 * SR; for (let i = 0; i < T * 8 && s + i < N; i++) d[s + i] += g * (1 - i / T) * Math.exp(-i / T); };
+  const lowp = (d, N, f) => { const a = 1 - Math.exp(-PI2 * f / SR); let l = 0, m = 0; for (let i = 0; i < N; i++) { l += a * (d[i] - l); m += a * (l - m); d[i] = m; } };
+  const gun = (name, o, n) => S.make(name, o.len, (d, N) => {
+    const v = rand(0.96, 1.04);
+    blast(d, N, 0, o.crack, o.ms); blast(d, N, 0.0021 * v, -o.crack * 0.45, o.ms * 1.3); S.noise(d, N, 0, 0.014, o.crack * 1.5, 15000, 7000, 1800, 0.7);
+    for (const [f, q, g, dec] of o.body) band(d, N, 0.0006, o.len * 0.7, g, f * v, q, dec); S.sweep(d, N, 0.0008, o.low[1], o.low[0], o.low[2] * v, o.low[3]);
+    S.drive(d, N, o.drive);
+    // weerkaatsing van de grond en dichtbije muren
+    const src = d.slice(); for (const [t, g] of [[0.0057, 0.3], [0.021, 0.16], [0.037, 0.11]]) { const k = Math.floor(t * v * SR); let l = 0; for (let i = k; i < N; i++) { l += 0.24 * (src[i - k] - l); d[i] += l * g; } }
+    for (const [t, g, f] of o.mech || []) { S.noise(d, N, t * v, 0.012, g * 1.3, 7000, 2600, 1200); S.ring(d, N, t * v, 0.04, g * 0.4, [[f * v, 0.6, 130], [f * 1.47, 0.4, 170], [f * 2.2, 0.2, 210]]); }
+  }, n);
+  gun('ar', { len: 0.42, crack: 1.5, ms: 0.42, body: [[620, 1.1, 1.5, 34], [1550, 1.4, 1.15, 48], [3300, 1.2, 0.7, 70]], low: [1.35, 0.11, 165, 52], drive: 1.7, mech: [[0.036, 0.12, 2700], [0.066, 0.09, 2050]] }, 6);
+  gun('pistol', { len: 0.34, crack: 1.5, ms: 0.33, body: [[880, 1.2, 1.35, 50], [2150, 1.4, 1, 66], [4200, 1.2, 0.5, 90]], low: [1, 0.08, 215, 80], drive: 1.6, mech: [[0.034, 0.16, 3300], [0.062, 0.12, 2500]] }, 5);
+  gun('smg', { len: 0.3, crack: 1.15, ms: 0.35, body: [[760, 1.1, 1.3, 52], [1900, 1.5, 0.95, 70], [3700, 1.1, 0.4, 95]], low: [1.05, 0.075, 180, 68], drive: 1.6, mech: [[0.024, 0.17, 2900], [0.044, 0.12, 2300]] }, 6);
+  gun('lmg', { len: 0.5, crack: 1.6, ms: 0.6, body: [[430, 1, 1.8, 25], [1150, 1.3, 1.25, 38], [2700, 1.1, 0.65, 60]], low: [1.7, 0.15, 140, 42], drive: 2, mech: [[0.042, 0.13, 1900], [0.075, 0.1, 2400]] }, 6);
+  gun('minigun', { len: 0.2, crack: 1.3, ms: 0.45, body: [[560, 1, 1.5, 52], [1450, 1.3, 1, 72]], low: [1.3, 0.06, 160, 60], drive: 1.8 }, 8);
+  gun('shotgun', { len: 0.7, crack: 1.5, ms: 0.95, body: [[300, 0.9, 2.3, 17], [800, 1.1, 1.6, 25], [2100, 1, 0.75, 42]], low: [2.1, 0.22, 118, 34], drive: 2.3 }, 4);
+  gun('sniper', { len: 0.8, crack: 2.2, ms: 0.8, body: [[360, 0.9, 1.9, 16], [980, 1.2, 1.5, 26], [2900, 1.1, 1, 44]], low: [1.9, 0.24, 130, 32], drive: 2.3 }, 3);
+  gun('enemy', { len: 0.45, crack: 1.3, ms: 0.5, body: [[520, 1.1, 1.5, 28], [1300, 1.4, 1.05, 42], [2800, 1.2, 0.6, 66]], low: [0.75, 0.1, 155, 58], drive: 1.7 }, 6);
+  // Hetzelfde schot van ver: de scherpe rand is weg, je hoort de dreun en het nagalmen
+  S.make('enemyFar', 1.1, (d, N) => { band(d, N, 0, 0.4, 1.7, 390, 1, 20); band(d, N, 0.004, 0.25, 0.7, 900, 1.2, 32); S.sweep(d, N, 0, 0.14, 0.45, 125, 55); lowp(d, N, 1500); for (const [t, g] of [[0.09, 0.5], [0.2, 0.34], [0.34, 0.22], [0.52, 0.14]]) band(d, N, t * rand(0.85, 1.15), 0.4, g * 0.7, rand(260, 520), 0.8, 13); }, 4);
+  S.make('supp', 0.26, (d, N) => { S.noise(d, N, 0, 0.09, 2, 2600, 700, 180); band(d, N, 0, 0.1, 0.7, 480, 1.2, 50); S.sweep(d, N, 0, 0.05, 0.5, 170, 80); S.click(d, N, 0.03, 0.34, 2500); S.click(d, N, 0.058, 0.24, 1950); }, 5);
+  // Uitklinken: buiten rolt het schot weg over het terrein, binnen slaat het kort en hard terug
+  S.make('tailOut', 1.7, (d, N) => { S.noise(d, N, 0.012, 1.65, 1.1, 1500, 260, 90, 0.85); for (const [t, g] of [[0.07, 0.5], [0.15, 0.55], [0.26, 0.4], [0.41, 0.3], [0.62, 0.2], [0.9, 0.12]]) band(d, N, t * rand(0.85, 1.2), 0.5, g * 0.8, rand(320, 900), 0.8, 11); }, 6);
+  S.make('tailIn', 0.6, (d, N) => { S.noise(d, N, 0.004, 0.55, 1.6, 3400, 500, 140, 0.9); for (let i = 0; i < 14; i++) S.noise(d, N, 0.008 + i * rand(0.007, 0.013), 0.03, 0.9 * Math.exp(-i * 0.17), 4200, 1400, 250); }, 6);
+
+  // ---- Lussen: moeten naadloos rondlopen, dus alleen hele aantallen trillingen en ruis met een overvloeiing ----
+  const loop = (name, sec, fn, nz) => { const N = sec * SR, d = new Float32Array(N), X = 4000, r = new Float32Array(N + X); nz(r, N + X); fn(d, N); for (let i = 0; i < N; i++) d[i] += i < X ? r[i] * Math.sqrt(i / X) + r[N + i] * Math.sqrt(1 - i / X) : r[i]; let m = 0; for (let i = 0; i < N; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < N; i++) d[i] *= 0.9 / m; S.lib[name] = [d]; };
+  // Vier motoren die net niet gelijk draaien: het zweven en brommen van een echte quadcopter
+  loop('prop', 4, (d, N) => {
+    const tab = new Float32Array(4096); for (let k = 1; k <= 11; k++) for (let i = 0; i < 4096; i++) tab[i] += Math.sin(PI2 * k * i / 4096 + k * k * 1.7) * [0, 1, 0.8, 0.5, 0.42, 0.28, 0.2, 0.16, 0.11, 0.08, 0.06, 0.05][k];
+    [[163, 3, 0.2], [167.25, 5, 1.7], [171.5, 4, 3.1], [176.75, 7, 4.4]].forEach(([f, w, p]) => { for (let i = 0; i < N; i++) { const t = i / N, ph = f * 4 * t + 0.55 * Math.sin(PI2 * w * t + p) + 0.25 * Math.sin(PI2 * (w * 3 + 1) * t); d[i] += tab[Math.floor((ph - Math.floor(ph)) * 4096)] * (0.16 + 0.03 * Math.sin(PI2 * (w + 2) * t + p)) + Math.sin(PI2 * ph * 7) * 0.012; } });
+  }, (r, n) => { let l = 0, h = 0; for (let i = 0; i < n; i++) { const x = Math.random() * 2 - 1; l += 0.22 * (x - l); h += 0.07 * (l - h); r[i] = (l - h) * 0.75 * (1 + 0.45 * Math.sin(PI2 * 170 * i / SR)); } });
+  loop('gat', 2, (d, N) => { for (const [f, a] of [[96, 0.5], [192, 0.35], [288, 0.2], [576, 0.16], [1152, 0.07], [1728, 0.035]]) for (let i = 0; i < N; i++) d[i] += Math.sin(PI2 * f * i / SR + 0.4 * Math.sin(PI2 * 12 * i / SR)) * a * (0.8 + 0.2 * Math.sin(PI2 * 24 * i / SR)); }, (r, n) => { let l = 0; for (let i = 0; i < n; i++) { l += 0.3 * (Math.random() * 2 - 1 - l); r[i] = l * 0.5 * (0.6 + 0.4 * Math.sin(PI2 * 96 * i / SR)); } });
+
+  // ---- Mensen in zware uitrusting ----
+  // Stem: ronde stembandpuls met trilling en veel adem, gedempt door helm en masker
+  const human = (d, N, f0, f1, F, br, env) => { let ph = 0, jit = 0; const st = F.map(() => [0, 0]); for (let i = 0; i < N; i++) { const t = i / N; jit += 0.002 * ((Math.random() * 2 - 1) * 6 - jit); ph += lerp(f0, f1, Math.pow(t, 0.7)) * (1 + jit) / SR; const p = ph % 1, gl = p < 0.4 ? Math.sin(p / 0.4 * 3.1416) ** 2 : p < 0.56 ? -0.7 * Math.sin((p - 0.4) / 0.16 * 3.1416) : 0, src = gl * (1 - br) + (Math.random() * 2 - 1) * br * (0.55 + 0.45 * gl); let y = 0; F.forEach(([fc, g, bw, mv], j) => { const w = PI2 * fc * (1 + (mv || 0) * t) / SR, r = Math.exp(-3.1416 * bw / SR), z = st[j], o = src * (1 - r) * 2 + 2 * r * Math.cos(w) * z[0] - r * r * z[1]; z[1] = z[0]; z[0] = o; y += o * g; }); d[i] += y * env(t); } };
+  const V = [[118, 78], [102, 70], [134, 86], [94, 66], [124, 74]];
+  S.make('grunt', 0.46, (d, N, k) => { const [a, b] = V[k]; human(d, N, a * 1.22, b, [[560, 1, 110, -0.2], [1020, 0.55, 140, -0.12], [2350, 0.16, 260]], 0.42, t => Math.min(1, t * 22) * Math.exp(-t * 4.6)); lowp(d, N, 2700); S.noise(d, N, 0, 0.05, 0.05, 900, 250, 80); }, 5);
+  S.make('effort', 0.34, (d, N, k) => { const [a, b] = V[k]; human(d, N, a, b * 1.1, [[430, 1, 130], [900, 0.5, 170], [2100, 0.2, 300]], 0.8, t => Math.min(1, t * 9) * Math.pow(1 - t, 1.8)); lowp(d, N, 2900); }, 5);
+  // Uitrusting: magazijnen, gespen en platen die meebewegen
+  S.make('kit', 0.2, (d, N) => { S.noise(d, N, 0, 0.15, 0.9, 2100, 800, 350); for (let i = 0; i < 4; i++) { const t = rand(0.005, 0.11); S.noise(d, N, t, 0.01, rand(0.25, 0.6), 4200, 1800, 900); if (i < 2) S.ring(d, N, t, 0.05, rand(0.05, 0.13), [[rand(1700, 3100), 1, 70], [rand(3300, 4600), 0.5, 95]]); } }, 8);
+  S.make('boot', 0.16, (d, N) => { S.sweep(d, N, 0, 0.08, 1.1, 115, 52); S.noise(d, N, 0, 0.06, 1.3, 700, 200, 50); S.noise(d, N, rand(0.03, 0.045), 0.05, 0.55, 1300, 450, 150); }, 6);
+  S.make('squelch', 0.3, (d, N) => { S.click(d, N, 0, 0.5, 2100); S.noise(d, N, 0.02, 0.22, 0.6, 3200, 2600, 900, 0.5); S.click(d, N, 0.25, 0.35, 1800); }, 2);
+  // Robothond: poten op de grond en een schor, laag gegrom. Kapotte machines: metaal en een motor die uitloopt
+  S.make('paw', 0.09, (d, N) => { S.sweep(d, N, 0, 0.04, 0.7, 170, 85); S.noise(d, N, 0, 0.03, 1.1, 2100, 600, 250); }, 5);
+  S.make('growl', 0.6, (d, N) => { human(d, N, 74, 92, [[340, 1, 120], [720, 0.6, 160], [1500, 0.25, 260]], 0.5, t => Math.sin(Math.min(1, t * 1.1) * 3.1416) * (0.65 + 0.35 * Math.sin(t * 95))); lowp(d, N, 2300); }, 3);
+  S.make('wreck', 0.8, (d, N) => { S.noise(d, N, 0, 0.12, 2.2, 5200, 700, 180); S.sweep(d, N, 0, 0.12, 1, 150, 55); for (let i = 0; i < 6; i++) { const t = rand(0.01, 0.4), f = rand(700, 1900); S.noise(d, N, t, 0.02, rand(0.3, 0.8), 5000, 1600, 600); S.ring(d, N, t, 0.22, rand(0.08, 0.2), [[f, 1, 24], [f * 1.63, 0.6, 32]]); } }, 3);
+};
+
+// ---- Waar ben jij? In teammodi staat P soms even op de plek van een teamgenoot ----
+Object.assign(Sfx, {
+  HR: new Set(['enemy', 'enemyFar', 'grunt', 'effort', 'sniper', 'growl', 'paw', 'boot', 'kit', 'step', 'stepSnow', 'stepMetal', 'stepWood', 'stepHard', 'stepWet', 'zgroan', 'zscream', 'zatk', 'zroar', 'magOut', 'pin']), rr: {}, loops: new Map(), feet: 0,
+  ear() { return Team.sub ? Team.real[0] : P.pos; },
+  spatial(pos) {
+    const L = this.ear(), dx = pos.x - L.x, dz = pos.z - L.z, d = Math.hypot(dx, dz) || 1, c = Math.cos(P.yaw), s = Math.sin(P.yaw), x = dx * c - dz * s, f = -dx * s - dz * c;
+    return { d, g: 1 / (1 + d * 0.085), pan: x / d * 0.8, lp: 17000 / (1 + d * 0.13) * (f < 0 ? 1 + 0.35 * f / d : 1), v: [x, clamp((pos.y || 0) - L.y, -4, 9), -f] };
+  },
+  at(name, pos, gain = 1, o = {}) { const s = this.spatial(pos); this.play(name, { gain: gain * s.g, pan: s.pan, v3: this.HR.has(name) ? s.v : null, lp: s.lp, rev: 0.15 + Math.min(0.5, s.d * 0.015), delay: s.d / 340, ...o }); },
+  // Nooit twee keer dezelfde opname achter elkaar
+  next(name) { const v = this.buf[name]; if (v.length < 2) return v[0]; let i = Math.floor(Math.random() * (v.length - 1)); if (i >= (this.rr[name] ?? v.length)) i++; this.rr[name] = i; return v[i]; },
+  place(v) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0; this.put(p, v); return p; },
+  put(p, v) { const m = Math.hypot(...v) || 1, k = m < 0.8 ? 0.8 / m : 1; if (p.positionX) { p.positionX.value = v[0] * k; p.positionY.value = v[1] * k; p.positionZ.value = v[2] * k; } else p.setPosition(v[0] * k, v[1] * k, v[2] * k); },
+  // Doorlopend geluid: elk beeld bijgewerkt, stopt vanzelf als niemand het meer vraagt
+  hum(id, name, pos, gain, rate, lp0 = 1) {
+    const c = this.ctx; if (!c || !this.buf[name]) return; let h = this.loops.get(id); const s = pos ? this.spatial(pos) : null, now = c.currentTime;
+    if (!h) { if (gain < 0.004) return; h = { s: c.createBufferSource(), f: c.createBiquadFilter(), g: c.createGain(), p: s ? this.place(s.v) : null }; h.s.buffer = this.buf[name][0]; h.s.loop = true; h.s.playbackRate.value = rate; h.f.type = 'lowpass'; h.f.frequency.value = 6000; h.g.gain.value = 0; h.s.connect(h.f); h.f.connect(h.g); if (h.p) { h.g.connect(h.p); h.q = c.createStereoPanner(); h.p.connect(h.q); h.q.connect(this.bus); } else h.g.connect(this.bus); h.s.start(0, Math.random() * h.s.buffer.duration); this.loops.set(id, h); }
+    h.n = 0; h.g.gain.setTargetAtTime(gain, now, 0.07); h.s.playbackRate.setTargetAtTime(rate, now, 0.09); if (s) { this.put(h.p, s.v); h.q.pan.setTargetAtTime(s.pan * 0.6, now, 0.05); h.f.frequency.setTargetAtTime(clamp(s.lp * 0.5 * lp0, 400, 9000), now, 0.1); }
+  },
+  hums() { if (!this.ctx) return; for (const [id, h] of this.loops) if (h.n++ > 5) { const t = this.ctx.currentTime; h.g.gain.setTargetAtTime(0, t, 0.05); h.s.stop(t + 0.35); h.s.onended = () => { h.g.disconnect(); h.p?.disconnect(); h.q?.disconnect(); }; this.loops.delete(id); } },
+  drone(e) {
+    const s = this.spatial(e.pos), dy = e.pos.y - this.ear().y, d = Math.hypot(s.d, dy), sp = Math.hypot(e.vel.x, e.vel.z); let n = 0; for (const o of Foes.list) if (!o.dead && o.kind === 'drone') n++;
+    const L = this.ear(), vr = ((L.x - e.pos.x) * e.vel.x + (L.z - e.pos.z) * e.vel.z) / (d || 1), see = canSee(V3(L.x, L.y + 1.5, L.z), e.pos);
+    this.hum(e, 'prop', e.pos, d > 40 ? 0 : 0.2 / (1 + Math.pow(d / 10, 1.6)) / Math.sqrt(Math.max(1, n * 0.7)) * (see ? 1 : 0.6), (0.93 + sp * 0.014 + clamp(e.vy || 0, -2, 3) * 0.03 + (e.max % 7) * 0.008) * (1 + vr / 170), see ? 1 : 0.45);
+  },
+  // Voetstappen: elke voet die neerkomt, van de plek waar hij neerkomt
+  foot(e, sp, dt, kind) {
+    if (sp < 0.5) { e.ft2 = 0.5; return; } const s = e.s || 1, run = sp > 2.7 * s; e.ft2 = (e.ft2 || 0) + sp * dt; if (e.ft2 < (kind === 'dog' ? 0.75 : run ? 1.35 : 0.8) * s) return; e.ft2 = 0;
+    const L = this.ear(), d = Math.hypot(e.pos.x - L.x, e.pos.z - L.z), mate = Team.list.includes(e); if (!this.ctx || d > (mate ? 14 : 30)) return; const now = this.ctx.currentTime; if (d > 9 && now - this.feet < 0.035) return; this.feet = now;
+    const big = s > 1.1, see = canSee(V3(L.x, L.y + 1.5, L.z), V3(e.pos.x, e.pos.y + 1, e.pos.z)), sf = surfaceAt(e.pos), q = this.spatial(e.pos), k = (run ? 0.95 : 0.62) * (mate ? 0.35 : 1) * (e.wantCrouch ? 0.55 : 1) * (big ? 1.4 : 1) * (kind === 'dog' ? 0.6 : kind === 'undead' ? 0.75 : 1) * (see ? 1 : 0.72) / (1 + Math.pow(d / 11, 1.6)) * 0.5, o = { v3: q.v, pan: q.pan, lp: q.lp * (see ? 1 : 0.4), rev: 0.05 + Math.min(0.2, d * 0.008) };
+    if (kind === 'dog') { this.play('paw', { ...o, gain: k, rate: rand(0.92, 1.1) }); return; }
+    this.play(sf, { ...o, gain: k * (sf === 'stepMetal' ? 0.75 : 0.9), rate: (big ? 0.72 : 0.94) * rand(0.95, 1.06) }); if (kind === 'undead') return;
+    this.play('boot', { ...o, gain: k * (big ? 0.7 : 0.38), rate: big ? 0.75 : 1 }); if (d < 16 && this.live < 35) this.play('kit', { ...o, gain: k * (run ? 0.34 : 0.2), rate: big ? 0.8 : 1, delay: 0.03 });
+  },
+  tail(gain, big) {
+    const c = this.ctx; if (!c || !this.buf.tailOut) return; const t = c.currentTime; if (t - (this.tlT || 0) < 0.085) return; this.tlT = t; if (this.tl) { this.tl.gain.cancelScheduledValues(t); this.tl.gain.setTargetAtTime(0, t, 0.05); }
+    const g = this.tl = c.createGain(), n = isInside(P.pos.x, P.pos.z) ? 'tailIn' : 'tailOut'; g.gain.value = gain * (n === 'tailIn' ? 1.15 : 1); g.connect(this.bus); for (const p of [-0.85, 0.85]) { const s = c.createBufferSource(), q = c.createStereoPanner(); s.buffer = this.next(n); s.playbackRate.value = rand(0.94, 1.06) * (big ? 0.82 : 1); q.pan.value = p; s.connect(q); q.connect(g); s.start(t); if (p > 0) s.onended = () => g.disconnect(); }
+  },
+  shot(k, quiet) {
+    if (quiet) { this.play('supp', { gain: 0.5, rate: { pistol: 1.12, smg: 1.08, sniper: 0.8, lmg: 0.88 }[k] || 1 }); return; }
+    const [g, tl] = { pistol: [0.85, 0.15], shotgun: [1, 0.3], sniper: [1, 0.36], rail: [0.9, 0.2], rocket: [0.9, 0.16], minigun: [0.8, 0.16], ar: [0.92, 0.2], smg: [0.85, 0.14], lmg: [0.8, 0.22], holeshot: [0.9, 0.15] }[k] || [0.6, 0.14];
+    this.play(k, { gain: g, rev: k === 'rail' ? 0.5 : 0.07 }); this.tail(tl, k === 'sniper' || k === 'shotgun' || k === 'lmg');
+    if (k === 'shotgun') this.play('pump', { gain: 0.6, delay: 0.24 }); if (k === 'sniper') { this.play('bolt', { gain: 0.55, delay: 0.34 }); this.play('bolt', { gain: 0.55, delay: 0.78, rate: 0.92 }); }
+  },
+  enemyShot(pos, rate = 1, gain = 1) { const d = this.spatial(pos).d, f = clamp((d - 10) / 28, 0, 1); if (f < 1) this.at('enemy', pos, 0.6 * gain * Math.sqrt(1 - f), { rate, rev: 0.12 + d * 0.006 }); if (f > 0) this.at('enemyFar', pos, 0.6 * gain * Math.sqrt(f), { rate, rev: 0.25 }); },
+  motor(s) { if (s > 0.03) this.hum('gat', 'gat', null, 0.11 * s, 0.45 + s * 0.85); },
+});
+// Tabblad weg: alles stil, anders bromt een drone door terwijl het spel stilstaat
+document.addEventListener('visibilitychange', () => { if (Sfx.ctx) document.hidden ? Sfx.ctx.suspend() : Sfx.ctx.resume(); });
+
+</script>
+<script>
+'use strict';
 // ---------- Kompas, beloningen met pictogram, en een eindscherm met levend tafereel ----------
 const Compass = {
   init() { const c = this.c = document.createElement('canvas'); c.id = 'comp'; c.width = 1120; c.height = 104; $('hud').append(c); this.g = c.getContext('2d'); },
@@ -14476,7 +14562,7 @@ const Traps = {
 const Exfil = {
   on: null, fly: null,
   start() {
-    let p = null; for (const r of [3.4, 2.8, 2.2, 1.6]) { p = Mission.spot(9, 36, r); if (p.lengthSq() > 0.01) break; } if (p.lengthSq() < 0.01) return; const h = this.h ||= (() => { const g = heliModel(false); scene.add(g); return g; })(); h.visible = true; this.on = { p, t: 0, hold: 0, sp: 2, a: this.angle(p, false), w: Game.wave }; Game.timer = 66; Hud.banner('ESCAPE?', 'The Goshawk is landing at the green smoke. Get in, or keep fighting.', 'unlock'); Sfx.play('radio1', { gain: 0.7 });
+    let p = null; for (const r of [3.4, 2.8, 2.2, 1.6]) { p = Mission.spot(9, 36, r); if (p.lengthSq() > 0.01) break; } if (p.lengthSq() < 0.01) return; const h = this.h ||= (() => { const g = heliModel(false); scene.add(g); return g; })(); h.visible = true; this.on = { p, t: 0, hold: 0, sp: 2, a: this.angle(p, false), w: Game.wave }; Game.timer = 66; Hud.banner('ESCAPE?', 'The Goshawk is landing at the green smoke. Get in, or keep fighting.', 'unlock'); Sfx.play('squelch', { gain: 0.7 });
   },
   // Vliegroute zonder kranen, muren en stapels in de weg
   angle(p, out) {
@@ -14489,7 +14575,7 @@ const Exfil = {
     if ((E.s = (E.s || 0) - dt) <= 0) { E.s = 0.06; Fx.puff(V3(E.p.x + 3.6, 0.3, E.p.z + 1.2), 0x38d860, 0.4, 2.6, 2.8, false, 0.5, V3(rand(-0.5, 0.5), rand(1.6, 2.6), rand(-0.5, 0.5))); }
     if (h.position.y < 9 && Math.random() < dt * 26) { const a = rand(6.28); Fx.puff(V3(E.p.x + Math.cos(a) * 2.4, 0.2, E.p.z + Math.sin(a) * 2.4), 0x9a7c58, 0.6, 2.6, 0.9, false, 0.3, V3(Math.cos(a) * 7, 0.7, Math.sin(a) * 7)); }
     if ((E.sp -= dt) <= 0 && Foes.alive < Math.min(16, 8 + E.w * 0.4)) { E.sp = rand(0.7, 1.5); Foes.spawn(Math.random() < 0.35 ? 'renner' : 'dode', Dead.spot()); }
-    const d = Math.hypot(P.pos.x - E.p.x, P.pos.z - E.p.z), inn = down && d < 4.4 && !P.dead; E.hold = inn ? E.hold + dt : Math.max(0, E.hold - dt * 2); if (E.t > 38 && !E.w1) { E.w1 = true; Hud.hint('The Goshawk leaves in 18 seconds'); Sfx.play('radio1', { gain: 0.6 }); } if (E.hold >= 2.6) return this.go(); if (E.t >= 63) { this.stop(); Hud.banner('THE GOSHAWK IS GONE', 'You stayed behind. Hold on.', 'danger'); Game.timer = Math.min(Game.timer, 3); }
+    const d = Math.hypot(P.pos.x - E.p.x, P.pos.z - E.p.z), inn = down && d < 4.4 && !P.dead; E.hold = inn ? E.hold + dt : Math.max(0, E.hold - dt * 2); if (E.t > 38 && !E.w1) { E.w1 = true; Hud.hint('The Goshawk leaves in 18 seconds'); Sfx.play('squelch', { gain: 0.6 }); } if (E.hold >= 2.6) return this.go(); if (E.t >= 63) { this.stop(); Hud.banner('THE GOSHAWK IS GONE', 'You stayed behind. Hold on.', 'danger'); Game.timer = Math.min(Game.timer, 3); }
   },
   prompt() { const E = this.on; if (!E || E.hold <= 0) return ''; return `Boarding ${Math.round(E.hold / 2.6 * 100)}%`; },
   marks(L) { const E = this.on; if (E && !this.fly) L.push(['exf', V3(E.p.x, 2.4, E.p.z), '▲', 'mis', E.t < 12 ? 'Goshawk landing ' : `Escape ${Math.max(0, Math.ceil(56 - E.t))}s `]); },
@@ -14934,7 +15020,7 @@ const Loader = {
     try {
       const T = this.time = {}, t0 = performance.now(), mark = k => T[k] = Math.round(performance.now() - t0); await this.files(); mark('files'); this.bar(0.5, 'Preparing models');
       await Assets.load(p => this.bar(0.5 + 0.2 * p)); mark('models'); this.bar(0.7, 'Creating sound'); await this.rest();
-      for (const f of [() => Music.build(), () => Synth.build(), () => Synth.extra(), () => Synth.extra2(), () => Synth.extra3(), () => Synth.extra4(), () => Synth.extra5()]) { f(); this.bar(this.p + 0.01); await this.rest(0); } Sfx.fill(); mark('sound');
+      for (const f of [() => Music.build(), () => Synth.build(), () => Synth.extra(), () => Synth.extra2(), () => Synth.extra3(), () => Synth.extra4(), () => Synth.extra5(), () => Synth.extra6()]) { f(); this.bar(this.p + 0.01); await this.rest(0); } Sfx.fill(); mark('sound');
       this.bar(0.77, 'Building the world'); await this.rest(); await buildAll(() => this.bar(Math.min(0.9, this.p + 0.012))); mark('world'); this.bar(0.9, 'Final checks'); await this.rest(); Mood.theme(Save.data.theme); await warmUp(); mark('ready');
       Lobby.ok = true; window.NV_READY = true; this.busy = false; this.bar(1, 'Ready'); this.wait = true; $('load').classList.add('rdy'); this.prompt();
     } catch (e) { console.error(e); this.busy = false; $('load').classList.add('bad'); $('lds').textContent = String(e.message || e); }
@@ -15112,7 +15198,7 @@ function frame(now) {
   if (!Loader.busy) Pad.update(clamp(raw, 0, 0.05)); if (Loader.on || !window.NV_READY) return; dt = Kill.time(dt);
   if (Intro.on && Game.mode !== 'play') Intro.stop(); if (Intro.on) Intro.update(dt); else if (Exfil.fly) Exfil.scene(dt); else if (Game.mode === 'play') Game.step(dt);
   else if (Game.mode === 'menu') { Lobby.update(dt); } else if (End.on) End.update(dt);
-  Music.update(dt); Kill.view(); Fin.hide(); Game.render(); Kill.back();
+  Music.update(dt); Sfx.hums(); Kill.view(); Fin.hide(); Game.render(); Kill.back();
 }
 // Speelt onzichtbaar een kort gevecht zodat alle materialen al klaarstaan
 async function warmUp() {
