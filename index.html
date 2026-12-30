@@ -11720,7 +11720,12 @@ const Fx = {
   },
   tracer(a, b, color = 0xffd080, w = 0.025, life = 0.07) {
     const t = this.tracers[this.ti++ % this.tracers.length]; let d = a.distanceTo(b); if (d < 0.5) return; const c0 = camera.position, da = a.distanceTo(c0); if (da < 1.4) { a = a.clone().lerp(b, Math.min(0.5, 1.6 / d)); d = a.distanceTo(b); }
-    t.m.position.copy(a); t.m.lookAt(b); t.m.scale.set(w, w, d); t.w = w; t.m.material.color.set(color).multiplyScalar(4); t.m.material.opacity = 1; t.m.visible = true; t.life = t.max = life;
+    t.m.position.copy(a); t.m.lookAt(b); t.m.scale.set(w, w, d); t.w = w; t.m.material.color.set(color).multiplyScalar(4); t.m.material.opacity = 1; t.m.visible = true; t.life = t.max = life; t.fly = null;
+  },
+  // Een korte lichtspoorkogel die echt vliegt in plaats van een hele streep. Geeft terug na hoeveel tijd hij aankomt
+  bullet(a, b, color = 0xffd080, w = 0.022, len = 1.6, v = 240, wait = 0, end = null) {
+    if (a.distanceTo(b) < 0.5) { end?.(); return wait; } const i = this.ti; this.tracer(a, b, color, w, 1); const t = this.tracers[i % this.tracers.length]; if (!(t.life > 0)) { end?.(); return wait; }
+    const d = t.m.scale.z; t.fly = { a: t.m.position.clone(), n: V3().subVectors(b, t.m.position).normalize(), d, len, v, p: Math.min(len, d), wait, end }; t.m.scale.z = Math.min(len, d); t.m.visible = wait <= 0; return wait + d / v;
   },
   hole(p, n) {
     const o = this.o; o.position.copy(p).addScaledVector(n, 0.012); o.lookAt(o.position.x + n.x, o.position.y + n.y, o.position.z + n.z); o.scale.setScalar(rand(0.6, 1.1)); o.rotateZ(rand(6)); o.updateMatrix();
@@ -11751,7 +11756,7 @@ const Fx = {
       f.life -= dt; const t = 1 - f.life / f.max; if (f.life <= 0) { f.s.visible = false; continue; }
       f.s.position.addScaledVector(f.v, dt); f.s.scale.setScalar(lerp(f.a, f.b, Math.sqrt(t))); f.s.material.opacity = f.o * (1 - t);
     }
-    for (const t of this.tracers) if (t.life > 0) { t.life -= dt; if (t.life <= 0) t.m.visible = false; else { const k = t.life / t.max; t.m.material.opacity = k; t.m.scale.x = t.m.scale.y = t.w * (0.4 + 0.6 * k); } }
+    for (const t of this.tracers) if (t.life > 0) { if (t.fly) { const f = t.fly; if (f.wait > 0) { f.wait -= dt; continue; } if (t.m.visible) f.p += f.v * dt; t.m.visible = true; if (f.end && f.p >= f.d) { const q = f.end; f.end = null; q(); } const u = Math.max(0, f.p - f.len), h = Math.min(f.d, f.p); if (u >= f.d) { t.life = 0; t.m.visible = false; } else { t.m.position.copy(f.a).addScaledVector(f.n, u); t.m.scale.z = Math.max(0.05, h - u); } continue; } t.life -= dt; if (t.life <= 0) t.m.visible = false; else { const k = t.life / t.max; t.m.material.opacity = k; t.m.scale.x = t.m.scale.y = t.w * (0.4 + 0.6 * k); } }
     for (const f of this.lights) { f.k *= Math.exp(-f.dec * dt); f.l.intensity = f.k < 0.3 ? 0 : f.k; }
     for (const s of this.farS) { s.t = Math.max(0, s.t - dt * 2.2); s.s.material.opacity = s.t * s.t * (0.35 + 0.65 * NIGHT.value); s.s.visible = s.t > 0; }
     { let n = 0; this.far = this.far.filter(q => (q.t += dt) < 2.4); for (const q of this.far) if (q.t > 0 && n < 40) { o.position.copy(q.p).addScaledVector(q.d, q.t * q.v); o.position.y -= q.t * q.t * 5; o.lookAt(o.position.x + q.d.x, o.position.y + q.d.y - q.t * 0.14, o.position.z + q.d.z); o.scale.setScalar(1); o.updateMatrix(); this.farI.setMatrixAt(n++, o.matrix); } this.farI.count = n; if (n) this.farI.instanceMatrix.needsUpdate = true; o.rotation.set(0, 0, 0); }
@@ -12179,9 +12184,9 @@ function muzzleWorld() {
   const hip = 1 - P.ads; camera.updateMatrixWorld();
   return camera.localToWorld(V3(0.2 * hip, -0.16 * hip - 0.05, -0.9));
 }
-// ---------- Afketsen: elke rake kogel van een versterkt geweer springt door naar vijanden vlakbij ----------
+// ---------- Afketsen: elk hoofdschot van een versterkt geweer springt door naar vijanden vlakbij ----------
 const Rico = {
-  IDS: { ar: 1, lmg: 1, smg: 1 }, N: [0, 1, 2, 4], R: [0, 5, 5, 7], // per rang: hoeveel kogels en hoe ver
+  IDS: { ar: 1, lmg: 1, smg: 1 }, N: [0, 1, 2, 4], R: [0, 5, 5, 7], BR: 1, BD: 0.5, /* BR, BD: straal van de knal bij inslag en welk deel van de kogelschade die doet */ // per rang: hoeveel kogels en hoe ver
   // De dichtste vijanden rond e die vanaf het trefpunt vrij te raken zijn, elk hooguit een keer
   from(e, pt, id, t) {
     const n = this.IDS[id] ? this.N[t] : 0, out = []; if (!n) return out; const c = Foes.mid(e), L = [];
@@ -12189,14 +12194,24 @@ const Rico = {
     L.sort((a, b) => a.l - b.l); for (const q of L) { if (!canSee(c, q.m)) continue; out.push(q); if (out.length >= n) break; } return out;
   },
   // Vonk en streep van trefpunt naar trefpunt
-  show(pt, L, t) {
-    if (!L.length) return; const col = TIERS[t].col; Fx.spark(pt, 5, col, 6, 0.024, 0.28, 5); L.forEach((q, i) => { Fx.tracer(pt, q.m, col, 0.022, 0.1); if (i < 2) Fx.flesh(q.m, q.m.clone().sub(pt).normalize(), false, !!(q.e.type.armor || q.e.type.mech && !q.e.type.hound)); });
+  show(pt, L, t, wait = 0) {
+    if (!L.length) return; const col = TIERS[t].col; Fx.spark(pt, 5, col, 6, 0.024, 0.28, 5); L.forEach((q, i) => { Fx.bullet(pt, q.m, col, 0.022, 0.6, 70, wait, () => this.pop(q.m, col)); if (i < 2) Fx.flesh(q.m, q.m.clone().sub(pt).normalize(), false, !!(q.e.type.armor || q.e.type.mech && !q.e.type.hound)); });
     const n = uTime.value; if (!(n - this.st < 0.09)) { this.st = n; Sfx.at('ricochet', pt, 0.3, { delay: 0, rate: rand(0.95, 1.25) }); }
+  },
+  // Kleine knal bij inslag. Bij heel veel tegelijk blijft alleen de vuurbal over
+  pop(p, col) {
+    const n = uTime.value; p = p.clone().add(V3().subVectors(camera.position, p).setLength(0.4)); /* voor het lichaam langs, anders zie je alleen een gloed erachter */
+    Blast.emit(p, { v: V3(rand(-0.6, 0.6), rand(0.3, 1.1), rand(-0.6, 0.6)), a: 0.16, b: rand(0.46, 0.6), l: rand(0.13, 0.18), h: rand(0.6, 0.8), hk: 3, dr: 2, w: rand(-3, 3) }); if (n - this.pt < 0.03) return; this.pt = n; Fx.puff(p, 0x3a322c, 0.3, 1, 0.5, false, 0.3, V3(0, 0.9, 0)); Fx.spark(p, 10, 0xffa040, 7, 0.026, 0.32, 6);
+    if (!(n - this.ft < 0.09)) { this.ft = n; Fx.flash(p, 45, 0xff9a40, 16); Sfx.at('boomS', p, 0.35, { rate: rand(1.7, 2.1) }); }
+  },
+  // De knal raakt ook wie tegen het doelwit aan staat
+  blast(q, dmg, src) {
+    let k = false; for (const o of [...Foes.list]) { if (o === q.e || o.dead || o.fin || o.rise > 0.9) continue; const m = Foes.mid(o), l = Math.hypot(m.x - q.m.x, m.z - q.m.z); if (l > this.BR + 0.1 || Math.abs(m.y - q.m.y) > this.BR + 0.6 || !canSee(q.m, m)) continue; k = Foes.hurt(o, dmg * this.BD * (o.type.armor || 1), { src, mine: true, quiet: true }) || k; } return k;
   },
   // total: wat de kogel zelf raakte. Geeft terug of er iemand door sneuvelde
   run(total, id, dmg, src) {
     const t = tier(id); let killed = false; if (!this.IDS[id] || !t) return false;
-    for (const [e, h] of total) { const L = this.from(e, h.pt, id, t); this.show(h.pt, L, t); for (const q of L) killed = Foes.hurt(q.e, dmg * (q.e.type.armor || 1), { src, mine: true }) || killed; } return killed;
+    for (const [e, h] of total) { if (!h.head) continue; /* alleen na een hoofdschot */ const L = this.from(e, h.pt, id, t); this.show(h.pt, L, t, h.pt.distanceTo(P.pos) / 240); for (const q of L) { killed = Foes.hurt(q.e, dmg * (q.e.type.armor || 1), { src, mine: true }) || killed; killed = this.blast(q, dmg, src) || killed; } } return killed;
   },
 };
 function fire() {
@@ -12243,7 +12258,7 @@ function fire() {
           Fx.tracer(o2, o2.clone().addScaledVector(d, h2 ? h2.t : L2), 0xffd090, 0.012, 0.05);
         }
       }
-      if (!w.pellets || i % 2 === 0) Fx.tracer(mz, ep, tier(P.cur) ? TIERS[tier(P.cur)].col : undefined);
+      if (!w.pellets || i % 2 === 0) Fx[Rico.IDS[P.cur] ? 'bullet' : 'tracer'](mz, ep, tier(P.cur) ? TIERS[tier(P.cur)].col : undefined);
     }
     if (w.burst) { const was = two && P.bq?.m > bm, hd = was || [...total.values()].some(t => t.head && !t.blocked), i = bn + 1; P.bq = i < w.burst && a.mag > 0 ? { id: P.cur, i, m: hd ? bm * 2 : 1, t: 0.13 } : null; if (P.bq && hd && !was) Hud.points(`Next shot ×${bm * 2}`, 'gold'); }
     let anyHead = false, killed = false; const burst = tier(P.cur) >= 2 && P.elem?.[P.cur] || P.cur === 'minigun' && tier('minigun') > 2 ? [...total.values()].filter(t => !t.blocked).map(t => t.pt) : null, hitE = new Set(total.keys()); if (burst && !burst.length && missP) burst.push(missP);
@@ -16140,7 +16155,7 @@ Sfx.VO.add('zhurt');
 // ---------- Bijzondere krachten van versterkte wapens: windhoos, kouveld, vuurdood en onweer ----------
 const Up = {
   tor: [], fields: [], bq: [], sq: [], tp: [], fp: [],
-  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion'], rocket: ['Bigger blast that leaves burning ground for 3 seconds', 'Also splits into five small bombs', 'Also sends out a burning shockwave'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], ar: ['Every hit ricochets to 1 nearby enemy within 5 meters', 'Every hit ricochets to 2 nearby enemies within 5 meters', 'Every hit ricochets to 4 nearby enemies within 7 meters'], smg: ['Every hit ricochets to 1 nearby enemy within 5 meters', 'Every hit ricochets to 2 nearby enemies within 5 meters', 'Every hit ricochets to 4 nearby enemies within 7 meters'], lmg: ['No longer slows you down and every hit ricochets to 1 nearby enemy within 5 meters', 'Every hit ricochets to 2 nearby enemies within 5 meters', 'Every hit ricochets to 4 nearby enemies within 7 meters'], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
+  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion'], rocket: ['Bigger blast that leaves burning ground for 3 seconds', 'Also splits into five small bombs', 'Also sends out a burning shockwave'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], ar: ['Headshots ricochet to 1 nearby enemy within 5 meters and explode in a 1 meter radius', 'Headshots ricochet to 2 nearby enemies within 5 meters and explode in a 1 meter radius', 'Headshots ricochet to 4 nearby enemies within 7 meters and explode in a 1 meter radius'], smg: ['Headshots ricochet to 1 nearby enemy within 5 meters and explode in a 1 meter radius', 'Headshots ricochet to 2 nearby enemies within 5 meters and explode in a 1 meter radius', 'Headshots ricochet to 4 nearby enemies within 7 meters and explode in a 1 meter radius'], lmg: ['No longer slows you down, headshots ricochet to 1 nearby enemy within 5 meters and explode in a 1 meter radius', 'Headshots ricochet to 2 nearby enemies within 5 meters and explode in a 1 meter radius', 'Headshots ricochet to 4 nearby enemies within 7 meters and explode in a 1 meter radius'], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
   // Alleen wapens met gewone kogels krijgen speciale munitie
   el: id => { const w = WEAPONS[id]; return !w.wonder && !w.slam && !w.hole && !w.rocket && !w.beam && !w.mag3; },
   text(id) { const t = tier(id), w = WEAPONS[id], L = []; if (w.dmg && !w.slam) L.push(`${Math.round((upDmg(id, t) - 1) * 100)}% more damage`); if (w.mag3 && t > 2) L.push('30 shots per magazine and 250 ammo'); else if (w.resUp !== 0) L.push(w.slam ? 'more charges' : `${t * 20}% more ${w.magMax ? '' : 'magazine and '}ammo`); if (this.INFO[id]?.[t - 1]) L.push(this.INFO[id][t - 1].toLowerCase()); if (P.elem[id]) L.push(`${ELEMENTS[P.elem[id]].name.toLowerCase()} rounds${id === 'pistol' || id === 'minigun' && t > 2 ? '' : ' with a 2 meter blast'}`); const s = L.join(', '); return s[0].toUpperCase() + s.slice(1); },
@@ -18070,7 +18085,7 @@ const Net = {
   },
   mateShot(id, d) {
     const a = this.a, w = WEAPONS[id]; if (!w || d.lengthSq() < 1) return; d.normalize(); const o = V3(a.pos.x, a.pos.y + (a.crouch > 0.5 ? 1.05 : 1.55), a.pos.z), mz = Foes.muzzle(a), h = rayWorld(o, d, 120), t = h ? h.t : 120, e = Foes.ray(o, d, t)[0], c = o.clone().addScaledVector(d, e ? e.t : t); a.kick = 1; if (w.jet) { Ghost.jet(a, id, mz, d); return; }
-    Sfx.enemyShot(mz, 1.12); Fx.puff(mz, 0xffb050, 0.4, 0.2, 0.05, true); if (Math.random() < 0.4) Fx.flash(mz, 24, 0xffb050, 24); if (w.rocket || w.wonder || id === 'pistol' && a.st?.t || id === 'shotgun' && a.st?.t > 1) return; const col = tierCol(id); Fx.tracer(mz, c, col, w.wonder || w.hole ? 0.03 : 0.01, 0.06); if (e) { Fx.flesh(c, d, e.head, false); const t = a.st?.t || 0; if (Rico.IDS[id] && t && !e.shield) Rico.show(c, Rico.from(e.e, c, id, t), t); } else if (h && Math.random() < 0.5) Fx.impact(c, h.n, false, h.box ? h.box.k || 'stone' : 'dirt');
+    Sfx.enemyShot(mz, 1.12); Fx.puff(mz, 0xffb050, 0.4, 0.2, 0.05, true); if (Math.random() < 0.4) Fx.flash(mz, 24, 0xffb050, 24); if (w.rocket || w.wonder || id === 'pistol' && a.st?.t || id === 'shotgun' && a.st?.t > 1) return; const col = tierCol(id); if (Rico.IDS[id]) Fx.bullet(mz, c, col); else Fx.tracer(mz, c, col, w.wonder || w.hole ? 0.03 : 0.01, 0.06); if (e) { Fx.flesh(c, d, e.head, false); const t = a.st?.t || 0; if (Rico.IDS[id] && t && e.head && !e.shield) Rico.show(c, Rico.from(e.e, c, id, t), t, c.distanceTo(mz) / 240); } else if (h && Math.random() < 0.5) Fx.impact(c, h.n, false, h.box ? h.box.k || 'stone' : 'dirt');
   },
   // Uitgeschakeld tot het einde van de ronde: kijk mee over de schouder van de ander
   view() { const a = this.a; if (!this.on || !P.dead || !this.out || !a || a.dead) return; const c = camera, y = a.yaw, t = V3(a.pos.x, a.pos.y + 1.6, a.pos.z), d = V3(-Math.sin(y), 0.22, -Math.cos(y)).normalize(), h = rayWorld(t, d, 3.2), r = h ? Math.max(0.4, h.t - 0.25) : 3.2; c.position.copy(t).addScaledVector(d, r); c.lookAt(a.pos.x + Math.sin(y) * 5, a.pos.y + 1.2, a.pos.z + Math.cos(y) * 5); c.updateMatrixWorld(); if (Hud.hintT < 0.3) Hud.hint('You are out until this round is survived'); },
