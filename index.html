@@ -9,8 +9,8 @@ body{overflow:hidden;background:#15131a;color:#f3ede2;font:16px/1.4 Bahnschrift,
 #cross{position:absolute;left:50%;top:50%}#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
 #cross i:nth-child(-n+2){width:9px;height:2px;top:-1px}#cross i:nth-child(n+3){width:2px;height:9px;left:-1px}
 #cross i:nth-child(1){left:var(--g)}#cross i:nth-child(2){right:var(--g)}#cross i:nth-child(3){top:var(--g)}#cross i:nth-child(4){bottom:var(--g)}
-#marker{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;display:none;--c:#fff;transform:rotate(45deg);background:linear-gradient(var(--c),var(--c)) 50% 0/2px 8px no-repeat,linear-gradient(var(--c),var(--c)) 50% 100%/2px 8px no-repeat,linear-gradient(var(--c),var(--c)) 0 50%/8px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 50%/8px 2px no-repeat}
-#marker.on{display:block}#marker.head{--c:#ffcf4a}#marker.kill{--c:#ff4030;width:34px;height:34px;margin:-17px}
+#marker{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;will-change:transform,opacity;contain:strict;--c:#fff;transform:rotate(45deg);background:linear-gradient(var(--c),var(--c)) 50% 0/2px 8px no-repeat,linear-gradient(var(--c),var(--c)) 50% 100%/2px 8px no-repeat,linear-gradient(var(--c),var(--c)) 0 50%/8px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 50%/8px 2px no-repeat}
+#marker.on{opacity:1}#marker.head{--c:#ffcf4a}#marker.kill{--c:#ff4030;width:34px;height:34px;margin:-17px}
 #dmgdir i{position:absolute;left:50%;top:50%;width:0;height:0}#dmgdir i::after{content:"";position:absolute;left:-45px;top:-170px;width:90px;height:26px;border-top:6px solid #ff3a24;border-radius:50%}
 #tl{position:absolute;left:24px;top:20px}#map{display:block;margin-bottom:8px}#wave{font-size:26px;font-weight:700;line-height:1.1}#left{opacity:.85}
 #tr{position:absolute;right:24px;top:20px;text-align:right}#score{font-size:30px;font-weight:700;line-height:1.1}#lives{color:#ff5a40;font-size:22px;letter-spacing:3px;min-height:32px}
@@ -41,7 +41,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:5px 20px}dt{font-weight:600}
 #choice{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#0a0b0fb8;pointer-events:auto}#choice.on{display:flex}#choice h2{font-size:34px;text-align:center;padding:0 5vw}#choice p{opacity:.85}#cards{display:flex;gap:22px}
 .card{position:relative;width:min(250px,28vw);padding:34px 20px 22px;text-align:center;background:#14171c;border:2px solid #ffffff2e;cursor:pointer;transition:transform .12s,border-color .12s}.card i u{text-decoration:none;color:#fff;opacity:.55;animation:pip .8s ease-in-out infinite alternate}@keyframes pip{to{opacity:1}}.card.cur{border-color:var(--c);transform:translateY(-10px) scale(1.04);background:#1b2027}.card kbd{position:absolute;left:12px;top:10px;margin:0;opacity:.8}.card b{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border:3px solid var(--c);color:var(--c);border-radius:50%;font-size:42px}.card h4{font-size:23px;margin-bottom:6px}.card p{min-height:4.3em;line-height:1.35}.card i{color:var(--c);font-style:normal;letter-spacing:4px}
 
-#marker.block{--c:#7cc0ff;opacity:.8}
+#marker.block{--c:#7cc0ff}
 #say{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);text-align:center;font-size:17px;white-space:nowrap}#say b{color:#ff8a6a}
 #tip{position:absolute;left:50%;top:13%;transform:translateX(-50%);opacity:0;transition:opacity .25s;background:#0a0c0ecc;border-left:4px solid #ff8a30;padding:9px 18px;font-size:17px;max-width:80vw}#tip.on{opacity:1}#tip b{display:block;color:#ffb060;font-size:20px}
 
@@ -12676,12 +12676,12 @@ const Foes = {
   weak(e, d) { if (e.kind === 'vlam' && d.x * Math.sin(e.yaw) + d.z * Math.cos(e.yaw) > 0.35) return 2.6; return 1; },
   push(e, dt, speed, dist, dx, dz, high) { let px = 0, pz = 0; for (const o of this.list) if (o !== e && !o.dead && !o.type.fly) { const ax = e.pos.x - o.pos.x, az = e.pos.z - o.pos.z, q = Math.hypot(ax, az), k0 = 0.85; if (q < k0) { const k = (k0 - q) / k0 * 5 / (q || 0.1); px += (ax || rand(-0.1, 0.1)) * k; pz += az * k; } } if (dist < 0.8 && !high) { px -= dx / dist * 20; pz -= dz / dist * 20; } e.vel.x = damp(e.vel.x, _f.x * speed, 8, dt) + px * dt * 6; e.vel.z = damp(e.vel.z, _f.z * speed, 8, dt) + pz * dt * 6; Stairs.move(e, dt); e.stuck += dt; if (e.pos.distanceTo(e.last) > 1.2 || e.see || P.dead) { e.stuck = 0; e.last.copy(e.pos); } if (e.stuck > 7) { const s = this.edge(); e.pos.set(s[0], 0, s[1]); e.stuck = 0; } },
   hurt(e, dmg, info) { if (info?.bu && info.mine && !info.net && !e.dead) Nades.tick(); if (e.net && !info?.net) return Net.hurt(e, dmg, info || {}); if (info?.blast && e.type.blast) dmg *= e.type.blast;
-    if (e.dead) return false; if (info.mine && !info.net) e.byMe = true; if (e.ice) return Wonder.shatter(e, info); if (Dead.insta > 0 && (info.mine || info.mate) && !e.type.mini) dmg = 1e6; if (e.type.shield && info.blast) { e.open = 2.2; e.stun = Math.max(e.stun || 0, 0.9); if (!e.broken) { e.sh = (e.sh ?? e.type.shield) - dmg; if (e.sh <= 0) this.breakShield(e); } } if (e.type.shield && info.melee && !e.broken) { e.open = 1.8; e.stun = 0.7; }
+    if (e.dead) return false; if (info.mine && !info.net) e.byMe = true; if (e.ice && !e.ice.hold) return Wonder.shatter(e, info); if (Dead.insta > 0 && (info.mine || info.mate) && !e.type.mini) dmg = 1e6; if (e.type.shield && info.blast) { e.open = 2.2; e.stun = Math.max(e.stun || 0, 0.9); if (!e.broken) { e.sh = (e.sh ?? e.type.shield) - dmg; if (e.sh <= 0) this.breakShield(e); } } if (e.type.shield && info.melee && !e.broken) { e.open = 1.8; e.stun = 0.7; }
     if ((e.type.boss || e.type.mini) && info.src !== 't') dmg = info.bu ? Nades.lim(e, dmg, info.bu) : Math.min(dmg, e.max * 0.15); if (info.streak && (e.type.boss || e.type.mini)) dmg *= 0.2; if (Lab.on && info.src !== 't') dmg = Lab.hurt(e, dmg, info); if (e.type.mini && Net.on && !info.net) { const d = Math.max(0, Math.min(dmg, e.hp)); if (info.mate) e.dMate = (e.dMate || 0) + d; else if (info.mine) e.dMe = (e.dMe || 0) + d; } e.hp -= dmg; e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; e.alert = Math.max(e.alert, 0.6); e.hitAt = 0;
     if (e.type.boss) while (e.phase < 2 && e.hp < e.max * [0.66, 0.33][e.phase]) { e.phase++; Hud.banner('REINFORCEMENTS', 'Volkov calls in stormers'); for (let i = 0; i < 4; i++) this.spawn('stormer'); }
     if (e.hp > 0) { Act.hit(e, dmg, info); if (!info.quiet) Voice.hurt(e); return false; }
     if (info.bu && info.mine && !info.net) Hud.marker(true); e.dead = true; e.why = info; e.dieT = 0; e.burst = 0; if (e.laser) e.laser.visible = false; e.push = info.blast ? e.pos.clone().sub(info.blast).setY(0).normalize().multiplyScalar(7) : e.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(info.head ? 2.6 : 1.6);
-    if (!e.type.mech) { Rag.start(e, info); Halves.want(e, info); const old = this.list.filter(o => o.dead && o.dieT < 900 && !o.type.mech); if (old.length > 9) old[0].dieT = 900; if (Math.random() < 0.4) { const f = this.list.find(o => !o.dead && !o.type.mech && o.pos.distanceTo(e.pos) < 14); if (f) Squad.say(f, this.alive === 1 && !Game.queue.length ? 'last' : 'down'); } } e.type.die?.(e, info); if (e.m.shield) { const S = e.m.shield; scene.attach(S); e.sv = V3(rand(-1, 1), 1.5, rand(-1, 1)).addScaledVector(e.push, 0.4); }
+    e.whirl = Twist.holds(e, info); if (!e.type.mech) { if (!e.whirl) { Rag.start(e, info); Halves.want(e, info); } const old = this.list.filter(o => o.dead && !o.whirl && !o.surplus && o.dieT < 900 && !o.type.mech); /* te veel lichamen: de oudste mag weg, maar valt eerst uit */ if (old.length > 9) old[0].surplus = true; if (Math.random() < 0.4) { const f = this.list.find(o => !o.dead && !o.type.mech && o.pos.distanceTo(e.pos) < 14); if (f) Squad.say(f, this.alive === 1 && !Game.queue.length ? 'last' : 'down'); } } e.type.die?.(e, info); if (e.m.shield) { const S = e.m.shield; scene.attach(S); e.sv = V3(rand(-1, 1), 1.5, rand(-1, 1)).addScaledVector(e.push, 0.4); }
     if (e.m.gun) { scene.attach(e.m.gun); e.gv = V3(rand(-1, 1), 2, rand(-1, 1)).addScaledVector(e.push, 0.3); }
     if (!info.head && !e.type.mech && !e.type.undead) Sfx.at('grunt', e.pos, 0.6, { rate: e.type.boss ? 0.6 : e.kind === 'zware' ? 0.78 : 1 }); if (info.self) { Game.selfKill(e); return true; } Game.onKill(e, info); if (!info.mate) Up.died(e, info); return true;
   },
@@ -12748,7 +12748,7 @@ const Foes = {
     for (const e of [...this.list]) {
       Team.back(); const T = e.type, m = e.m, B = m.bones;
       if (e.dead) {
-        e.dieT += dt; if (T.dead) T.dead(e, dt); else Rag.update(e, dt); if (e.cut) Halves.step(e, dt); if (e.dieT > 900 || (T.mech && e.dieT > 14)) { e.sink = (e.sink || 0) + dt; m.root.position.y -= dt * 0.3; if (e.rag) e.rag.sleep = true; }
+        if (e.whirl && Twist.carry(e, dt)) continue; e.dieT += dt; if (T.dead) T.dead(e, dt); else Rag.update(e, dt); if (e.cut) Halves.step(e, dt); if (e.surplus && e.dieT < 900 && (e.rag ? e.rag.sleep : e.dieT > 3.2)) e.dieT = 900; if (e.dieT > 900 || (T.mech && e.dieT > 14)) { e.sink = (e.sink || 0) + dt; m.root.position.y -= dt * 0.3; if (e.rag) e.rag.sleep = true; }
         if (e.sv && m.shield) { e.sv.y -= 12 * dt; const S = m.shield, y = 0.06; S.position.addScaledVector(e.sv, dt); if (S.position.y < y + 0.5 && !e.sl) { e.sl = true; Sfx.at('metalhit', S.position, 0.8); } if (S.position.y < y) { S.position.y = y; e.sv.set(0, 0, 0); S.rotation.set(-Math.PI / 2, 0, S.rotation.z); } else S.rotation.x = Math.max(-Math.PI / 2, S.rotation.x - dt * 2.4); }
         if (e.gv && m.gun) { e.gv.y -= 12 * dt; m.gun.position.addScaledVector(e.gv, dt); if (m.gun.position.y < 0.05) { m.gun.position.y = 0.05; if (e.gv.y < -1) Sfx.at('metalhit', m.gun.position, 0.35); e.gv.set(0, 0, 0); m.gun.rotation.set(0, m.gun.rotation.y, Math.PI / 2); } else { m.gun.rotation.x += dt * 3; m.gun.rotation.z += dt * 4; } } if (e.sink > 2) { this.remove(e); this.list.splice(this.list.indexOf(e), 1); } continue;
       }
@@ -15923,7 +15923,7 @@ const Wonder = {
   thaw(e) { if (!e.ice) return; for (const [o, m] of e.ice.M) o.material = m; e.ice = null; const i = this.iced.indexOf(e); if (i >= 0) this.iced.splice(i, 1); },
   shatter(e, info) {
     const m = Foes.mid(e), h = 0.8 * (e.s || 1); this.thaw(e); e.m.root.visible = false; if (e.m.gun) e.m.gun.visible = false; if (e.m.shield) e.m.shield.visible = false; for (const y of [-h * 0.7, 0, h * 0.7]) { const q = V3(m.x, m.y + y, m.z); Fx.spark(q, 14, 0xa8dcf4, 4.5, 0.1, 1.3); Fx.spark(q, 8, 0xe0f8ff, 6, 0.035, 0.7, 5); } Fx.puff(m, 0xd8f4ff, 0.5, 2.2, 0.6, true, 0.5); Fx.flash(m, 40, 0x80d8ff, 9); Sfx.at('shatter', m, 0.85);
-    for (const o of this.iced) if (o.ice && o.pos.distanceTo(e.pos) < 2.6) o.ice.t = Math.min(o.ice.t, rand(0.07, 0.2)); const r = Foes.hurt(e, 1e7, { src: WEAPONS.frost.name, mine: info?.mine ?? true, mate: info?.mate, net: info?.net, blast: V3(m.x, 0, m.z) }); e.dieT = 900; Hud.marker(true); return r;
+    for (const o of this.iced) if (o.ice && o.pos.distanceTo(e.pos) < 2.6) o.ice.t = Math.min(o.ice.t, rand(0.07, 0.2)); const r = Foes.hurt(e, 1e7, { src: info?.bu ? info.src : WEAPONS.frost.name, mine: info?.mine ?? true, mate: info?.mate, net: info?.net, blast: V3(m.x, 0, m.z) }); e.dieT = 900; Hud.marker(true); return r;
   },
   drop(o) { scene.remove(o.d); this.waves.splice(this.waves.indexOf(o), 1); this.pool.push(o); },
   clear() { Up.clear(); for (const o of [...this.waves]) this.drop(o); for (const e of [...this.iced]) this.thaw(e); this.iced.length = 0; for (const o of this.bolts) scene.remove(o.g); for (const o of this.gusts) { scene.remove(o.g); o.ms.forEach(m => m.material.dispose()); } this.bolts.length = this.gusts.length = this.wq.length = 0; this.on = 0; this.fire0?.clear(); this.ice0?.clear(); },
@@ -16360,7 +16360,7 @@ const Twist = {
   // Schade als deel van het volle leven per seconde: de kleintjes SD, de reus GD; bij bazen SB en GB (samen met de klap nooit boven Nades.LM)
   SD: 0.1, GD: 1, SB: 0.01, GB: 0.08,
   // Samensmelten: MA na de eerste klap begint het, MD duurt het; de reus doet DT seconden schade
-  MA: 4.2, MD: 1, DT: 3, BT: 3.4, BD: 3000, // BT: dan knalt hij naar buiten uiteen, met BD schade
+  MA: 4.2, MD: 1, DT: 3, TK: 0.1, /* TK: tijd tussen twee tikken, van klein en groot */ BT: 3.4, BD: 3000, // BT: dan knalt hij naar buiten uiteen, met BD schade
   make() {
     const c = new THREE.CylinderGeometry(1, 1, 1, 34, 36, true).translate(0, 0.5, 0), g = new THREE.InstancedBufferGeometry(); g.index = c.index; g.setAttribute('position', c.attributes.position); g.setAttribute('uv', c.attributes.uv); const at = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.MAX * 8), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }; this.P = at('aP'); this.A = at('aA'); g.instanceCount = 0;
     // aP = plek en straal, aA = hoogte, toeval, sterkte, soort (0 vuur, 1 ijs, 2 bliksem, 3 alles; +4 = binnenste laag)
@@ -16419,25 +16419,42 @@ const Twist = {
     if ((o.lt -= dt) <= 0 && a > 0.4) { o.lt = rand(0.05, 0.14); const y = rand(0.1, 0.7); W.add(at(y), at(clamp(y + rand(-0.35, 0.35), 0.01, 0.9)), { w: 0.13, life: 0.17, jag: 0.13, br: 3 }); if (Math.random() < 0.3) { W.add(at(rand(0.3, 0.6)), at(0.005, rand(1, 2)), { w: 0.18, life: 0.2, jag: 0.1, br: 3 }); Sfx.at('zap', o.p, 0.8, { rate: rand(0.6, 0.9) }); } if (Math.random() < 0.1) { Mood.bolt = Math.max(Mood.bolt, 0.5 * near); Sfx.at('thunder', o.p, 0.9, { rate: rand(0.9, 1.2) }); } }
     if (!o.vis) this.gulp(o, dt, a);
   },
+  top: o => Math.max(1.2, Math.min(o.h * 0.5, 13)),
+  // Rondje mee in de trechter, levend of dood
+  spin(o, e, dt) {
+    e.tt += dt; e.th = Math.min(this.top(o) * (0.7 + 0.3 * Math.sin(e.max + e.tk * 9)), e.th + e.tv * dt); const y = clamp(e.th / o.h, 0, 1), [bx, bz] = this.bend(o, y); e.tr = damp(e.tr, this.prof(o, y) * 0.62 * e.tk, 4, dt); e.ta -= dt * 9 * e.tk; e.pos.x = damp(e.pos.x, o.p.x + bx + Math.cos(e.ta) * e.tr, 16, dt); e.pos.z = damp(e.pos.z, o.p.z + bz + Math.sin(e.ta) * e.tr, 16, dt); e.pos.y = o.p.y + e.th; e.lift = uTime.value; e.lv = 0; e.flinch = 1; e.yaw += dt * 13 * e.tk;
+    const k = Math.min(1, e.tt * 2); e.m.root.position.copy(e.pos); e.m.root.rotation.set(k * (0.9 + 0.8 * Math.sin(e.tt * 6 * e.tk + e.max)), e.yaw, k * 1.2 * Math.sin(e.tt * 4.6 + e.max * 2));
+  },
+  // Sneuvelt hij in de reus (de jouwe of die van de ander), dan blijft het lichaam meedraaien
+  holds(e, info) {
+    if (Wonder.big(e) || !this.L.length) return null; let o = e.tw?.k > 2 && this.L.includes(e.tw) ? e.tw : null; const own = !!o;
+    o ||= info.src === Nades.def.cluster.name && this.L.find(q => q.k > 2 && Math.hypot(q.p.x - e.pos.x, q.p.z - e.pos.z) < q.R && e.pos.y > q.p.y - 1) || null; if (!o || o.t > this.BT - 0.05) return null;
+    if (!own || e.tk === undefined) { e.ta = Math.atan2(e.pos.z - o.p.z, e.pos.x - o.p.x); e.tr = Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z); e.th = Math.max(0, e.pos.y - o.p.y); e.tv = rand(6, 10); e.tt = 0; e.tk = rand(0.8, 1.2); } return o;
+  },
+  // Elk beeld voor een lichaam in de reus. Knalt hij uiteen, dan vliegen er zes naar buiten; van de rest blijft niets over
+  carry(e, dt) {
+    const o = e.whirl; if (this.L.includes(o) && o.t < this.BT) { e.dieT = 0.3; this.spin(o, e, dt); return true; } e.whirl = null; if (!e.m.root.visible) { e.dieT = 900; return false; }
+    if ((o.fr = (o.fr || 0) + 1) > 6) { const m = Foes.mid(e); Fx.puff(m, 0x5a100a, 0.5, 1.8, 0.6, false, 0.6); Fx.spark(m, 6, 0x5a0c08, 6, 0.06, 0.9); Net.gone(e); return false; }
+    e.dieT = 0; if (e.type.dead) { e.vy = 5; if (e.dv) e.dv.set(Math.cos(e.ta) * 7, 0, Math.sin(e.ta) * 7); } else if (!e.type.mech) Rag.start(e, { blast: V3(o.p.x, e.pos.y, o.p.z), fling: 1.7 }); return false;
+  },
   // De reus slurpt iedereen op, ook van buiten zijn rand, en vermaalt ze
   gulp(o, dt, a) {
     for (const e of [...o.in]) if (e.dead || e.fin || !Foes.list.includes(e)) { o.in.delete(e); if (e.tw === o) e.tw = null; }
-    const tick = o.t >= 0.3 && o.nk < this.DT * 4 && (o.dk -= dt) <= 0; if (tick) { o.dk += 0.25; o.nk++; } const top = Math.max(1.2, Math.min(o.h * 0.5, 13)), eye = V3(o.p.x, o.p.y + 1.6, o.p.z); let kill = false;
+    const tick = o.t >= 0.3 && o.nk < this.DT / this.TK && (o.dk -= dt) <= 0; if (tick) { o.dk += this.TK; o.nk++; } const eye = V3(o.p.x, o.p.y + 1.6, o.p.z); let kill = false;
     for (const e of [...Foes.list]) {
       if (e.dead || e.fin || e.rise > 0.3 || e.tw?.in && e.tw !== o) continue; const dx = o.p.x - e.pos.x, dz = o.p.z - e.pos.z, l = Math.hypot(dx, dz) || 0.01, dy = e.pos.y - o.p.y, inn = o.in.has(e); if (!inn && (l > o.R * 1.8 || dy < -1.5 || dy > (e.type.fly ? o.h * 0.8 : 4))) continue;
       const big = Wonder.big(e) || e.type.mech && !e.type.low && !e.type.fly && !e.type.hound, see = inn || l < 1.6 || canSee(eye, Foes.mid(e));
       if (!big && !e.ice && a > 0.05) {
         const go = (x, z) => { if (!spaceFree(x, Math.max(e.pos.y, 0.3), z, 0.25, 1.2)) return false; e.pos.x = x; e.pos.z = z; return true; }; { e.stun = Math.max(e.stun || 0, 0.35); e.act = e.clm = e.hop = null; e.vel.set(0, 0, 0); e.stuck = 0; e.drag = uTime.value; }
         if (inn) {
-          e.tt += dt; e.th = Math.min(top * (0.7 + 0.3 * Math.sin(e.max + e.tk * 9)), e.th + e.tv * dt); const y = clamp(e.th / o.h, 0, 1), [bx, bz] = this.bend(o, y); e.tr = damp(e.tr, this.prof(o, y) * 0.62 * e.tk, 4, dt); e.ta -= dt * 9 * e.tk; e.pos.x = damp(e.pos.x, o.p.x + bx + Math.cos(e.ta) * e.tr, 16, dt); e.pos.z = damp(e.pos.z, o.p.z + bz + Math.sin(e.ta) * e.tr, 16, dt); e.pos.y = o.p.y + e.th; e.lift = uTime.value; e.lv = 0; e.flinch = 1; e.yaw += dt * 13 * e.tk;
-          const k = Math.min(1, e.tt * 2); e.m.root.position.copy(e.pos); e.m.root.rotation.set(k * (0.9 + 0.8 * Math.sin(e.tt * 6 * e.tk + e.max)), e.yaw, k * 1.2 * Math.sin(e.tt * 4.6 + e.max * 2));
+          this.spin(o, e, dt);
         } else {
           const s = Math.min(l, (20 + 10 / (l + 0.5)) * a * dt), w = Math.min(l * 0.6, 7 * a * dt), x = dx / l, z = dz / l; go(e.pos.x + x * s + z * w, e.pos.z + z * s - x * w) || go(e.pos.x + x * s, e.pos.z) || go(e.pos.x, e.pos.z + z * s) || go(e.pos.x + z * w * 2, e.pos.z - x * w * 2); e.yaw += dt * 11; e.flinch = 1;
           if (l < o.R * 0.6 && a > 0.3 && o.in.size < 60) { o.in.add(e); e.tw = o; e.ta = Math.atan2(-dz, -dx); e.tr = l; e.th = Math.max(0, dy); e.tv = rand(6, 10); e.tt = 0; e.tk = rand(0.8, 1.2); }
         }
       }
-      if (!tick || !inn && (l > o.R || !see)) continue; e.scorch = Math.max(e.scorch || 0, 0.7); if (!big) e.cold = Math.max(e.cold || 0, 0.6); if (Hammer.world.list.length < 70) Hammer.world.add(V3(o.p.x, e.pos.y + 1, o.p.z), Foes.mid(e), { w: 0.09, life: 0.18, jag: 0.14, br: 1 });
-      if (Foes.hurt(e, Nades.part(e, this.GD, this.GB) * 0.25, { src: o.src, mine: true, quiet: true, bu: o.bu, blast: V3(o.p.x, e.pos.y, o.p.z), fling: 1.6 })) { kill = true; o.n++; o.in.delete(e); e.tw = null; }
+      if (!tick || !inn && (l > o.R || !see)) continue; e.scorch = Math.max(e.scorch || 0, 0.7); if (!big) e.cold = Math.max(e.cold || 0, 0.6); if (Math.random() < 0.4 && Hammer.world.list.length < 70) Hammer.world.add(V3(o.p.x, e.pos.y + 1, o.p.z), Foes.mid(e), { w: 0.09, life: 0.18, jag: 0.14, br: 1 });
+      if (Foes.hurt(e, Nades.part(e, this.GD, this.GB) * this.TK, { src: o.src, mine: true, quiet: true, bu: o.bu, blast: V3(o.p.x, e.pos.y, o.p.z), fling: 1.6 })) { kill = true; o.n++; o.in.delete(e); e.tw = null; }
     } if (kill) Hud.marker(true);
   },
   // Einde: vuur, ijs en bliksem vliegen alle kanten op
@@ -16464,11 +16481,11 @@ const Twist = {
   },
   // Trekt een beetje naar binnen, elke vijand voelt per tik van elke soort er één
   suck(L, dt) {
-    const tick = (this.tk = (this.tk || 0) - dt) <= 0; if (tick) this.tk = 0.25; let kill = false; const W = Hammer.world;
+    const tick = (this.tk = (this.tk || 0) - dt) <= 0; if (tick) this.tk = Math.max(0, this.tk + this.TK); let kill = false; const W = Hammer.world;
     for (const e of [...Foes.list]) {
-      if (e.dead || e.fin || e.rise > 0.5 || e.tw?.in) continue; const big = Wonder.big(e) || e.type.mech && !e.type.hound && !e.type.low, B = [null, null, null]; for (const o of L) { const dx = o.p.x - e.pos.x, dz = o.p.z - e.pos.z, l = Math.hypot(dx, dz), dy = e.pos.y - o.p.y; if (l < o.R + 0.25 * e.s && dy > -1.2 && dy < o.h * 0.7 && (!B[o.k] || l < B[o.k].l) && (l < 1.4 || canSee(V3(o.p.x, o.p.y + 1.3, o.p.z), Foes.mid(e)))) B[o.k] = { o, l, dx, dz }; } const N = B[0] || B[1] || B[2]; if (!N) continue;
+      if (e.dead || e.fin || e.rise > 0.5 || e.tw?.in) continue; const big = Wonder.big(e) || e.type.mech && !e.type.hound && !e.type.low, B = tick || !e.tB ? [null, null, null] : e.tB; if (B === e.tB) { /* tussen twee tikken: dezelfde windhozen, dat scheelt zichtlijnen */ for (let k = 0; k < 3; k++) { const q = B[k]; if (!q) continue; if (!L.includes(q.o)) { B[k] = null; continue; } q.dx = q.o.p.x - e.pos.x; q.dz = q.o.p.z - e.pos.z; q.l = Math.hypot(q.dx, q.dz); } } else for (const o of L) { const dx = o.p.x - e.pos.x, dz = o.p.z - e.pos.z, l = Math.hypot(dx, dz), dy = e.pos.y - o.p.y; if (l < o.R + 0.25 * e.s && dy > -1.2 && dy < o.h * 0.7 && (!B[o.k] || l < B[o.k].l) && (l < 1.4 || canSee(V3(o.p.x, o.p.y + 1.3, o.p.z), Foes.mid(e)))) B[o.k] = { o, l, dx, dz }; } e.tB = B; const N = B[0] || B[1] || B[2]; if (!N) continue;
       if (!big && !e.type.fly && !e.ice && N.l > 0.5) { const a = this.pw(N.o), s = Math.min(N.l, [2.6, 1.8, 1.4][N.o.k] * a * dt) / N.l, w = 1.1 * a * dt / N.l, x = e.pos.x + N.dx * s + N.dz * w, z = e.pos.z + N.dz * s - N.dx * w; if (spaceFree(x, Math.max(e.pos.y, 0.3), z, 0.25, 1.2)) { e.pos.x = x; e.pos.z = z; e.drag = uTime.value; e.stuck = 0; } }
-      if (!tick) continue; const src = N.o.src, bu = N.o.bu; /* hoeveel windhozen hem ook raken: samen 10% per seconde, en hij staat verdoofd */ e.stuck = 0; e.stun = Math.max(e.stun || 0, big ? 0.1 : 0.55); kill = Foes.hurt(e, Nades.part(e, this.SD, this.SB) * 0.25, { src, mine: true, quiet: true, bu }) || kill; if (e.dead) continue;
+      if (!tick) continue; const src = N.o.src, bu = N.o.bu; /* hoeveel windhozen hem ook raken: samen 10% per seconde, en hij staat verdoofd */ e.stuck = 0; e.stun = Math.max(e.stun || 0, big ? 0.1 : 0.55); kill = Foes.hurt(e, Nades.ebb(e, Nades.part(e, this.SD, this.SB) * this.TK, bu), { src, mine: true, quiet: true, bu }) || kill; if (e.dead) continue;
       if (B[0]) { e.scorch = Math.max(e.scorch || 0, 0.5); if (!e.type.mech && !e.ice) { e.burn = Math.max(e.burn || 0, 0.6); e.burnD ||= 0; } }
       if (B[1] && !e.ice) e.cold = Math.max(e.cold || 0, big ? 0.6 : 1.5);
       if (B[2]) { const o = B[2].o, m = Foes.mid(e); if ((o.zp || 0) < uTime.value) { o.zp = uTime.value + 0.45; W.add(V3(o.p.x, o.p.y + 1.6, o.p.z), m, { w: 0.1, life: 0.2, jag: 0.12, br: 2 }); Sfx.at('zap', m, 0.45, { delay: 0 }); let a = e; const seen = new Set([e]); for (let i = 0; i < 2; i++) { let b = null, bd = 5; const p = Foes.mid(a); for (const q of Foes.list) if (!q.dead && !q.fin && !q.ice && !(q.rise > 0.5) && !seen.has(q)) { const l = Foes.mid(q).distanceTo(p); if (l < bd && canSee(p, Foes.mid(q))) { bd = l; b = q; } } if (!b) break; seen.add(b); const q = Foes.mid(b); W.add(p, q, { w: 0.07, life: 0.2, jag: 0.12, br: 1, wait: 0.04 * i }); b.stun = Math.max(b.stun || 0, Wonder.big(b) ? 0.1 : 0.7); a = b; } } }
@@ -16529,7 +16546,7 @@ const Nades = {
   get max() { return Math.min(4, 3 + perk('nade')); }, T: 7.5, baits: [], ice: [], pool: [],
   def: {
     bell: { name: 'Dinner Bell', col: 0xff5a30, text: 'Lures zombies for 7.5 seconds, then sets off a huge explosion', done: 'boxDone' },
-    spike: { name: 'Frost Grenade', col: 0x7ad8ff, text: 'Ice bursts up twice, then a huge ice mountain rises and shatters', done: 'perk' },
+    spike: { name: 'Frost Grenade', col: 0x7ad8ff, text: 'Ice bursts up twice, wider each time, then a huge ice mountain freezes every zombie near it and shatters them all', done: 'perk' },
     cluster: { name: 'Clusternado', col: 0xffa428, text: 'Splits into 5 grenades, and each of those splits into 5 more. A tornado of fire grows with every blast while tornados of ice and lightning circle it and stun zombies. Then they merge into one giant storm that sucks everything in and explodes', done: 'boxDone' },
     water: { name: 'Tidal Grenade', col: 0x2aa8ff, text: 'Huge waves sweep zombies into a floating ball of water, then giant lightning bursts it and a storm hammers the flooded ground', done: 'boxDone' },
     meteor: { name: 'Meteor Grenade', col: 0xff4a18, text: 'Calls down a meteor shower that weakens and stuns zombies, then finishes them with one huge meteor', done: 'boxDone' },
@@ -16551,8 +16568,10 @@ const Nades = {
   lim(e, dmg, b) { const S = e.kind === 'slager'; if (S && b.scaled) dmg *= Math.min(1, this.LM * e.max / (this.FULL * this.ik())); dmg = Math.min(dmg, e.max * 0.15); if (!S) return dmg; const u = b.m.get(e) || 0; dmg = Math.max(0, Math.min(dmg, e.max * this.LM - u)); b.m.set(e, u + dmg); return dmg; },
   // Deel van het volle leven: f bij gewone vijanden, b bij bazen
   part: (e, f, b) => e.max * (Wonder.big(e) ? b : f),
+  // Alles wat voor de grote klap komt: samen hooguit 80% van het leven per worp (bu) en nooit de laatste klap
+  ebb(e, d, bu) { if (!bu || Wonder.big(e)) return d; const Z = bu.z ||= new Map(), u = Z.get(e) || 0, v = Math.max(0, Math.min(d, e.max * 0.8 - u, e.hp - e.max * 0.01)); Z.set(e, u + v); return v; },
   // Kleine klap: verdooft en doet een tiende van het leven, op elke ronde. Met bu (de worp): samen hooguit 80% en nooit de laatste klap, die is voor de grote
-  tap: (s, bu) => e => { e.stuck = 0; e.stun = Math.max(e.stun || 0, Wonder.big(e) ? 0.15 : s); const d = Nades.part(e, 0.1, 0.005); if (!bu || Wonder.big(e)) return d; const Z = bu.z ||= new Map(), u = Z.get(e) || 0, v = Math.max(0, Math.min(d, e.max * 0.8 - u, e.hp - e.max * 0.01)); Z.set(e, u + v); return v; },
+  tap: (s, bu) => e => { e.stuck = 0; e.stun = Math.max(e.stun || 0, Wonder.big(e) ? 0.15 : s); return Nades.ebb(e, Nades.part(e, 0.1, 0.005), bu); },
   // ---- Modellen ----
   model(id) {
     const g = new THREE.Group(), a = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; }, K = this.K ||= { brass: gunMat(0xb07a2c, 0.28, 1), dark: gunMat(0x23211f, 0.5, 0.7), red: new THREE.MeshStandardMaterial({ color: 0x140402, emissive: 0xff3a12, emissiveIntensity: 3 }), body: new THREE.LatheGeometry([[0, 0], [0.052, 0], [0.056, 0.012], [0.05, 0.03], [0.044, 0.06], [0.036, 0.092], [0.02, 0.112], [0, 0.116]].map(p => new THREE.Vector2(...p)), 28), ring: new THREE.TorusGeometry(0.047, 0.0045, 8, 28).rotateX(Math.PI / 2), base: new THREE.CylinderGeometry(0.058, 0.058, 0.02, 28), key: new THREE.TorusGeometry(0.018, 0.005, 8, 18), rod: new THREE.CylinderGeometry(0.005, 0.005, 0.04, 8), cap: new THREE.CylinderGeometry(0.03, 0.034, 0.022, 6), cage: new THREE.CylinderGeometry(0.0045, 0.0045, 0.11, 6) };
@@ -16601,13 +16620,13 @@ const Nades = {
   // ---- Clustergranaat: 5 m, dan vijf van 3 m op de rand daarvan, dan elk vijf van 3 m op de rand daarvan ----
   CR: [5, 3, 3], AT: [0.65, 1.05], AH: [3.6, 4.4],
   split(s) {
-    const bu = s.bu || this.bu(), g = s.gen, k = 1 + 0.25 * perk('nade'), R = this.CR[g] * k, p = s.pos.clone(), dmg = this.tap(1.2), src = this.def.cluster.name;
+    const bu = s.bu || this.bu(), g = s.gen, k = 1 + 0.25 * perk('nade'), R = this.CR[g] * k, p = s.pos.clone(), dmg = this.tap(1.2, bu), src = this.def.cluster.name;
     if (!g) { Wonder.wave(p, R, 0xffa428, 0.4); explode(p, R, 300, { mine: true, src, bu, hit: dmg }); } else this.pop(p, R, dmg, src, g, true, bu); Twist.add(p, g, k, bu, src);
     if (g > 1) return; const T = this.AT[g], G = 8 * this.AH[g] / T / T, a0 = s.a0 ?? rand(6.283);
     for (let i = 0; i < 5; i++) { const a = a0 + i * 1.2566, v = R / T, o = V3(p.x, p.y + 0.05, p.z), w = V3(Math.cos(a) * v, G * T / 2, Math.sin(a) * v); Curves.add(o, w, G, T, g ? 0.12 : 0.18); Shots.add({ kind: 'grenade', bu, a0: (a * 7.13 + i) % 6.283, gen: g + 1, scale: g ? 1.5 : 2.1, pos: o.clone(), vel: w.clone(), grav: G, mine: true, life: T + 0.3, src, model: () => this.model('shard'), land: q => { q.ld = true; q.vel.multiplyScalar(0.1); q.life = Math.min(q.life, 0.005 + rand(0.05)); }, tick: q => { if (q.ld) return; q.pos.copy(o).addScaledVector(w, q.t); q.pos.y -= G * q.t * q.t / 2; q.vel.set(w.x, w.y - G * q.t, w.z); }, end: q => this.split(q) }); }
   },
   // Elke klap of tik van een speciale granaat telt als treffer: het kruisje klapt opnieuw open, met een tik. Hooguit 14 per seconde, anders wordt het gezoem
-  tick() { const m = $('marker'), now = uTime.value, red = Hud.markT > 0.04 && m.classList.contains('kill'); /* een rood kruisje blijft staan */ if (!red) Hud.marker(false); if (now - (this.tk || 0) < 0.07 && now >= this.tk) return; this.tk = now; this.ta?.cancel(); this.ta = m.animate([{ transform: 'rotate(45deg) scale(1.55)' }, { transform: 'rotate(45deg) scale(1)' }], { duration: 110, easing: 'ease-out' }); Sfx.hit(); },
+  tick() { const m = $('marker'), now = uTime.value, red = Hud.markT > 0.04 && m.classList.contains('kill'); /* een rood kruisje blijft staan */ if (!red) Hud.marker(false); if (now - (this.tk || 0) < 0.07 && now >= this.tk) return; this.tk = now; this.ta ||= m.animate([{ transform: 'rotate(45deg) scale(1.55)' }, { transform: 'rotate(45deg) scale(1)' }], { duration: 110, easing: 'ease-out' }); this.ta.currentTime = 0; this.ta.play(); Sfx.hit(); },
   // De kleintjes doen jou niets; vijanden wel, met een vrije lijn
   pop(p, R, dmg, src, g, dome = true, bu) {
     const c = V3(p.x, p.y + 0.3, p.z), n = g > 1 ? 4 : 10; Fx.flash(c, g > 1 ? 50 : 200, 0xff9030, 7); Fx.spark(c, g > 1 ? 7 : 20, 0xffb060, g > 1 ? 5 : 9, 0.035, 0.5, 6); Fx.puff(c, 0xffe0a0, R * 0.3, R, 0.13, true, 0.8); if (dome) Wonder.wave(c, R, 0xffa428, 0.35, g > 1 ? 0.4 : 1); for (let i = 0; i < n; i++) { const a = rand(6.283), v = rand(1.2, 2.6) * R; Blast.emit(c, { v: V3(Math.cos(a) * v, rand(0.4, 1.9) * R, Math.sin(a) * v), a: R * 0.14, b: R * rand(0.28, 0.42), l: rand(0.35, 0.65), h: rand(1.1, 1.7), hk: 3.4, dr: 5, w: rand(-1.4, 1.4) }); }
@@ -16619,26 +16638,32 @@ const Nades = {
   IS: [{ t: 0, e: 1.65, h: [2.1, 1.05], n: 74, dm: 1420 }, { t: 1.95, e: 3.75, h: [4.6, 2.3], n: 64, dm: 2360 }, { t: 4.05, e: 6.8, h: [5.6, 1.7], n: 30, dm: 3300 }],
   // Groeit mee met de rondes en met de schade van de meteoren zelf
   ik: () => Wonder.scale(),
-  BX: 10 / 7, BD: 2700,
+  BD: 2700, // de knal van de berg op bazen
+  // Straal per trap: 20% ruimer na de eerste pieken, daarna nog eens 30%
+  GS: [1, 1.2, 1.56],
+  // De berg bevriest alles tot IZ meter buiten zijn voet: elke FT seconden een tik van FD van het leven, samen hooguit FM en nooit de laatste klap; die is voor de knal
+  IZ: 5, FT: 0.6, FD: 0.2, FM: 0.8,
+  // Wat kan bevriezen: gewone zombies en soldaten. Bazen, machines en vliegers krijgen de gewone klappen
+  icy: e => !Wonder.big(e) && !e.type.fly && !e.type.tiny && (!!e.type.undead || !e.type.mech),
   berg() {
     if (this.BG) return this.BG; const pk = (r, h, x, z, f) => { const g = new THREE.ConeGeometry(1, 1, 30, 13, true).translate(0, 0.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), q = Math.pow(1 - y, 1.25) * (1 + 0.2 * Math.sin(a * 3 + f + y * 3) + 0.15 * Math.sin(a * 7 - f * 2 + y * 8) + 0.09 * Math.sin(a * 13 + y * 23 + f)) + 0.012, j = y > 0.02 && y < 0.98 ? 0.03 * Math.sin(a * 5 + y * 31 + f * 3) : 0; p.setXYZ(i, Math.cos(a) * q * r + x + 0.05 * Math.sin(y * 9 + f) * y, (y + j) * h, Math.sin(a) * q * r + z); } return g.toNonIndexed(); };
     const g = ADD.mergeGeometries([pk(0.86, 1, 0, 0, 0.4), pk(0.5, 0.66, 0.4, 0.2, 2.1), pk(0.46, 0.54, -0.42, 0.24, 3.7), pk(0.44, 0.43, 0.02, -0.52, 5.2), pk(0.34, 0.32, -0.3, -0.42, 1.2)]); g.computeVertexNormals(); return this.BG = g;
   },
   erupt(at) {
     const y0 = Up.ground(V3(at.x, at.y + 0.3, at.z), 12) ?? 0, p = V3(at.x, y0, at.z), R = 7 * (1 + 0.25 * perk('nade')); { const q = Ghost.old(this.ice, 2); if (q) this.gone(q); } let m = this.pool.pop();
-    if (!m) { m = new THREE.InstancedMesh(this.geo(), this.mat(), 120); m.berg = new THREE.InstancedMesh(this.berg(), this.mat(), 1); for (const x of [m, m.berg]) { x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } }
-    const o = { vis: Ghost.cur, bu: this.bu(true), m, p, R, t: 0, st: -1, S: [], C: null, hit: new Set(), n: 0 }; m.berg.visible = false; scene.add(m, m.berg); this.ice.push(o); Up.disc(p, R / 1.05, 0, this.IS[2].e + 0.3).vis = true; this.stage(o, 0); this.place(o);
+    if (!m) { m = new THREE.InstancedMesh(this.geo(), this.mat(), 170); m.berg = new THREE.InstancedMesh(this.berg(), this.mat(), 1); for (const x of [m, m.berg]) { x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } }
+    const o = { vis: Ghost.cur, bu: this.bu(true), m, p, R, R0: R, fz: new Map(), t: 0, st: -1, S: [], C: null, hit: new Set(), n: 0 }; m.berg.visible = false; scene.add(m, m.berg); this.ice.push(o); o.d = Up.disc(p, R / 1.05, 0, this.IS[2].e + 0.3); o.d.vis = true; this.stage(o, 0); this.place(o);
   },
   // Volgende uitbarsting
   stage(o, k) {
-    const D = this.IS[k], { p, R } = o, near = clamp(1 - p.distanceTo(P.pos) / 32, 0, 1), B = k === 2; o.st = k; o.S = o.S.filter(s => s.e + 0.3 > D.t); o.hit = new Set();
-    if (B) { const u = rayWorld(V3(p.x, p.y + 0.6, p.z), V3(0, 1, 0), 10); o.H = Math.max(1.6, Math.min(9, u ? u.t + 0.5 : 9)); let w = 0; for (let i = 0; i < 8; i++) { const h = rayWorld(V3(p.x, p.y + 1.7, p.z), V3(Math.cos(i * 0.7854), 0, Math.sin(i * 0.7854)), 5.4); w += h ? h.t : 5.4; } o.W = Math.max(2.4, w / 8) * R / 7; o.a = rand(6.283); }
+    const D = this.IS[k], p = o.p, R = o.R = o.R0 * this.GS[k], near = clamp(1 - p.distanceTo(P.pos) / 32, 0, 1), B = k === 2; o.st = k; o.S = o.S.filter(s => s.e + 0.3 > D.t); o.hit = new Set();
+    if (B) { const u = rayWorld(V3(p.x, p.y + 0.6, p.z), V3(0, 1, 0), 13); o.H = Math.max(1.6, Math.min(12, u ? u.t + 0.5 : 12)); const wm = 5.4 * R / 7; let w = 0; for (let i = 0; i < 8; i++) { const h = rayWorld(V3(p.x, p.y + 1.7, p.z), V3(Math.cos(i * 0.7854), 0, Math.sin(i * 0.7854)), wm); w += h ? h.t : wm; } o.W = Math.max(2.4, w / 8); o.Z = Math.max(R, o.W + this.IZ); o.a = rand(6.283); }
     for (let i = 0; i < D.n; i++) { const f = (i + 0.4) / D.n, r = B ? lerp(0.42, 1.02, Math.sqrt(f)) * o.W : R * Math.sqrt(f) * rand(0.93, 1.04), a = i * 2.39996 + rand(-0.2, 0.2), q = r / (B ? o.W * 1.02 : R); this.spike(o, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, Math.min(lerp(D.h[0], D.h[1], q) * rand(0.6, 1.2), B ? o.H * 0.8 : 9), a, (B ? 0.2 : 0.08) + 0.5 * q * rand(0.6, 1.2), D.t + r / (B ? 9 : 17)); }
-    Wonder.wave(p, R, 0x58c8ff, [0.45, 0.6, 0.8][k]); Fx.flash(V3(p.x, p.y + 1 + k, p.z), [380, 560, 900][k], 0x7ad0ff, 6 - k); Fx.shake = Math.max(Fx.shake, near * [0.75, 0.95, 1.25][k]); Sfx.at('icespike', p, [1.5, 1.8, 1.7][k], { rate: [1.1, 0.85, 0.65][k] }); Sfx.at('boomS', p, [0.7, 1, 1.2][k], { rate: [0.7, 0.55, 0.45][k] }); if (B) { Sfx.at('icemount', p, 2.2, { rev: 0.5 }); Pad.vib?.(near, near, 700, 1); }
+    Wonder.wave(p, B ? o.Z : R, 0x58c8ff, [0.45, 0.6, 0.8][k]); Fx.flash(V3(p.x, p.y + 1 + k, p.z), [380, 560, 900][k], 0x7ad0ff, 6 - k); Fx.shake = Math.max(Fx.shake, near * [0.75, 0.95, 1.25][k]); Sfx.at('icespike', p, [1.5, 1.8, 1.7][k], { rate: [1.1, 0.85, 0.65][k] }); Sfx.at('boomS', p, [0.7, 1, 1.2][k], { rate: [0.7, 0.55, 0.45][k] }); if (B) { Sfx.at('icemount', p, 2.2, { rev: 0.5 }); Pad.vib?.(near, near, 700, 1); }
     if (k) for (let i = 0; i < 5 + k * 5; i++) { const a = rand(6.283), l = (B ? o.W : R * 0.8) * rand(0.7, 1.05); Fx.puff(V3(p.x + Math.cos(a) * l, p.y + 0.3, p.z + Math.sin(a) * l), 0xd8f2ff, 0.5, 1.4 + k * 0.5, 0.8, false, 0.24, V3(Math.cos(a) * 2.6 * k, rand(0.2, 0.9), Math.sin(a) * 2 * k)); }
   },
   spike(o, x, z, h, a, tilt, d) {
-    if (o.S.length >= 120 || Math.hypot(x - P.pos.x, z - P.pos.z) < 1 + h * 0.15 && Math.abs(P.pos.y - o.p.y) < 2 || !inMap(x, z, 0.5)) return null; const y = Up.ground(V3(x, o.p.y + 1.1, z), 2.4); if (y === null || !spaceFree(x, y + 0.12, z, 0.12, 0.7)) return null;
+    if (o.S.length >= 170 || Math.hypot(x - P.pos.x, z - P.pos.z) < 1 + h * 0.15 && Math.abs(P.pos.y - o.p.y) < 2 || !inMap(x, z, 0.5)) return null; const y = Up.ground(V3(x, o.p.y + 1.1, z), 2.4); if (y === null || !spaceFree(x, y + 0.12, z, 0.12, 0.7)) return null;
     if (h > 2.2) { const u = rayWorld(V3(x, y + 0.7, z), V3(0, 1, 0), h); if (u) h = Math.max(1, u.t + 0.6); }
     const s = { p: V3(x, y - 0.06, z), h, w: h * rand(0.1, 0.15) * (o.st === 2 ? 1.6 : 1), q: new THREE.Quaternion().setFromAxisAngle(V3(Math.sin(a), 0, -Math.cos(a)), -tilt).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), rand(6.283))), d, e: this.IS[o.st].e }; o.S.push(s); return s;
   },
@@ -16659,20 +16684,30 @@ const Nades = {
   // De berg knalt uit elkaar in brokken ijs
   burst(o) {
     const { p, H, W } = o, near = clamp(1 - p.distanceTo(P.pos) / 38, 0, 1); o.C = []; for (let i = 0; i < 110; i++) { const f = Math.pow(Math.random(), 1.5), a = rand(6.283), r = W * (1 - f) * Math.sqrt(Math.random()) * 0.85, k = rand(0.35, 1.25) * (W / 5.4), w = k * rand(0.3, 0.5); o.C.push({ p: V3(p.x + Math.cos(a) * r, p.y + 0.3 + f * H * 0.9, p.z + Math.sin(a) * r), v: V3(Math.cos(a) * rand(3, 11), rand(1, 8), Math.sin(a) * rand(3, 11)), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(6.28), rand(6.28), rand(6.28))), x: V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(), w: rand(3, 11), s: V3(w, k, w) }); }
-    Sfx.at('shatter', p, 1.8, { rate: 0.55 }); Sfx.at('shatter', p, 1.4, { rate: 0.8, delay: 0.07 }); Sfx.at('shatter', p, 1, { rate: 1.15, delay: 0.18 }); Sfx.at('boomS', p, 1.3, { rate: 0.6 }); Wonder.wave(p, o.R * this.BX, 0x9adcff, 0.6); Fx.flash(V3(p.x, p.y + H * 0.4, p.z), 1100, 0xa8e4ff, 4); Fx.shake = Math.max(Fx.shake, near * 1.35); Pad.vib?.(near, near, 500, 1);
+    Sfx.at('shatter', p, 1.8, { rate: 0.55 }); Sfx.at('shatter', p, 1.4, { rate: 0.8, delay: 0.07 }); Sfx.at('shatter', p, 1, { rate: 1.15, delay: 0.18 }); Sfx.at('boomS', p, 1.3, { rate: 0.6 }); Wonder.wave(p, o.Z, 0x9adcff, 0.6); Fx.flash(V3(p.x, p.y + H * 0.4, p.z), 1100, 0xa8e4ff, 4); Fx.shake = Math.max(Fx.shake, near * 1.35); Pad.vib?.(near, near, 500, 1);
     for (let i = 0; i < 26; i++) { const f = Math.random(), a = rand(6.283), r = W * (1 - f) * 0.8, q = V3(p.x + Math.cos(a) * r, p.y + 0.4 + f * H * 0.9, p.z + Math.sin(a) * r); if (i % 2) Fx.spark(q, 8, 0xc4ebff, 8, 0.09, 1.2); Fx.puff(q, 0xe2f6ff, 0.9, rand(2.4, 3.8), rand(0.8, 1.4), false, 0.42, V3(Math.cos(a) * rand(1, 4), rand(0, 1.6), Math.sin(a) * rand(1, 4))); }
-    // Klap: tot 10 m, naar buiten toe zwakker; muren houden hem tegen en jou doet hij niets
-    const R = o.R * this.BX, c = V3(p.x, p.y + 1.4, p.z), dmg = this.BD * this.ik(); let hit = false; for (const e of [...Foes.list]) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = Math.max(0, m.distanceTo(c) - 0.45 * e.s); if (l > R || l > 1 && !canSee(c, m)) continue; hit = true; if (Foes.hurt(e, dmg * (1 - 0.35 * l / R), { src: this.def.spike.name, mine: true, blast: p, quiet: true, bu: o.bu })) o.n++; } if (hit) Hud.marker(true);
+    // Klap: zo ver als de kou reikte; elke zombie gaat dood, op elke ronde. Muren houden hem tegen en jou doet hij niets
+    const R = o.Z, c = V3(p.x, p.y + 1.4, p.z), dmg = this.BD * this.ik(); let hit = false; for (const e of [...Foes.list]) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = Math.max(0, m.distanceTo(c) - 0.45 * e.s), z = o.fz.has(e); if (!z && (l > R || l > 1 && !canSee(c, m))) continue; hit = true; if (e.ice) e.ice.hold = false; const d = dmg * (1 - 0.35 * l / R); if (Foes.hurt(e, z || e.type.undead && !Wonder.big(e) ? Math.max(d, e.max * 1.01) : d, { src: this.def.spike.name, mine: true, blast: p, quiet: true, bu: o.bu })) o.n++; } if (hit) Hud.marker(true);
     if (o.n > 3) Game.add(o.n * 15, `${o.n} impaled`, 'gold');
   },
-  gone(o) { scene.remove(o.m, o.m.berg); this.ice.splice(this.ice.indexOf(o), 1); this.pool.push(o.m); },
+  // De kou van de berg: wie binnen de rand komt bevriest en krijgt tikken tot de knal
+  chill(o, dt) {
+    const t = o.t - this.IS[2].t, left = this.IS[2].e - o.t, c = V3(o.p.x, o.p.y + 1.4, o.p.z);
+    for (const e of [...Foes.list]) {
+      if (e.dead || e.fin || !this.icy(e)) continue; let z = o.fz.get(e);
+      if (!z) { if (e.rise > 0.2) continue; const l = Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z); if (l > o.Z || l > t * 17 + 0.4 || Math.abs(e.pos.y - o.p.y) > 5 || l > o.W && !canSee(c, Foes.mid(e))) continue; o.fz.set(e, z = { t: 0, d: 0 }); Wonder.freeze(e); }
+      if (e.ice) { e.ice.hold = true; e.ice.t = left + 0.25; } e.stun = Math.max(e.stun || 0, 0.5); e.cold = Math.max(e.cold || 0, 0.6); e.stuck = 0; e.vel.set(0, 0, 0);
+      if ((z.t -= dt) > 0) continue; z.t += this.FT; const d = Math.max(0, Math.min(e.max * this.FD, e.max * this.FM - z.d, e.hp - e.max * 0.01)); if (z.d >= e.max * this.FM - 0.01) continue; z.d += d; Foes.hurt(e, d, { src: this.def.spike.name, mine: true, quiet: true, bu: o.bu }); const m = Foes.mid(e); Fx.spark(m, 6, 0xd0f4ff, 3, 0.04, 0.5, 4); if (Math.random() < 0.35) Sfx.at('freeze', m, 0.35, { rate: rand(1.2, 1.5) });
+    }
+  },
+  gone(o) { for (const e of o.fz.keys()) if (e.ice?.hold) Wonder.thaw(e); scene.remove(o.m, o.m.berg); this.ice.splice(this.ice.indexOf(o), 1); this.pool.push(o.m); },
   update(dt) {
     this.hud(); Curves.update(dt); Meteor.update(dt); Tide.update(dt); for (const o of [...this.ice]) Ghost.run(o, () => this.frost(o, dt));
   },
   frost(o, dt) {
     {
-      o.t += dt; if (o.st < 2 && o.t >= this.IS[o.st + 1].t) this.stage(o, o.st + 1); const D = this.IS[o.st], t = o.t - D.t, B = o.st === 2;
-      if (t < 1.1 || B && !o.C) for (const e of [...Foes.list]) { if (e.dead || e.fin || o.hit.has(e) || e.rise > 1) continue; const l = Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z); if (l < o.R + 0.2 && l < t * 17 + 0.4 && e.pos.y > o.p.y - 1.2 && e.pos.y < o.p.y + (e.type.fly ? 3 + o.st * 2 : 1.6)) this.stab(o, e, l); }
+      o.t += dt; if (o.st < 2 && o.t >= this.IS[o.st + 1].t) this.stage(o, o.st + 1); const D = this.IS[o.st], t = o.t - D.t, B = o.st === 2; if (B && !o.C) this.chill(o, dt); /* rijp op de grond groeit mee */ if (o.d && Up.fields.includes(o.d)) { const x = o.d.m.scale.x; o.d.m.scale.setScalar(damp(x, (B ? o.Z : o.R) * 1.07, 5, dt)); } else o.d = null;
+      if (t < 1.1 || B && !o.C) for (const e of [...Foes.list]) { if (e.dead || e.fin || o.hit.has(e) || e.rise > 1 || B && this.icy(e)) continue; const l = Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z); if (l < o.R + 0.2 && l < t * 17 + 0.4 && e.pos.y > o.p.y - 1.2 && e.pos.y < o.p.y + (e.type.fly ? 3 + o.st * 2 : 1.6)) this.stab(o, e, l); }
       if (!o.C && o.t < D.e && (o.tk = (o.tk || 0) - dt) <= 0) { o.tk += 0.15; const k = D.dm * this.ik() / 2 * 0.15 / (D.e - D.t - 0.1); for (const e of o.hit) if (!e.dead && !e.fin && Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z) < o.R + 0.2 && Foes.hurt(e, k, { src: this.def.spike.name, mine: true, quiet: true, bu: o.bu })) { o.n++; Hud.marker(true); } }
       if (B && !o.C && o.t >= D.e && o.vis) this.burst(o); if (B && !o.C && !o.vis) { const dx = P.pos.x - o.p.x, dz = P.pos.z - o.p.z, l = Math.hypot(dx, dz) || 0.01, lim = o.W * 0.8 * Math.min(1, this.rise(o)) + 0.45; if (l < lim && P.pos.y < o.p.y + 2 && P.pos.y > o.p.y - 1) { const k = Math.min(lim - l, 13 * dt) / l, x = P.pos.x + dx * k, z = P.pos.z + dz * k; if (spaceFree(x, P.pos.y + 0.15, z, 0.35, 1.4)) { P.pos.x = x; P.pos.z = z; } } if (o.t >= D.e) this.burst(o); }
       if (o.C) for (const c of o.C) { c.v.y -= 15 * dt; c.p.addScaledVector(c.v, dt); if (c.p.y < o.p.y + 0.08) { c.p.y = o.p.y + 0.08; c.v.set(c.v.x * 0.5, Math.abs(c.v.y) > 2 ? -c.v.y * 0.3 : 0, c.v.z * 0.5); c.w *= 0.5; } c.q.premultiply((this._q ||= new THREE.Quaternion()).setFromAxisAngle(c.x, c.w * dt)); }
@@ -16863,11 +16898,16 @@ const Tide = {
     const L = this.SP; if (!this.sm) { if (!L.length) return; this.smk(); } if (!L.length && !this.sm.visible) return; for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) >= this.ST) L.splice(i, 1);
     const C = camera.position; for (const o of L) o.d = (o.x - C.x) ** 2 + (o.z - C.z) ** 2; L.sort((a, b) => b.d - a.d); let n = 0; for (const o of L) for (const k of [1, 0]) { this.sP.setXYZW(n, o.x, o.y, o.z, o.R); this.sA.setXYZW(n++, Math.max(0.01, o.t / this.ST), o.s, k, 0); } this.sm.geometry.instanceCount = n; this.sm.visible = n > 0; this.sP.needsUpdate = this.sA.needsUpdate = true;
   },
+  // De grote meteoor laat geen lichaam over: een witte gloed, gloeiende as die opstijgt en een zwarte wolk die wegwaait. Kleintjes doden nooit, dus elke dode van deze granaat is van de grote
+  cinder(e, m, n) {
+    const r = k => rand(-k, k), s = e.s; Fx.puff(m, 0xffc070, 1.6 * s, 0.5, 0.2, true, 1); Fx.spark(m, n < 14 ? 16 : 6, 0xff8a30, 4, 0.045, 1.5, -1.5); if (n > 20) return;
+    for (let i = 0; i < 3; i++) Fx.puff(m.clone().add(V3(r(0.25), r(0.6) * s, r(0.25))), i ? 0x1c1714 : 0x4a3a30, 0.5 * s, rand(1.3, 2.1), rand(1, 1.8), false, 0.55, V3(r(0.7), rand(0.7, 2), r(0.7))); Fx.spark(m, 8, 0x2a221d, 2.5, 0.05, 1.6, 2);
+  },
   // Wie door de bliksem in de bol sneuvelt verdampt: een felle ontlading, stoom en gloeiende as, geen lichaam dat blijft zweven
   // Hangt af van de treffer zelf en niet van de klok van de granaat: die kan bij de ander achterlopen
   fry() {
-    let n = 0; const T = this.T, src = Nades.def.water.name; for (const e of Foes.list) {
-      if (!e.dead || e.fc) continue; e.fc = true; if (e.dieT > 0.6 || Wonder.big(e)) continue; const m = Foes.mid(e); if (!(e.why?.src === src && m.y - (Up.ground(m, 20) ?? 0) > 2) && !this.on.some(o => o.t >= T.bolt && o.t < T.burst + 0.5 && m.distanceTo(o.C) < o.B + 0.9)) continue; e.fried = true; Net.gone(e); if (n++ > 11) continue; const W = Hammer.world, r = k => rand(-k, k), s = e.s;
+    let n = 0, nm = 0; const T = this.T, src = Nades.def.water.name, met = Nades.def.meteor.name; for (const e of Foes.list) {
+      if (!e.dead || e.fc) continue; e.fc = true; if (Wonder.big(e)) continue; const m = Foes.mid(e); if (e.why?.src === met) { e.fried = true; Net.gone(e); this.cinder(e, m, nm++); continue; } if (e.dieT > 0.6) continue; if (!(e.why?.src === src && m.y - (Up.ground(m, 20) ?? 0) > 2) && !this.on.some(o => o.t >= T.bolt && o.t < T.burst + 0.5 && m.distanceTo(o.C) < o.B + 0.9)) continue; e.fried = true; Net.gone(e); if (n++ > 11) { Fx.puff(m, 0xbfe4ff, 1.2 * e.s, 0.4, 0.16, true, 1); Fx.puff(m, 0xdcebf2, 0.6 * e.s, 1.6, 0.9, false, 0.5); continue; } const W = Hammer.world, r = k => rand(-k, k), s = e.s;
       Fx.puff(m, 0xbfe4ff, 1.5 * s, 0.4, 0.16, true, 1); for (let i = 0; i < 3; i++) if (W.list.length < 80) W.add(m.clone().add(V3(r(0.7), r(1), r(0.7))), m.clone().add(V3(r(0.7), r(1), r(0.7))), { w: 0.07, life: 0.22, jag: 0.25, br: 1 });
       for (let i = 0; i < 3; i++) Fx.puff(m.clone().add(V3(r(0.25), r(0.6) * s, r(0.25))), i ? 0xdcebf2 : 0x23262c, 0.45 * s, rand(1.2, 1.9), rand(0.7, 1.3), false, 0.5, V3(r(0.8), rand(0.6, 1.8), r(0.8))); Fx.spark(m, 14, 0x9ad8ff, 5, 0.04, 0.6, 7); Fx.spark(m, 8, 0xff9a50, 2.2, 0.03, 1.1, 4); if (n < 5) Sfx.at('zap', m, 1.1, { rate: rand(0.5, 0.7) });
     }
@@ -17933,7 +17973,7 @@ const Net = {
   tick(dt) {
     if (!this.on || !this.game) { if (Ghost.ln.length || Laser.mt?.k) Ghost.beams(null, false, dt); return; } Ghost.tick(dt); Revive.help(dt); const now = performance.now(); if (this.host && this.in) this.tell();
     if (this.hits.length) { this.say({ t: 'h', l: this.hits.splice(0) }); }
-    if (this.guest && (this.stT -= dt) <= 0) { this.stT = 0.1; const L = []; for (const e of Foes.list) if (e.net && !e.dead) { const ice = e.ice && !e.iceN ? 1 : 0; if (e.stun > 0 || e.cold > 0 || e.scorch > 0 || e.burn > 0 || ice) L.push([e.nid, e.stun || 0, e.cold || 0, e.scorch || 0, e.burn || 0, e.burnD || 0, ice]); e.iceN = !!e.ice; e.stun = e.cold = e.scorch = e.burn = 0; } if (L.length) this.say({ t: 'st', l: L }); }
+    if (this.guest && (this.stT -= dt) <= 0) { this.stT = 0.1; const L = []; for (const e of Foes.list) if (e.net && !e.dead) { const ice = e.ice && !e.ice.hold && !e.iceN ? 1 : 0; if (e.stun > 0 || e.cold > 0 || e.scorch > 0 || e.burn > 0 || ice) L.push([e.nid, e.stun || 0, e.cold || 0, e.scorch || 0, e.burn || 0, e.burnD || 0, ice]); e.iceN = !!e.ice && !e.ice.hold; e.stun = e.cold = e.scorch = e.burn = 0; } if (L.length) this.say({ t: 'st', l: L }); }
     if (this.guest && (this.drT = (this.drT || 0) - dt) <= 0) { this.drT = 0.05; const L = [], r = v => Math.round(v * 100) / 100; for (const e of Foes.list) if (e.net && !e.dead && this.held(e)) L.push([e.nid, r(e.pos.x), r(e.pos.y), r(e.pos.z)]); if (L.length) this.say({ t: 'dr', l: L }); }
     if ((this.pT -= dt) <= 0) { this.pT = 0.045; this.sendMe(now); } if (this.host && this.in && (this.sT -= dt) <= 0) { this.sT = 0.066; this.sendAll(now); }
     this.out = P.dead && Game.lives <= 0 && Game.respawn <= 0; if (this.host && this.out && (this.a?.out || !this.in)) { this.say({ t: 'over' }); Game.over(); }
