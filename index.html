@@ -17103,7 +17103,7 @@ const Proc = {
 'use strict';
 // ---------- Versterkte Inferno: de raket klimt 18 meter, splitst en de delen duiken snel in een spiraal omlaag op de cirkel. De bom valt meteen mee, maar trager, en komt als laatste in het midden neer ----------
 const Barrage = {
-  N: [0, 5, 8, 12], S: [0, 4, 5.5, 7], RB: [0, 6, 9, 12], /* hoeveel raketten, hoe wijd ze neerkomen en de straal van de grote knal */ H: 18, r: 4, K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, BB: 0.5, BT: 0.92, /* grote knal over de hele cirkel: deel van het leven van de Slager in deze golf, en hoe lang de bom valt */ up: [], sub: [], rings: [], rq: [], mq: [], bq: [],
+  N: [0, 5, 8, 12], S: [0, 4, 5.5, 7], RB: [0, 6, 9, 12], /* hoeveel raketten, hoe wijd ze neerkomen en de straal van de grote knal */ H: 18, r: 4, K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, BB: [0, 0.22, 0.35, 0.5], BT: 0.92, /* grote knal per rang: deel van het leven van de Slager in deze golf, en hoe lang de bom valt */ up: [], sub: [], rings: [], rq: [], mq: [], bq: [],
   // Leven van de Slager in deze golf: de levende, of anders zoals hij nu zou verschijnen (elke volgende is 10% taaier)
   butch() { const b = Foes.list.find(e => e.kind === 'slager' && !e.dead); if (b) return b.max; const w = Game.wave, k = Math.floor(Math.max(0, w - 1) / 10); return TYPES.slager.hp * (1 + Math.max(0, w - 1) * 0.065 + Math.max(0, w - 10) * 0.12) * (Dead.on && w > 10 ? Net.k : 1) * (1 + w * 0.05) * Math.pow(1.1, k * (k + 1) / 2); },
   // Waar kijk je naar, en waar is daar de grond?
@@ -17114,7 +17114,7 @@ const Barrage = {
   fire(tip, from, d, DM, t) { const to = this.aim(from, d), wall = rayWorld(from, tip.clone().sub(from).normalize(), tip.distanceTo(from) + 0.1), a = rand(6.283); this.launch(wall ? from.clone() : tip, to, t, a, WEAPONS.rocket.dmg * DM * this.K); Net.fx('bar', wall ? from : tip, to, t, a); },
   launch(p, to, t, a, dmg) {
     const top = (q, l) => { const h = rayWorld(q, V3(0, 1, 0), l + 0.5); return q.y + (h ? Math.max(0.3, h.t - 0.5) : l); }, Y = Math.max(to.y, p.y - 1.5) + this.H, c = V3(to.x, Math.min(Y, top(V3(to.x, to.y + 0.4, to.z), Y - to.y)), to.z), b = V3(lerp(p.x, to.x, 0.3), Math.min(Y + 1.5, top(p, this.H + 1.5)), lerp(p.z, to.z, 0.3));
-    const l = Math.hypot(to.x - p.x, to.z - p.z), o = { vis: Ghost.cur, p: p.clone(), a: p.clone(), b, c, to, t: 0, T: 0.75 + l / 75, n: this.N[t], S: this.S[t], R: this.RB[t], a0: a, dmg, m: this.mesh(3.6, true), hurt: false, left: this.N[t] + 1, s: 0 }; o.ring = this.ring(to, o.S + 1); /* de cirkel toont waar de kleine raketten neerkomen, de grote knal reikt verder */ this.up.push(o);
+    const l = Math.hypot(to.x - p.x, to.z - p.z), o = { vis: Ghost.cur, p: p.clone(), a: p.clone(), b, c, to, t: 0, T: 0.75 + l / 75, n: this.N[t], S: this.S[t], R: this.RB[t], B: this.BB[t], a0: a, dmg, m: this.mesh(3.6, true), hurt: false, left: this.N[t] + 1, s: 0 }; o.ring = this.ring(to, o.S + 1); /* de cirkel toont waar de kleine raketten neerkomen, de grote knal reikt verder */ this.up.push(o);
   },
   // Straalvlam achter de raket
   flame() {
@@ -17151,10 +17151,10 @@ const Barrage = {
     if (s.main) return this.big(o, p);
     const near = !o.hurt && p.distanceTo(P.pos) < this.r + 1; if (near) o.hurt = true; explode(p, this.r, o.dmg, { mine: true, src: WEAPONS.rocket.name, shk: 0.3, kr: near ? this.r : 0.01 }); /* een salvo doet jou hooguit een keer pijn */
   },
-  // Slotklap: iedereen in de straal verliest 50% van het leven van de Slager, zonder afname naar de rand; achter een muur een derde
+  // Slotklap: iedereen in de straal verliest 22/35/50% van het leven van de Slager, zonder afname naar de rand; achter een muur een derde
   big(o, p) {
-    const D = this.butch() * this.BB, R = o.R, near = !o.hurt && p.distanceTo(P.pos) < R + 1, c = V3(p.x, p.y + 0.6, p.z), at = V3(p.x, Math.max(p.y, 0.4) + 0.3, p.z); if (near) o.hurt = true; this.flare(p, R);
-    explode(p, R, D, { mine: true, src: WEAPONS.rocket.name, shk: 0.9 * Nuke.pow(R), kr: near ? R : 0.01, top: this.BB, hit: e => (e.kind === 'slager' ? e.max * this.BB : D) * (canSee(at, Foes.mid(e)) || canSee(c, Foes.mid(e)) ? 1 : 0.35) });
+    const B = o.B, D = this.butch() * B, R = o.R, near = !o.hurt && p.distanceTo(P.pos) < R + 1, c = V3(p.x, p.y + 0.6, p.z), at = V3(p.x, Math.max(p.y, 0.4) + 0.3, p.z); if (near) o.hurt = true; this.flare(p, R);
+    explode(p, R, D, { mine: true, src: WEAPONS.rocket.name, shk: 0.9 * Nuke.pow(R), kr: near ? R : 0.01, top: B, hit: e => (e.kind === 'slager' ? e.max * B : D) * (canSee(at, Foes.mid(e)) || canSee(c, Foes.mid(e)) ? 1 : 0.35) });
   },
   flare(p, R) { Nuke.go(p, R); },
   // Knal van de ander: zijn raket die hier nog vliegt moet weg
@@ -18284,7 +18284,7 @@ const Net = {
   },
   fromGuest(d, n) {
     if (d.t === 'h' && Array.isArray(d.l)) for (const q of d.l.slice(0, 400)) {
-      const e = Foes.list.find(o => o.nid === q[0]); if (!e || e.dead) continue; const f = q[2] | 0, b = this.vec(q[4]); Foes.hurt(e, n(q[1], 0, 1e7), { src: this.str(q[3]), head: !!(f & 1), melee: !!(f & 2), streak: !!(f & 4), chain: !!(f & 8), quiet: !!(f & 16), top: f & 32 ? Barrage.BB : 0, blast: b, bu: q[5] ? n(q[5], 0, 1e6) : undefined, mine: false, mate: true }); if (e.dead && q[1] >= 1e7 && q[3] === WEAPONS.void.name) this.gone(e);
+      const e = Foes.list.find(o => o.nid === q[0]); if (!e || e.dead) continue; const f = q[2] | 0, b = this.vec(q[4]); Foes.hurt(e, n(q[1], 0, 1e7), { src: this.str(q[3]), head: !!(f & 1), melee: !!(f & 2), streak: !!(f & 4), chain: !!(f & 8), quiet: !!(f & 16), top: Barrage.BB[f >> 5 & 3], blast: b, bu: q[5] ? n(q[5], 0, 1e6) : undefined, mine: false, mate: true }); if (e.dead && q[1] >= 1e7 && q[3] === WEAPONS.void.name) this.gone(e);
     } else if (d.t === 'st' && Array.isArray(d.l)) for (const q of d.l.slice(0, 200)) { const e = Foes.list.find(o => o.nid === q[0]); if (!e || e.dead || e.rise > 0) continue; if (q[6]) { if (!e.type.boss && !e.type.mini) Wonder.freeze(e); continue; } e.stun = Math.max(e.stun || 0, n(q[1], 0, 5)); e.cold = Math.max(e.cold || 0, n(q[2], 0, 9)); e.scorch = Math.max(e.scorch || 0, n(q[3], 0, 9)); if (n(q[4], 0, 12) > 0) { e.burn = n(q[4], 0, 12); e.burnD = n(q[5], 0, 1e6); e.bm = e.bmN = true; } }
     else if (d.t === 'dr' && Array.isArray(d.l)) for (const q of d.l.slice(0, 260)) { const e = Foes.list.find(o => o.nid === q[0]), x = n(q[1], -45, HI + 5), z = n(q[3], -45, HI + 5); if (!e || e.dead || e.rise > 0.2 || e.type.boss || e.type.mini || !inMap(x, z)) continue; e.pull = { x, y: n(q[2], 0, 30), z, t: 0.25 }; }
     else if (d.t === 'n') { if (Game.state === 'inter' && Game.wave && Game.timer > 1.5) Game.timer = 0.6; }
@@ -18295,7 +18295,7 @@ const Net = {
   hole(o) { if (this.on && this.game && !o.vis) this.say({ t: 'bh', p: o.p.toArray(), r: o.R, l: o.T }); },
   haul(dt) { if (!this.on || !this.host) return; for (const e of Foes.list) { const q = e.pull; if (!q) continue; if (e.dead || e.fin || e.ice || (q.t -= dt) <= 0) { e.pull = null; continue; } const k = 1 - Math.exp(-18 * dt); e.pos.x += (q.x - e.pos.x) * k; e.pos.y += (q.y - e.pos.y) * k; e.pos.z += (q.z - e.pos.z) * k; e.stun = Math.max(e.stun || 0, 0.4); e.flinch = 1; e.act = e.clm = e.hop = null; e.vel.set(0, 0, 0); e.stuck = 0; e.lift = uTime.value; e.lv = 0; } },
   hurt(e, dmg, info) {
-    if (e.dead) return false; if (info.mine) e.byMe = true; if (info.bu && Wonder.big(e)) { dmg = Nades.lim(e, dmg, info.bu); if (!(dmg > 0)) return false; } /* de grens per worp geldt ook voor de gast */ const b = info.blast; this.hits.push([e.nid, Math.round(Math.min(dmg, 1e7) * 10) / 10, (info.head ? 1 : 0) | (info.melee ? 2 : 0) | (info.streak ? 4 : 0) | (info.chain ? 8 : 0) | (info.quiet ? 16 : 0) | (info.top ? 32 : 0), info.src || '', b ? [b.x, b.y, b.z].map(v => Math.round(v * 100) / 100) : 0, 0]); e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; if (!info.quiet) Voice.hurt(e); return false;
+    if (e.dead) return false; if (info.mine) e.byMe = true; if (info.bu && Wonder.big(e)) { dmg = Nades.lim(e, dmg, info.bu); if (!(dmg > 0)) return false; } /* de grens per worp geldt ook voor de gast */ const b = info.blast; this.hits.push([e.nid, Math.round(Math.min(dmg, 1e7) * 10) / 10, (info.head ? 1 : 0) | (info.melee ? 2 : 0) | (info.streak ? 4 : 0) | (info.chain ? 8 : 0) | (info.quiet ? 16 : 0) | (info.top ? Math.max(0, Barrage.BB.indexOf(info.top)) << 5 : 0) /* rang van de grote knal */, info.src || '', b ? [b.x, b.y, b.z].map(v => Math.round(v * 100) / 100) : 0, 0]); e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; if (!info.quiet) Voice.hurt(e); return false;
   },
   // De maker raakt de ander: die rekent zijn eigen pantser en leven uit
   hitMate(a, dmg, src, from) { if (!a.dead) { a.flinch = Math.min(1, a.flinch + 0.4); const p = from || a.pos; this.say({ t: 'o', d: dmg, s: src || '', p: [p.x, p.y, p.z] }); } },
