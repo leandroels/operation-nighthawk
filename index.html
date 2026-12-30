@@ -12179,6 +12179,26 @@ function muzzleWorld() {
   const hip = 1 - P.ads; camera.updateMatrixWorld();
   return camera.localToWorld(V3(0.2 * hip, -0.16 * hip - 0.05, -0.9));
 }
+// ---------- Afketsen: elke rake kogel van een versterkt geweer springt door naar vijanden vlakbij ----------
+const Rico = {
+  IDS: { ar: 1, lmg: 1, smg: 1 }, N: [0, 1, 2, 4], R: [0, 5, 5, 7], // per rang: hoeveel kogels en hoe ver
+  // De dichtste vijanden rond e die vanaf het trefpunt vrij te raken zijn, elk hooguit een keer
+  from(e, pt, id, t) {
+    const n = this.IDS[id] ? this.N[t] : 0, out = []; if (!n) return out; const c = Foes.mid(e), L = [];
+    for (const o of Foes.list) { if (o === e || o.dead || o.fin || o.rise > 0.9) continue; const m = Foes.mid(o), l = m.distanceTo(c); if (l <= this.R[t]) L.push({ e: o, m, l }); }
+    L.sort((a, b) => a.l - b.l); for (const q of L) { if (!canSee(c, q.m)) continue; out.push(q); if (out.length >= n) break; } return out;
+  },
+  // Vonk en streep van trefpunt naar trefpunt
+  show(pt, L, t) {
+    if (!L.length) return; const col = TIERS[t].col; Fx.spark(pt, 5, col, 6, 0.024, 0.28, 5); L.forEach((q, i) => { Fx.tracer(pt, q.m, col, 0.022, 0.1); if (i < 2) Fx.flesh(q.m, q.m.clone().sub(pt).normalize(), false, !!(q.e.type.armor || q.e.type.mech && !q.e.type.hound)); });
+    const n = uTime.value; if (!(n - this.st < 0.09)) { this.st = n; Sfx.at('ricochet', pt, 0.3, { delay: 0, rate: rand(0.95, 1.25) }); }
+  },
+  // total: wat de kogel zelf raakte. Geeft terug of er iemand door sneuvelde
+  run(total, id, dmg, src) {
+    const t = tier(id); let killed = false; if (!this.IDS[id] || !t) return false;
+    for (const [e, h] of total) { const L = this.from(e, h.pt, id, t); this.show(h.pt, L, t); for (const q of L) killed = Foes.hurt(q.e, dmg * (q.e.type.armor || 1), { src, mine: true }) || killed; } return killed;
+  },
+};
 function fire() {
   const w = W(), a = P.inv[P.cur];
   if (a.mag <= 0) { if (P.trig) { P.trig = false; Sfx.play('empty', { gain: 0.6 }); } reload(); return; }
@@ -12229,6 +12249,7 @@ function fire() {
     let anyHead = false, killed = false; const burst = tier(P.cur) >= 2 && P.elem?.[P.cur] || P.cur === 'minigun' && tier('minigun') > 2 ? [...total.values()].filter(t => !t.blocked).map(t => t.pt) : null, hitE = new Set(total.keys()); if (burst && !burst.length && missP) burst.push(missP);
     for (const [e, t] of total) { if (t.blocked) { total.delete(e); Hud.marker(false, false, true); continue; } anyHead ||= t.head || t.weak; if (!two) Game.cash += 10; if (tier(P.cur) >= 2) element(e, P.cur, t.dmg, t.pt); killed = Foes.hurt(e, t.dmg, { src: w.name, head: t.head, mine: true }) || killed; }
     if (burst?.length) killed = elementBurst(burst, P.cur, w.dmg * DM * (w.pellets || 1), hitE, w.name) || killed;
+    killed = Rico.run(total, P.cur, w.dmg * DM, w.name) || killed;
     if (total.size) Game.hits++; if (total.size) { Hud.marker(killed, anyHead); if (!killed) Sfx.hit(anyHead); }
   }
   };
@@ -14734,8 +14755,8 @@ const Lobby = {
     if (this.k === k) return; this.clear(); this.k = k; const Z = 28.6;
     if (k === 'eind-w') { this.actor('maat', 1.5, Z + 0.9, 0.12); this.actor('maat', 2.6, Z + 0.1, -0.3, { aim: 0.4 }); this.actor('maat', 0.5, Z - 0.3, 0.35); this.actor('maat', 3.6, Z - 1, -0.5); }
     else if (k === 'eind-l') { this.actor('baas', 2.1, Z - 2.6, -0.05); this.actor('soldaat', 0.7, Z - 0.6, 0.3, { aim: 0.5 }); this.actor('zware', 3.7, Z - 0.8, -0.4); this.actor('stormer', -0.3, Z - 2.6, 0.3); }
-    else if (k === 'eind-z') { for (const [n, x, z, y] of [['bruut', 2.2, -0.9, -0.1], ['dode', 0.9, 0.9, 0.1], ['renner', 3.3, 0.8, -0.35], ['dode', 0, -1.2, 0.25], ['spuwer', 4.2, -1.8, -0.35], ['dode', 1.3, -2.8, 0]]) this.actor(n, x, Z + z, y); }
-    else if (k === 'dood') { for (const [n, x, z, y] of [['dode', 1.05, 0.9, 0.05], ['renner', 2.35, 0.1, -0.2], ['dode', -0.1, -1.3, 0.2], ['bruut', 3.4, -2.1, -0.35], ['dode', 1.7, -2.6, 0], ['spuwer', -1.3, -3.4, 0.3], ['dode', 4.6, -4, -0.3]]) this.actor(n, x, Z + z, y); }
+    else if (k === 'eind-z') { for (const [n, x, z, y] of [['slager', 1.9, -1.8, -0.08], ['dode', 0.7, 0.4, 0.1], ['renner', 3.05, 0.2, -0.3], ['spuwer', 0.1, -1.6, 0.25], ['bruut', 3.45, -2.4, -0.3], ['dode', 1, -3.8, 0]]) this.actor(n, x, Z + z, y); }
+    else if (k === 'dood') { for (const [n, x, z, y] of [['slager', 1.9, -1.5, -0.08], ['dode', 0.75, 0.5, 0.08], ['renner', 3.05, 0.2, -0.3], ['spuwer', 0.1, -1.5, 0.2], ['bruut', 3.45, -2.4, -0.3], ['dode', 1, -3.7, 0], ['renner', -1.3, -3.4, 0.3], ['dode', 5, -4.2, -0.3]]) this.actor(n, x, Z + z, y); }
     else if (k === 'hard') { this.actor('maat', 1.5, Z + 0.6, 0.15); this.actor('baas', 3, Z - 5, -0.2); }
     else if (k === 'race') { this.actor('maat', 1.7, Z + 0.7, -0.1, { aim: 1 }); }
     else { this.actor('maat', 1.55, Z + 0.7, 0.1); this.actor('maat', 2.75, Z - 0.3, -0.45, { aim: 0.4 }); this.actor('maat', 0.55, Z - 0.7, 0.4, { crouch: 0.75 }); if (k === 'verover') { const f = this.flag = { n: 'A', p: V3(3.7, 0, Z - 1.8), o: 1 }; Dom.build(f); f.ring.visible = false; f.cloth.position.y = 2.9; f.cloth.material.color.set(0x3a9cff); } }
@@ -14745,7 +14766,7 @@ const Lobby = {
     Me.legs.root.visible = Me.shade.root.visible = false; uTime.value += dt; this.t += dt; this.px = damp(this.px, this.mx, 3, dt); this.py = damp(this.py, this.my, 3, dt); const t = this.t, z = this.k === 'dood' || this.k === 'eind-z', red = this.k === 'hard' || this.k === 'eind-l';
     for (const a of this.A) { if (a.type.undead) { a.yaw = a.yaw0 + Math.sin(t * 0.5 + a.sd) * 0.15; Dead.pose(a, dt, 0, 1); } else { const R = [P.pos, P.h]; P.pos = V3(a.pos.x + Math.sin(a.yaw) * 9, 0, a.pos.z + Math.cos(a.yaw) * 9); P.h = 2; a.yaw = a.yaw0 + Math.sin(t * 0.35 + a.sd) * 0.09; Foes.anim(a, dt, 9, a.pos.x, a.pos.z, !!a.o.aim); [P.pos, P.h] = R; } }
     if (this.flag) Dom.wave(this.flag); camera.fov = 38; camera.updateProjectionMatrix(); const sway = Math.sin(t * 0.13) * 0.25; camera.position.set(0.55 + sway + this.px * 0.35, 1.42 - this.py * 0.12 + Math.sin(t * 0.21) * 0.03, 33.6); camera.lookAt(0.62 + sway * 0.4, 1.2, 28);
-    Mood.update(dt); Map2.update(dt); Fx.update(dt); const L = Mood.spot; L.position.set(z ? 3.6 : -1.6, z ? 0.4 : 2.7, 32.6); L.target.position.set(1.6, 1.15, 28.6); L.target.updateMatrixWorld(); L.color.set(z ? 0x9cff9a : red ? 0xff9a80 : 0xffe2c0); L.intensity = z ? 34 : 27;
+    Mood.update(dt); Map2.update(dt); Fx.update(dt); const L = Mood.spot; L.position.set(z ? 2.3 : -1.6, z ? 0.4 : 2.7, 32.6); L.target.position.set(z ? 2 : 1.6, z ? 1.6 : 1.15, 28.6); L.target.updateMatrixWorld(); L.color.set(z ? 0xdcf5cc : red ? 0xff9a80 : 0xffe2c0); L.intensity = z ? 46 : 27;
     if (z && Math.random() < dt * 3) Fx.puff(V3(rand(-4, 6), 0.3, rand(22, 29)), 0x7aa484, 1.6, 4, rand(4, 6), false, 0.12, V3(rand(-0.3, 0.3), 0.02, 0.1));
   },
 };
@@ -16119,7 +16140,7 @@ Sfx.VO.add('zhurt');
 // ---------- Bijzondere krachten van versterkte wapens: windhoos, kouveld, vuurdood en onweer ----------
 const Up = {
   tor: [], fields: [], bq: [], sq: [], tp: [], fp: [],
-  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion'], rocket: ['Bigger blast that leaves burning ground for 3 seconds', 'Also splits into five small bombs', 'Also sends out a burning shockwave'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], lmg: ['No longer slows you down', '', ''], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
+  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion', 'Shoots rockets with a 3 meter explosion'], rocket: ['Bigger blast that leaves burning ground for 3 seconds', 'Also splits into five small bombs', 'Also sends out a burning shockwave'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], ar: ['Every hit ricochets to 1 nearby enemy within 5 meters', 'Every hit ricochets to 2 nearby enemies within 5 meters', 'Every hit ricochets to 4 nearby enemies within 7 meters'], smg: ['Every hit ricochets to 1 nearby enemy within 5 meters', 'Every hit ricochets to 2 nearby enemies within 5 meters', 'Every hit ricochets to 4 nearby enemies within 7 meters'], lmg: ['No longer slows you down and every hit ricochets to 1 nearby enemy within 5 meters', 'Every hit ricochets to 2 nearby enemies within 5 meters', 'Every hit ricochets to 4 nearby enemies within 7 meters'], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
   // Alleen wapens met gewone kogels krijgen speciale munitie
   el: id => { const w = WEAPONS[id]; return !w.wonder && !w.slam && !w.hole && !w.rocket && !w.beam && !w.mag3; },
   text(id) { const t = tier(id), w = WEAPONS[id], L = []; if (w.dmg && !w.slam) L.push(`${Math.round((upDmg(id, t) - 1) * 100)}% more damage`); if (w.mag3 && t > 2) L.push('30 shots per magazine and 250 ammo'); else if (w.resUp !== 0) L.push(w.slam ? 'more charges' : `${t * 20}% more ${w.magMax ? '' : 'magazine and '}ammo`); if (this.INFO[id]?.[t - 1]) L.push(this.INFO[id][t - 1].toLowerCase()); if (P.elem[id]) L.push(`${ELEMENTS[P.elem[id]].name.toLowerCase()} rounds${id === 'pistol' || id === 'minigun' && t > 2 ? '' : ' with a 2 meter blast'}`); const s = L.join(', '); return s[0].toUpperCase() + s.slice(1); },
@@ -16419,10 +16440,11 @@ const Twist = {
     if ((o.lt -= dt) <= 0 && a > 0.4) { o.lt = rand(0.05, 0.14); const y = rand(0.1, 0.7); W.add(at(y), at(clamp(y + rand(-0.35, 0.35), 0.01, 0.9)), { w: 0.13, life: 0.17, jag: 0.13, br: 3 }); if (Math.random() < 0.3) { W.add(at(rand(0.3, 0.6)), at(0.005, rand(1, 2)), { w: 0.18, life: 0.2, jag: 0.1, br: 3 }); Sfx.at('zap', o.p, 0.8, { rate: rand(0.6, 0.9) }); } if (Math.random() < 0.1) { Mood.bolt = Math.max(Mood.bolt, 0.5 * near); Sfx.at('thunder', o.p, 0.9, { rate: rand(0.9, 1.2) }); } }
     if (!o.vis) this.gulp(o, dt, a);
   },
-  top: o => Math.max(1.2, Math.min(o.h * 0.5, 13)),
+  // Zo hoog klimmen ze: tot onder de rand van de trechter, of tot onder het dak
+  top: o => Math.max(1.2, o.cl < 99 ? o.h - 2.2 : o.h * 0.93),
   // Rondje mee in de trechter, levend of dood
   spin(o, e, dt) {
-    e.tt += dt; e.th = Math.min(this.top(o) * (0.7 + 0.3 * Math.sin(e.max + e.tk * 9)), e.th + e.tv * dt); const y = clamp(e.th / o.h, 0, 1), [bx, bz] = this.bend(o, y); e.tr = damp(e.tr, this.prof(o, y) * 0.62 * e.tk, 4, dt); e.ta -= dt * 9 * e.tk; e.pos.x = damp(e.pos.x, o.p.x + bx + Math.cos(e.ta) * e.tr, 16, dt); e.pos.z = damp(e.pos.z, o.p.z + bz + Math.sin(e.ta) * e.tr, 16, dt); e.pos.y = o.p.y + e.th; e.lift = uTime.value; e.lv = 0; e.flinch = 1; e.yaw += dt * 13 * e.tk;
+    e.tt += dt; { /* de trek blijft ze omhoog duwen, pas bij de rand remt het af */ const lim = this.top(o) * (0.9 + 0.1 * Math.sin(e.max + e.tk * 9)); e.th = Math.min(lim, e.th + e.tv * 1.25 * dt * clamp((lim - e.th) / (0.2 * lim), 0.05, 1)); } const y = clamp(e.th / o.h, 0, 1), [bx, bz] = this.bend(o, y); e.tr = damp(e.tr, this.prof(o, y) * 0.62 * e.tk, 4, dt); e.ta -= dt * 9 * e.tk; e.pos.x = damp(e.pos.x, o.p.x + bx + Math.cos(e.ta) * e.tr, 16, dt); e.pos.z = damp(e.pos.z, o.p.z + bz + Math.sin(e.ta) * e.tr, 16, dt); e.pos.y = o.p.y + e.th; e.lift = uTime.value; e.lv = 0; e.flinch = 1; e.yaw += dt * 13 * e.tk;
     const k = Math.min(1, e.tt * 2); e.m.root.position.copy(e.pos); e.m.root.rotation.set(k * (0.9 + 0.8 * Math.sin(e.tt * 6 * e.tk + e.max)), e.yaw, k * 1.2 * Math.sin(e.tt * 4.6 + e.max * 2));
   },
   // Sneuvelt hij in de reus (de jouwe of die van de ander), dan blijft het lichaam meedraaien
@@ -16642,7 +16664,7 @@ const Nades = {
   // Straal per trap: 20% ruimer na de eerste pieken, daarna nog eens 30%
   GS: [1, 1.2, 1.56],
   // De berg bevriest alles tot IZ meter buiten zijn voet: elke FT seconden een tik van FD van het leven, samen hooguit FM en nooit de laatste klap; die is voor de knal
-  IZ: 5, FT: 0.6, FD: 0.2, FM: 0.8,
+  IZ: 7, FT: 0.6, FD: 0.2, FM: 0.8,
   // Wat kan bevriezen: gewone zombies en soldaten. Bazen, machines en vliegers krijgen de gewone klappen
   icy: e => !Wonder.big(e) && !e.type.fly && !e.type.tiny && (!!e.type.undead || !e.type.mech),
   berg() {
@@ -16657,7 +16679,7 @@ const Nades = {
   // Volgende uitbarsting
   stage(o, k) {
     const D = this.IS[k], p = o.p, R = o.R = o.R0 * this.GS[k], near = clamp(1 - p.distanceTo(P.pos) / 32, 0, 1), B = k === 2; o.st = k; o.S = o.S.filter(s => s.e + 0.3 > D.t); o.hit = new Set();
-    if (B) { const u = rayWorld(V3(p.x, p.y + 0.6, p.z), V3(0, 1, 0), 13); o.H = Math.max(1.6, Math.min(12, u ? u.t + 0.5 : 12)); const wm = 5.4 * R / 7; let w = 0; for (let i = 0; i < 8; i++) { const h = rayWorld(V3(p.x, p.y + 1.7, p.z), V3(Math.cos(i * 0.7854), 0, Math.sin(i * 0.7854)), wm); w += h ? h.t : wm; } o.W = Math.max(2.4, w / 8); o.Z = Math.max(R, o.W + this.IZ); o.a = rand(6.283); }
+    if (B) { const u = rayWorld(V3(p.x, p.y + 0.6, p.z), V3(0, 1, 0), 13); o.H = Math.max(1.6, Math.min(12, u ? u.t + 0.5 : 12)); const wm = 5.4 * R / 7; let w = 0; for (let i = 0; i < 8; i++) { const h = rayWorld(V3(p.x, p.y + 1.7, p.z), V3(Math.cos(i * 0.7854), 0, Math.sin(i * 0.7854)), wm); w += h ? h.t : wm; } o.W = Math.max(2.4, w / 8); o.Z = Math.max(R, wm + this.IZ); /* altijd vanaf de volle voet, ook als een muur de berg smaller maakt */ o.a = rand(6.283); }
     for (let i = 0; i < D.n; i++) { const f = (i + 0.4) / D.n, r = B ? lerp(0.42, 1.02, Math.sqrt(f)) * o.W : R * Math.sqrt(f) * rand(0.93, 1.04), a = i * 2.39996 + rand(-0.2, 0.2), q = r / (B ? o.W * 1.02 : R); this.spike(o, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, Math.min(lerp(D.h[0], D.h[1], q) * rand(0.6, 1.2), B ? o.H * 0.8 : 9), a, (B ? 0.2 : 0.08) + 0.5 * q * rand(0.6, 1.2), D.t + r / (B ? 9 : 17)); }
     Wonder.wave(p, B ? o.Z : R, 0x58c8ff, [0.45, 0.6, 0.8][k]); Fx.flash(V3(p.x, p.y + 1 + k, p.z), [380, 560, 900][k], 0x7ad0ff, 6 - k); Fx.shake = Math.max(Fx.shake, near * [0.75, 0.95, 1.25][k]); Sfx.at('icespike', p, [1.5, 1.8, 1.7][k], { rate: [1.1, 0.85, 0.65][k] }); Sfx.at('boomS', p, [0.7, 1, 1.2][k], { rate: [0.7, 0.55, 0.45][k] }); if (B) { Sfx.at('icemount', p, 2.2, { rev: 0.5 }); Pad.vib?.(near, near, 700, 1); }
     if (k) for (let i = 0; i < 5 + k * 5; i++) { const a = rand(6.283), l = (B ? o.W : R * 0.8) * rand(0.7, 1.05); Fx.puff(V3(p.x + Math.cos(a) * l, p.y + 0.3, p.z + Math.sin(a) * l), 0xd8f2ff, 0.5, 1.4 + k * 0.5, 0.8, false, 0.24, V3(Math.cos(a) * 2.6 * k, rand(0.2, 0.9), Math.sin(a) * 2 * k)); }
@@ -16687,15 +16709,15 @@ const Nades = {
     Sfx.at('shatter', p, 1.8, { rate: 0.55 }); Sfx.at('shatter', p, 1.4, { rate: 0.8, delay: 0.07 }); Sfx.at('shatter', p, 1, { rate: 1.15, delay: 0.18 }); Sfx.at('boomS', p, 1.3, { rate: 0.6 }); Wonder.wave(p, o.Z, 0x9adcff, 0.6); Fx.flash(V3(p.x, p.y + H * 0.4, p.z), 1100, 0xa8e4ff, 4); Fx.shake = Math.max(Fx.shake, near * 1.35); Pad.vib?.(near, near, 500, 1);
     for (let i = 0; i < 26; i++) { const f = Math.random(), a = rand(6.283), r = W * (1 - f) * 0.8, q = V3(p.x + Math.cos(a) * r, p.y + 0.4 + f * H * 0.9, p.z + Math.sin(a) * r); if (i % 2) Fx.spark(q, 8, 0xc4ebff, 8, 0.09, 1.2); Fx.puff(q, 0xe2f6ff, 0.9, rand(2.4, 3.8), rand(0.8, 1.4), false, 0.42, V3(Math.cos(a) * rand(1, 4), rand(0, 1.6), Math.sin(a) * rand(1, 4))); }
     // Klap: zo ver als de kou reikte; elke zombie gaat dood, op elke ronde. Muren houden hem tegen en jou doet hij niets
-    const R = o.Z, c = V3(p.x, p.y + 1.4, p.z), dmg = this.BD * this.ik(); let hit = false; for (const e of [...Foes.list]) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = Math.max(0, m.distanceTo(c) - 0.45 * e.s), z = o.fz.has(e); if (!z && (l > R || l > 1 && !canSee(c, m))) continue; hit = true; if (e.ice) e.ice.hold = false; const d = dmg * (1 - 0.35 * l / R); if (Foes.hurt(e, z || e.type.undead && !Wonder.big(e) ? Math.max(d, e.max * 1.01) : d, { src: this.def.spike.name, mine: true, blast: p, quiet: true, bu: o.bu })) o.n++; } if (hit) Hud.marker(true);
+    const R = o.Z, c = V3(p.x, p.y + 1.4, p.z), dmg = this.BD * this.ik(); let hit = false; for (const e of [...Foes.list]) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = Math.max(0, m.distanceTo(c) - 0.45 * e.s), z = o.fz.has(e); if (!z && ((e.type.fly ? l : Math.hypot(m.x - p.x, m.z - p.z) - 0.45 * e.s) > R || Math.abs(m.y - c.y) > 14 || !(e.type.undead && !Wonder.big(e)) && l > 1 && !canSee(c, m))) continue; hit = true; if (e.ice) e.ice.hold = false; const d = dmg * (1 - 0.35 * l / R); if (Foes.hurt(e, z || e.type.undead && !Wonder.big(e) ? Math.max(d, e.max * 1.01) : d, { src: this.def.spike.name, mine: true, blast: p, quiet: true, bu: o.bu })) o.n++; } if (hit) Hud.marker(true);
     if (o.n > 3) Game.add(o.n * 15, `${o.n} impaled`, 'gold');
   },
   // De kou van de berg: wie binnen de rand komt bevriest en krijgt tikken tot de knal
   chill(o, dt) {
-    const t = o.t - this.IS[2].t, left = this.IS[2].e - o.t, c = V3(o.p.x, o.p.y + 1.4, o.p.z);
+    const t = o.t - this.IS[2].t, left = this.IS[2].e - o.t;
     for (const e of [...Foes.list]) {
       if (e.dead || e.fin || !this.icy(e)) continue; let z = o.fz.get(e);
-      if (!z) { if (e.rise > 0.2) continue; const l = Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z); if (l > o.Z || l > t * 17 + 0.4 || Math.abs(e.pos.y - o.p.y) > 5 || l > o.W && !canSee(c, Foes.mid(e))) continue; o.fz.set(e, z = { t: 0, d: 0 }); Wonder.freeze(e); }
+      if (!z) { if (e.rise > 0.2) continue; const l = Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z); if (l > o.Z || l > t * 17 + 0.4 || Math.abs(e.pos.y - o.p.y) > 5) continue; /* ook achter een muur: de kou trekt overal doorheen */ o.fz.set(e, z = { t: 0, d: 0 }); Wonder.freeze(e); }
       if (e.ice) { e.ice.hold = true; e.ice.t = left + 0.25; } e.stun = Math.max(e.stun || 0, 0.5); e.cold = Math.max(e.cold || 0, 0.6); e.stuck = 0; e.vel.set(0, 0, 0);
       if ((z.t -= dt) > 0) continue; z.t += this.FT; const d = Math.max(0, Math.min(e.max * this.FD, e.max * this.FM - z.d, e.hp - e.max * 0.01)); if (z.d >= e.max * this.FM - 0.01) continue; z.d += d; Foes.hurt(e, d, { src: this.def.spike.name, mine: true, quiet: true, bu: o.bu }); const m = Foes.mid(e); Fx.spark(m, 6, 0xd0f4ff, 3, 0.04, 0.5, 4); if (Math.random() < 0.35) Sfx.at('freeze', m, 0.35, { rate: rand(1.2, 1.5) });
     }
@@ -18048,7 +18070,7 @@ const Net = {
   },
   mateShot(id, d) {
     const a = this.a, w = WEAPONS[id]; if (!w || d.lengthSq() < 1) return; d.normalize(); const o = V3(a.pos.x, a.pos.y + (a.crouch > 0.5 ? 1.05 : 1.55), a.pos.z), mz = Foes.muzzle(a), h = rayWorld(o, d, 120), t = h ? h.t : 120, e = Foes.ray(o, d, t)[0], c = o.clone().addScaledVector(d, e ? e.t : t); a.kick = 1; if (w.jet) { Ghost.jet(a, id, mz, d); return; }
-    Sfx.enemyShot(mz, 1.12); Fx.puff(mz, 0xffb050, 0.4, 0.2, 0.05, true); if (Math.random() < 0.4) Fx.flash(mz, 24, 0xffb050, 24); if (w.rocket || w.wonder || id === 'pistol' && a.st?.t || id === 'shotgun' && a.st?.t > 1) return; const col = tierCol(id); Fx.tracer(mz, c, col, w.wonder || w.hole ? 0.03 : 0.01, 0.06); if (e) Fx.flesh(c, d, e.head, false); else if (h && Math.random() < 0.5) Fx.impact(c, h.n, false, h.box ? h.box.k || 'stone' : 'dirt');
+    Sfx.enemyShot(mz, 1.12); Fx.puff(mz, 0xffb050, 0.4, 0.2, 0.05, true); if (Math.random() < 0.4) Fx.flash(mz, 24, 0xffb050, 24); if (w.rocket || w.wonder || id === 'pistol' && a.st?.t || id === 'shotgun' && a.st?.t > 1) return; const col = tierCol(id); Fx.tracer(mz, c, col, w.wonder || w.hole ? 0.03 : 0.01, 0.06); if (e) { Fx.flesh(c, d, e.head, false); const t = a.st?.t || 0; if (Rico.IDS[id] && t && !e.shield) Rico.show(c, Rico.from(e.e, c, id, t), t); } else if (h && Math.random() < 0.5) Fx.impact(c, h.n, false, h.box ? h.box.k || 'stone' : 'dirt');
   },
   // Uitgeschakeld tot het einde van de ronde: kijk mee over de schouder van de ander
   view() { const a = this.a; if (!this.on || !P.dead || !this.out || !a || a.dead) return; const c = camera, y = a.yaw, t = V3(a.pos.x, a.pos.y + 1.6, a.pos.z), d = V3(-Math.sin(y), 0.22, -Math.cos(y)).normalize(), h = rayWorld(t, d, 3.2), r = h ? Math.max(0.4, h.t - 0.25) : 3.2; c.position.copy(t).addScaledVector(d, r); c.lookAt(a.pos.x + Math.sin(y) * 5, a.pos.y + 1.2, a.pos.z + Math.cos(y) * 5); c.updateMatrixWorld(); if (Hud.hintT < 0.3) Hud.hint('You are out until this round is survived'); },
@@ -18169,7 +18191,8 @@ const Loader = {
   TIPS: ['Enemies try to flank you. Keep moving between cover.', 'Shoot the red barrels when enemies stand close to them.', 'Reload while it is quiet: running dry in a fight costs lives.', 'Sneak up from behind for a silent takedown.', 'Ten headshots unlock the Falcon Eye sniper rifle.', 'Hold a grenade before you throw it, so it explodes sooner after landing.', 'Aim close to a corner to lean around it automatically.', 'Spend your cash: armor and perks make the later waves survivable.'],
   // Zit de gekozen kaart al in het geheugen? Woestijn en pool delen dezelfde wereld
   fits: () => wantMap() === BUILT,
-  pic: () => `url("img/${Save.data.theme}-${Save.data.kind === 'range' ? 'dood' : Save.data.kind}.webp")`,
+  // v ophogen bij nieuwe beelden, anders toont de browser de oude nog
+  pic: () => `url("img/${Save.data.theme}-${Save.data.kind === 'range' ? 'dood' : Save.data.kind}.webp?v=87")`,
   // Stilstaand beeld achter het menu zolang de echte wereld er niet (of niet goed) is
   still() { const b = $('back'), s = !window.NV_READY || !this.fits(); b.classList.toggle('on', s); if (s) b.style.backgroundImage = this.pic(); },
   start() {
