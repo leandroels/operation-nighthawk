@@ -11971,7 +11971,7 @@ HOLDS.shotgun = HOLDS.void = HOLDS.smg = HOLDS.lmg = HOLDS.ar; // zelfde greepma
 // hip/ads = spreiding in radialen, kick = terugslag, zoom = beeldhoek bij richten
 const WEAPONS = {
   ar: { name: 'NV-7 Assault Rifle', dmg: 35.1, up: [1, 3, 6, 10], rpm: 680, mag: 30, res: 210, auto: true, hip: 0.026, ads: 0.0035, kick: 0.011, zoom: 48, reload: 2.1, head: 3, fx: 'ar', shell: 1 },
-  pistol: { name: 'P9 Service Pistol', dmg: 38, rpm: 380, mag: 14, res: 80, magT: [14, 10, 10, 10], resT: [80, 60, 60, 60], /* per rang: magazijn en voorraad */ hip: 0.02, ads: 0.004, kick: 0.018, zoom: 58, reload: 1.5, head: 3, fx: 'pistol', shell: 0.7 },
+  pistol: { name: 'P9 Service Pistol', dmg: 38, rpm: 380, mag: 14, res: 80, magT: [14, 8, 8, 8], resT: [80, 60, 60, 60], /* per rang: magazijn en voorraad */ hip: 0.02, ads: 0.004, kick: 0.018, zoom: 58, reload: 1.5, head: 3, fx: 'pistol', shell: 0.7 },
   smg: { name: 'Hornet', dmg: 27.3, up: [1, 3.2, 6.6, 11.5], rpm: 960, mag: 34, res: 272, auto: true, hip: 0.019, ads: 0.006, kick: 0.007, zoom: 54, reload: 1.7, head: 2.6, fx: 'smg', shell: 0.7, slow: 1.08, special: 'Buy it once' },
   lmg: { name: 'Steamroller', dmg: 46.8, up: [1, 3, 6, 10], rpm: 620, mag: 100, res: 400, free: true, auto: true, hip: 0.036, ads: 0.0055, kick: 0.012, zoom: 50, reload: 3.8, head: 2.6, fx: 'lmg', shell: 1.2, slow: 0.86, special: 'Buy it once' },
   shotgun: { name: 'Breaker', dmg: 160, rpm: 78, rate: [1, 1, 1, 2.7], auto3: true, mag: 7, res: 42, mag3: 3, res3: 250, pellets: 9, hip: 0.048, ads: 0.03, kick: 0.05, zoom: 58, reload: 2.4, head: 1.8, falloff: 16, fx: 'shotgun', shell: 1.6, special: 'Survive wave or round 2', at: 2 },
@@ -17103,7 +17103,7 @@ const Proc = {
 'use strict';
 // ---------- Versterkte Inferno: de raket klimt 18 meter, splitst en de delen duiken snel in een spiraal omlaag op de cirkel. De bom valt meteen mee, maar trager, en komt als laatste in het midden neer ----------
 const Barrage = {
-  N: [0, 5, 8, 12], S: [0, 4, 5.5, 7], /* hoeveel raketten en hoe wijd ze neerkomen */ H: 18, r: 4, K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, BB: 0.22, BT: 1.75, /* grote knal over de hele cirkel: deel van het leven van de Slager in deze golf, en hoe lang de bom valt */ up: [], sub: [], rings: [], rq: [], mq: [], bq: [],
+  N: [0, 5, 8, 12], S: [0, 4, 5.5, 7], /* hoeveel raketten en hoe wijd ze neerkomen */ H: 18, r: 4, K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, BB: 0.22, BT: 0.92, /* grote knal over de hele cirkel: deel van het leven van de Slager in deze golf, en hoe lang de bom valt */ up: [], sub: [], rings: [], rq: [], mq: [], bq: [],
   // Leven van de Slager in deze golf: de levende, of anders zoals hij nu zou verschijnen (elke volgende is 10% taaier)
   butch() { const b = Foes.list.find(e => e.kind === 'slager' && !e.dead); if (b) return b.max; const w = Game.wave, k = Math.floor(Math.max(0, w - 1) / 10); return TYPES.slager.hp * (1 + Math.max(0, w - 1) * 0.065 + Math.max(0, w - 10) * 0.12) * (Dead.on && w > 10 ? Net.k : 1) * (1 + w * 0.05) * Math.pow(1.1, k * (k + 1) / 2); },
   // Waar kijk je naar, en waar is daar de grond?
@@ -17138,14 +17138,14 @@ const Barrage = {
   // Botst het stukje van a naar b ergens op? Geeft de plek
   bump(a, b, foes) { const d = b.clone().sub(a), l = d.length(); if (l < 1e-4) return null; d.divideScalar(l); const h = rayWorld(a, d, l + 0.08), e = foes ? Foes.ray(a, d, h ? h.t : l + 0.1)[0] : null; return e ? a.clone().addScaledVector(d, e.t) : h ? a.clone().addScaledVector(d, Math.max(0, h.t - 0.1)) : null; },
   split(o) {
-    const p = o.p, W = Fx; this.drop(o.m); W.flash(p, 260, 0xff9040, 6); W.puff(p, 0xffd090, 0.6, 2.2, 0.12, true); W.spark(p, 26, 0xffa040, 9, 0.035, 0.6, 5); for (let i = 0; i < 6; i++) W.puff(p.clone().add(V3(rand(-0.4, 0.4), rand(-0.3, 0.3), rand(-0.4, 0.4))), 0x6a625c, 0.4, rand(1.2, 1.9), rand(0.6, 1), false, 0.4); Sfx.at('boomS', p, 1, { rate: 1.25 }); Sfx.at('meteorfall', V3(o.to.x, o.to.y + 3, o.to.z), 0.8, { delay: 0, rate: 0.8 });
-    for (let i = 0; i < o.n; i++) this.sub.push({ o, vis: o.vis, p: p.clone(), c: p.clone(), i, a: o.a0 + i * 2.39996, R: o.S * Math.sqrt((i + 0.5) / o.n), t: 0, T: 0.72 + 0.5 * i / o.n, off: V3(), v: V3(0, -1, 0), m: this.mesh(2.1), s: 0 });
+    const p = o.p, W = Fx; this.drop(o.m); W.flash(p, 260, 0xff9040, 6); W.puff(p, 0xffd090, 0.6, 2.2, 0.12, true); W.spark(p, 26, 0xffa040, 9, 0.035, 0.6, 5); for (let i = 0; i < 6; i++) W.puff(p.clone().add(V3(rand(-0.4, 0.4), rand(-0.3, 0.3), rand(-0.4, 0.4))), 0x6a625c, 0.4, rand(1.2, 1.9), rand(0.6, 1), false, 0.4); Sfx.at('boomS', p, 1, { rate: 1.25 }); Sfx.at('meteorfall', V3(o.to.x, o.to.y + 3, o.to.z), 1, { delay: 0, rate: 1.35 });
+    for (let i = 0; i < o.n; i++) this.sub.push({ o, vis: o.vis, p: p.clone(), c: p.clone(), i, a: o.a0 + i * 2.39996, R: o.S * Math.sqrt((i + 0.5) / o.n), t: 0, T: 0.36 + 0.28 * i / o.n, off: V3(), v: V3(0, -1, 0), m: this.mesh(2.1), s: 0 });
     this.sub.push({ o, main: true, vis: o.vis, p: p.clone(), c: p.clone(), t: 0, T: this.BT, hd: o.c.clone().sub(o.b).normalize(), off: V3(), v: V3(0, -1, 0), m: this.mesh(4.4, true), s: 0 });
   },
   // Plek op de spiraal: eerst uitwaaieren, dan draaiend naar zijn eigen plek in de cirkel
-  at(s, u) { const o = s.o; if (s.main) { const k = smooth(Math.min(1, u * 1.8)); return V3(lerp(s.c.x, o.to.x, k), lerp(s.c.y, o.to.y, u * (0.62 + 0.38 * u)), lerp(s.c.z, o.to.z, k)); } const a = s.a - 5.5 * (1 - u), w = s.R * u + 1.7 * Math.sin(Math.PI * Math.min(1, u)), k = Math.min(1, u * 1.6), y = lerp(s.c.y, o.to.y, Math.pow(u, 1.5)); return V3(lerp(s.c.x, o.to.x, k) + Math.cos(a) * w + s.off.x, y, lerp(s.c.z, o.to.z, k) + Math.sin(a) * w + s.off.z); },
+  at(s, u) { const o = s.o; if (s.main) { const k = smooth(Math.min(1, u * 1.8)); return V3(lerp(s.c.x, o.to.x, k), lerp(s.c.y, o.to.y, u * (0.4 + 0.6 * u)), lerp(s.c.z, o.to.z, k)); } const a = s.a - 3.4 * (1 - u), w = s.R * u + 1.7 * Math.sin(Math.PI * Math.min(1, u)), k = Math.min(1, u * 1.6), y = lerp(s.c.y, o.to.y, Math.pow(u, 1.5)); return V3(lerp(s.c.x, o.to.x, k) + Math.cos(a) * w + s.off.x, y, lerp(s.c.z, o.to.z, k) + Math.sin(a) * w + s.off.z); },
   // Binnen 4 meter van een vijand buigt hij een beetje bij
-  home(s, dt) { let b = null, bl = this.HOME; for (const e of Foes.list) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = m.distanceTo(s.p); if (l < bl) { bl = l; b = m; } } if (!b) return; const x = b.x - s.p.x, z = b.z - s.p.z, l = Math.hypot(x, z); if (l > 0.05) { const k = Math.min(l, 9 * dt) / l; s.off.x += x * k; s.off.z += z * k; } },
+  home(s, dt) { let b = null, bl = this.HOME; for (const e of Foes.list) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = m.distanceTo(s.p); if (l < bl) { bl = l; b = m; } } if (!b) return; const x = b.x - s.p.x, z = b.z - s.p.z, l = Math.hypot(x, z); if (l > 0.05) { const k = Math.min(l, 18 * dt) / l; s.off.x += x * k; s.off.z += z * k; } },
   boom(s, p) {
     const o = s.o; this.drop(s.m); this.sub.splice(this.sub.indexOf(s), 1); if (--o.left <= 0) o.ring.off = 0.001; if (s.vis) return; /* de knal van de ander komt apart binnen */
     if (s.main) return this.big(o, p);
@@ -17165,8 +17165,8 @@ const Barrage = {
       o.m.position.copy(o.p); if (o.p.distanceToSquared(a) > 1e-6) o.m.lookAt(o.p.clone().multiplyScalar(2).sub(a)); o.m.visible = o.t > 0.03; this.trail(o, a, o.p, 1.5, true); if (h || u >= 1) { this.up.splice(this.up.indexOf(o), 1); Ghost.run(o, () => this.split(o)); }
     }
     for (const s of [...this.sub]) {
-      const a = s.p.clone(); s.t += dt; const u = s.t / s.T; if (u > 0.3 && !s.vis && !s.main) this.home(s, dt); let b = u < 1 ? this.at(s, u) : a.clone().addScaledVector(s.v, dt); if (u < 1 && dt > 0) s.v.copy(b).sub(a).divideScalar(dt); const h = this.bump(a, b, !s.vis); if (h) b = h; s.p.copy(b);
-      s.m.position.copy(b); if (s.main) { const k = smooth(Math.min(1, s.t / 0.3)); s.m.lookAt(b.clone().add(V3(lerp(s.hd.x, 0, k) + Math.sin(k * 3.14) * 0.5, lerp(s.hd.y, -1, k), lerp(s.hd.z, 0, k) + 0.001))); s.m.rotateZ(s.t * 2.2); } else if (b.distanceToSquared(a) > 1e-6) s.m.lookAt(b.clone().multiplyScalar(2).sub(a)); s.m.visible = true; this.trail(s, a, b, s.main ? 2 : 1, s.main); if (h || s.t > s.T + 1) this.boom(s, b);
+      const a = s.p.clone(); s.t += dt; const u = s.t / s.T; if (u > 0.3 && !s.vis && !s.main) this.home(s, dt); let b = u < 1 ? this.at(s, u) : a.clone().addScaledVector(s.v.set(0, -55, 0), dt); /* grond ligt hier lager: recht omlaag, niet opzij wegvliegen */ if (u < 1 && dt > 0) s.v.copy(b).sub(a).divideScalar(dt); const h = this.bump(a, b, !s.vis); if (h) b = h; s.p.copy(b);
+      s.m.position.copy(b); if (s.main) { const k = smooth(Math.min(1, s.t / 0.16)); s.m.lookAt(b.clone().add(V3(lerp(s.hd.x, 0, k) + Math.sin(k * 3.14) * 0.5, lerp(s.hd.y, -1, k), lerp(s.hd.z, 0, k) + 0.001))); s.m.rotateZ(s.t * 2.2); } else if (b.distanceToSquared(a) > 1e-6) s.m.lookAt(b.clone().multiplyScalar(2).sub(a)); s.m.visible = true; this.trail(s, a, b, s.main ? 2 : 1, s.main); if (h || s.t > s.T + 1) this.boom(s, b);
     }
     for (const q of [...this.rings]) { q.t += dt; if (q.off) q.off += dt; q.o.u.a.value = Math.min(1, q.t * 8) * (q.off ? Math.max(0, 1 - q.off * 4) : 1); const o = this.up.find(x => x.ring === q); q.o.u.k.value = o ? 0 : clamp((q.k = (q.k || 0) + dt) / this.BT, 0, 0.98); if (q.off > 0.25) this.unring(q); }
   },
@@ -17180,7 +17180,7 @@ const Barrage = {
 'use strict';
 // ---------- Slotklap van de Inferno: paddenstoelwolk met steel, drukgolf over de grond, naschudden. Alleen beeld en geluid, geen schade ----------
 const Nuke = {
-  list: [], pool: [], at: null, T: 6.4,
+  list: [], pool: [], at: null, T: 6.4, V: 1.35, /* zoveel groter dan de schadecirkel oogt de knal */
   top(o) { return o.H * (1 - Math.exp(-1.9 * o.t)) + 0.35 * o.t; },
   wide(o) { return o.R * 0.86 * (0.28 + 0.72 * (1 - Math.exp(-1.6 * o.t))); },
   front(o) { return o.R * 1.75 * (1 - Math.exp(-2.3 * o.t)); },
@@ -17192,18 +17192,18 @@ const Nuke = {
           float c=smoothstep(R*.42,0.,m)*a*a; vec3 k=vec3(.62,.50,.38)*lit*w+vec3(3.4,.85,.12)*(c*(.3+.7*g)+e*a*a*.22); gl_FragColor=vec4(k,min(.9,w)); }` }))); m.renderOrder = 3; return { m, u };
   },
   go(p, R) {
-    if (Game.mode === 'menu') return; const hi = Save.data.quality !== 'laag', N = n => Math.round(n * (hi ? 1 : 0.6)), want = R * 1.2 + 1, r = rayWorld(V3(p.x, p.y + 0.6, p.z), V3(0, 1, 0), want + R * 0.5), H = r ? Math.min(want, r.t - R * 0.45) : want;
+    if (Game.mode === 'menu') return; R *= this.V; const hi = Save.data.quality !== 'laag', N = n => Math.round(n * (hi ? 1 : 0.6)), want = R * 1.2 + 1, r = rayWorld(V3(p.x, p.y + 0.6, p.z), V3(0, 1, 0), want + R * 0.5), H = r ? Math.min(want, r.t - R * 0.45) : want;
     const g = this.ground(), o = { p: V3(p.x, p.y, p.z), R, H, t: 0, g, hit: false, open: H > R * 0.6 }; this.list.push(o); this.at = o.open ? o.p : null; g.u.R.value = R * 2; g.u.a.value = 0; g.m.position.set(p.x, p.y + 0.07, p.z); g.m.scale.set(R * 2, 1, R * 2); scene.add(g.m);
     const E = (q, x) => Blast.emit(q, { keep: true, ...x }), pool = Save.data.theme === 'pool' ? 2 : 1, gy = Math.max(p.y, 0) + 0.3;
-    Fx.flash(V3(p.x, p.y + 2.5, p.z), 2200, 0xffb060, 1.5); Fx.puff(V3(p.x, p.y + 1.5, p.z), 0xfff0d0, R * 0.7, R * 1.7, 0.16, true); Wonder.wave(V3(p.x, p.y + 0.5, p.z), R * 1.6, 0xff8a3c, 0.35);
-    Fx.spark(V3(p.x, p.y + 0.5, p.z), 50, 0xffa040, 19, 0.06, 1.5, 7); Fx.spark(V3(p.x, p.y + 0.4, p.z), 30, 0x3a3028, 14, 0.13, 1.8); Sfx.at('explosion', p, 2.2, { rate: 0.5, rev: 0.7 }); Sfx.at('meteorhit', p, 1.6, { rate: 0.7, rev: 0.6 });
+    Fx.flash(V3(p.x, p.y + 3, p.z), 4200, 0xffb468, 1.7); Fx.flash(V3(p.x, p.y + 0.8, p.z), 900, 0xffe0b0, 9); Fx.puff(V3(p.x, p.y + 1.5, p.z), 0xfff0d0, R * 0.8, R * 2, 0.2, true); Wonder.wave(V3(p.x, p.y + 0.5, p.z), R * 1.6, 0xff8a3c, 0.35);
+    Fx.spark(V3(p.x, p.y + 0.5, p.z), 80, 0xffa040, 25, 0.07, 1.8, 7); Fx.spark(V3(p.x, p.y + 0.4, p.z), 50, 0x3a3028, 18, 0.18, 2.2); Sfx.nuke(p);
     // Stof dat met de drukgolf over de grond wegblaast
     for (let i = 0, n = N(34); i < n; i++) { const a = (i + rand(0.8)) / n * 6.283, v = R * rand(2.9, 4.1); E(V3(p.x + Math.cos(a), gy, p.z + Math.sin(a)), { v: V3(Math.cos(a) * v, rand(0.1, 0.6), Math.sin(a) * v), a: R * 0.09, b: R * rand(0.2, 0.31), l: rand(1.4, 2.3), tn: pool, dr: 2.2, o: 0.9, y: 0.75 }); }
     // Stofkraag die om de voet blijft hangen
     for (let i = 0, n = N(18); i < n; i++) { const a = (i + rand(0.8)) / n * 6.283, v = R * rand(0.5, 1); E(V3(p.x + Math.cos(a) * R * 0.15, gy + 0.3, p.z + Math.sin(a) * R * 0.15), { v: V3(Math.cos(a) * v, rand(0.3, 1), Math.sin(a) * v), a: R * 0.1, b: R * rand(0.2, 0.3), l: rand(2.6, 4), tn: pool > 1 ? 2 : 0.7, dr: 1.7, o: 0.85, y: 0.8 }); }
     if (!o.open) return;
     // Vuurbol aan de voet
-    for (let i = 0; i < N(14); i++) { const a = rand(6.283), v = rand(3, 7) * R / 8; E(V3(p.x, gy + 0.4, p.z), { v: V3(Math.cos(a) * v, rand(0.5, 4), Math.sin(a) * v), a: R * 0.12, b: R * rand(0.24, 0.34), l: rand(0.9, 1.6), h: rand(1.5, 2), hk: 2.2, dr: 3.5 }); }
+    for (let i = 0; i < N(22); i++) { const a = rand(6.283), v = rand(3, 11) * R / 8; E(V3(p.x, gy + 0.4, p.z), { v: V3(Math.cos(a) * v, rand(0.5, 4), Math.sin(a) * v), a: R * 0.12, b: R * rand(0.28, 0.42), l: rand(0.9, 1.7), h: rand(1.5, 2), hk: 2.2, dr: 3.5 }); }
     // Steel
     for (let i = 0, n = N(30); i < n; i++) { let s = (i + 0.5) / n, a = rand(6.283); const w = rand(0.3, 1), z = rand(0.7, 1.4); E(o.p, { a: R * 0.09, b: R * rand(0.15, 0.21), l: rand(3.2, 4.4), h: rand(0.85, 1.35), hk: 1.05, tn: 0.45, o: 0.95, w: rand(-0.5, 0.5), f: (q, dt) => { s = Math.min(1, s + dt * 0.1); a += dt * z; const k = R * (0.1 + 0.2 * (1 - s) ** 3 + 0.08 * s * s) * w; q.p.set(p.x + Math.cos(a) * k, gy + 0.2 + s * this.top(o), p.z + Math.sin(a) * k); } }); }
     // Hoed: een ring die van binnen naar buiten rolt, met een bolle bovenkant
@@ -17215,13 +17215,26 @@ const Nuke = {
   update(dt) {
     for (const o of [...this.list]) {
       o.t += dt; const u = o.g.u, d = o.p.distanceTo(P.pos), F = this.front(o); u.f.value = F; u.a.value = Math.max(0, 1 - o.t / 1.7); u.lit.value = lerp(1.5, 0.45, NIGHT.value); if (o.t > 1.7 && o.g.m.parent) scene.remove(o.g.m);
-      const s = clamp(1.45 - d / 42, 0, 1); if (o.t < 3.4) Fx.shake = Math.max(Fx.shake, 1.2 * s * Math.exp(-0.95 * o.t));
-      if (!o.hit && F >= Math.min(d, o.R * 1.7)) { o.hit = true; if (!P.dead && Game.mode === 'play') { const k = clamp(1.5 - d / (o.R * 2.2), 0, 1); Sfx.at('windblast', P.pos, 0.3 + k, { rate: 0.75 }); if (k > 0) { P.cv[0] += 1.3 * k; P.cv[2] += rand(-1, 1) * 1.8 * k; Pad.vib(k, k, 500); } } }
+      const s = clamp(1.45 - d / 42, 0, 1); if (o.t < 4.2) Fx.shake = Math.max(Fx.shake, 1.85 * s * Math.exp(-0.85 * o.t));
+      if (!o.hit && F >= Math.min(d, o.R * 1.7)) { o.hit = true; if (!P.dead && Game.mode === 'play') { const k = clamp(1.5 - d / (o.R * 2.2), 0, 1); Sfx.at('windblast', P.pos, 0.3 + k, { rate: 0.75 }); if (k > 0) { P.cv[0] += 2.8 * k; P.cv[2] += (Math.random() < 0.5 ? -1 : 1) * rand(2, 3.4) * k; Pad.vib(k, k, 900); } } }
       if (o.t > this.T) { this.list.splice(this.list.indexOf(o), 1); this.pool.push(o.g); }
     }
   },
   clear() { for (const o of this.list) { scene.remove(o.g.m); this.pool.push(o.g); } this.list.length = 0; this.at = null; },
   warm(a) { const g = this.ground(); g.u.a.value = 1; g.u.f.value = 2; g.u.R.value = 2; g.m.position.copy(a); g.m.frustumCulled = false; scene.add(g.m); this.list.push({ p: a.clone(), R: 2, H: 1, t: 0, g, hit: true }); },
+};
+// Eigen geluid: harde klap, tweede klap, diepe dreun en lang gerommel. Gaat om de begrenzer heen en drukt de rest even weg, zodat hij echt boven alles uitkomt
+Synth.make('nuke', 5.2, (d, N) => {
+  const S = Synth; S.noise(d, N, 0, 0.03, 7, 17000, 7000, 900); S.noise(d, N, 0, 0.42, 9, 7000, 130, 30); S.sweep(d, N, 0, 0.4, 5, 190, 42); S.sweep(d, N, 0, 2.6, 4.5, 66, 23);
+  S.noise(d, N, 0.11, 0.6, 7, 3600, 80, 20); S.sweep(d, N, 0.11, 0.55, 3.5, 130, 34); S.drive(d, N, 3.6);
+  for (let i = 0; i < 60; i++) { const t = 0.3 + Math.pow(Math.random(), 1.7) * 3.4; S.noise(d, N, t, rand(0.03, 0.16), rand(0.4, 1.5) * (1 - t / 4.6), rand(500, 3800), 180, 60); }
+  S.noise(d, N, 0.05, 5, 3.2, 700, 55, 0, 0.55); let a = 0, w = 0; for (let i = 0; i < N; i++) { if (i % 1400 === 0) w = rand(0.65, 1.15); a += (w - a) * 0.0012; if (i > SR * 0.5) d[i] *= a; } S.drive(d, N, 1.5);
+}, 2);
+Sfx.nuke = function (p) {
+  const c = this.ctx; if (!c || !this.buf.nuke) return; const s = this.spatial(p), t = c.currentTime + s.d / 340, v = clamp(1.2 - s.d / 75, 0.3, 1) * 0.82, B = this.bus.gain, m = c.createChannelMerger(2), f = c.createBiquadFilter(), g = c.createGain(), h = c.createWaveShaper(); h.curve = this.nkC ||= Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.7) * 0.97); /* verzadigen in plaats van kraken */
+  f.type = 'lowpass'; f.frequency.value = clamp(s.lp * 2.2, 2500, 18000); g.gain.value = v; m.connect(f); f.connect(g); g.connect(h); h.connect(this.master); const r = c.createGain(); r.gain.value = 0.5; h.connect(r); r.connect(this.rev);
+  this.buf.nuke.forEach((b, i) => { const q = c.createBufferSource(), k = c.createGain(); q.buffer = b; q.playbackRate.value = rand(0.95, 1.02); k.gain.value = clamp(1 + (i ? 1 : -1) * s.pan * 0.4, 0.5, 1); q.connect(k); k.connect(m, 0, i); q.start(t); if (i) q.onended = () => { g.disconnect(); h.disconnect(); }; });
+  B.cancelScheduledValues(c.currentTime); B.setTargetAtTime(0.28, t, 0.012); B.setTargetAtTime(1, t + 0.55, 0.5);
 };
 
 </script>
