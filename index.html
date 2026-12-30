@@ -12246,9 +12246,10 @@ function fire() {
     if (!two && Seek.N[tier('pistol')]) Seek.fire(from, tip, base, right, up, Seek.N[tier('pistol')], () => load(0.12, 0.01)); /* kr 0.01: je stuurt ze niet zelf, dus ze doen jou geen pijn */
   }
   else if (P.cur === 'shotgun' && tier('shotgun') > 1) Slug.fire(w, from, base.clone().addScaledVector(right, rand(-1, 1) * spread * 0.2).addScaledVector(up, rand(-1, 1) * spread * 0.2).normalize(), DM);
+  else if (w.rocket && tier(P.cur)) Barrage.fire(gunTip('rocket'), from, base, DM, tier(P.cur));
   else if (w.rocket) {
     const d = base.clone(), wall = rayWorld(from, d, 1);
-    Shots.add({ kind: 'rocket', pos: wall ? from.clone() : from.clone().addScaledVector(d, 0.9).addScaledVector(up, -0.12), vel: d.multiplyScalar(48), mine: true, r: 7 * area(P.cur), dmg: w.dmg * DM, life: 5, src: w.name, up: tier(P.cur) });
+    Shots.add({ kind: 'rocket', pos: wall ? from.clone() : from.clone().addScaledVector(d, 0.9).addScaledVector(up, -0.12), vel: d.multiplyScalar(48), mine: true, r: 7, dmg: w.dmg * DM, life: 5, src: w.name });
   } else {
     const total = new Map(); let missP = null;
     for (let i = 0; i < (w.pellets || 1); i++) {
@@ -16173,10 +16174,10 @@ Sfx.VO.add('zhurt');
 // ---------- Bijzondere krachten van versterkte wapens: windhoos, kouveld, vuurdood en onweer ----------
 const Up = {
   tor: [], fields: [], bq: [], sq: [], tp: [], fp: [],
-  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 1.5 meter explosion', 'Shoots rockets with a 1.5 meter explosion plus 2 homing rockets', 'Shoots rockets with a 1.5 meter explosion plus 4 homing rockets'], rocket: ['Bigger blast that leaves burning ground for 3 seconds', 'Also splits into five small bombs', 'Also sends out a burning shockwave'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], ar: ['Every bullet has a 10% chance to set the enemy and everyone within 1 meter on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 2 meters on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 3 meters on fire'], smg: ['Headshots ricochet to 1 nearby enemy within 5 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 2 nearby enemies within 5 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 4 nearby enemies within 7 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters'], lmg: ['No longer slows you down and every bullet has a 10% chance to freeze an enemy until it shatters', 'Every bullet has a 10% chance to freeze an enemy, chill everyone within 2 meters and shatter them all when it dies', 'Every bullet has a 10% chance to freeze an enemy, chill everyone within 3 meters and shatter them all when it dies'], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
+  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 1.5 meter explosion', 'Shoots rockets with a 1.5 meter explosion plus 2 homing rockets', 'Shoots rockets with a 1.5 meter explosion plus 4 homing rockets'], rocket: ['The rocket climbs 10 meters and splits into 5 rockets that spiral down onto the marked circle, each with a 4 meter explosion', 'The rocket climbs 10 meters and splits into 8 rockets that spiral down onto the marked circle, each with a 4 meter explosion', 'The rocket climbs 10 meters and splits into 12 rockets that spiral down onto the marked circle, each with a 4 meter explosion'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], ar: ['Every bullet has a 10% chance to set the enemy and everyone within 1 meter on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 2 meters on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 3 meters on fire'], smg: ['Headshots ricochet to 1 nearby enemy within 5 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 2 nearby enemies within 5 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 4 nearby enemies within 7 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters'], lmg: ['No longer slows you down and every bullet has a 10% chance to freeze an enemy until it shatters', 'Every bullet has a 10% chance to freeze an enemy, chill everyone within 2 meters and shatter them all when it dies', 'Every bullet has a 10% chance to freeze an enemy, chill everyone within 3 meters and shatter them all when it dies'], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
   // Alleen wapens met gewone kogels krijgen speciale munitie
   el: id => { const w = WEAPONS[id]; return !w.wonder && !w.slam && !w.hole && !w.rocket && !w.beam && !w.mag3; },
-  text(id) { const t = tier(id), w = WEAPONS[id], L = []; if (w.dmg && !w.slam) L.push(`${Math.round((upDmg(id, t) - 1) * 100)}% more damage`); if (w.mag3 && t > 2) L.push('30 shots per magazine and 250 ammo'); else if (w.resUp !== 0) L.push(w.slam ? 'more charges' : `${t * 20}% more ${w.magMax ? '' : 'magazine and '}ammo`); if (this.INFO[id]?.[t - 1]) L.push(this.INFO[id][t - 1].toLowerCase()); if (P.elem[id]) L.push(`${ELEMENTS[P.elem[id]].name.toLowerCase()} rounds${id === 'pistol' || id === 'minigun' && t > 2 ? '' : ' with a 2 meter blast'}`); const s = L.join(', '); return s[0].toUpperCase() + s.slice(1); },
+  text(id) { const t = tier(id), w = WEAPONS[id], L = []; if (w.dmg && !w.slam && id !== 'rocket') L.push(`${Math.round((upDmg(id, t) - 1) * 100)}% more damage`); if (w.mag3 && t > 2) L.push('30 shots per magazine and 250 ammo'); else if (w.resUp !== 0) L.push(w.slam ? 'more charges' : `${t * 20}% more ${w.magMax ? '' : 'magazine and '}ammo`); if (this.INFO[id]?.[t - 1]) L.push(this.INFO[id][t - 1].toLowerCase()); if (P.elem[id]) L.push(`${ELEMENTS[P.elem[id]].name.toLowerCase()} rounds${id === 'pistol' || id === 'minigun' && t > 2 ? '' : ' with a 2 meter blast'}`); const s = L.join(', '); return s[0].toUpperCase() + s.slice(1); },
   ground(p, max = 6) { const h = rayWorld(p, V3(0, -1, 0), max); return h ? p.y - h.t : null; },
   // ---- Cyclone: windhoos ----
   // Per niveau: duur, straal van de zuiging, hoogte, snelheid, tijd in de lucht voor een zombie sterft
@@ -16757,7 +16758,7 @@ const Nades = {
   },
   gone(o) { for (const e of o.fz.keys()) if (e.ice?.hold) Wonder.thaw(e); scene.remove(o.m, o.m.berg); this.ice.splice(this.ice.indexOf(o), 1); this.pool.push(o.m); },
   update(dt) {
-    this.hud(); Curves.update(dt); Meteor.update(dt); Tide.update(dt); Proc.update(dt); for (const o of [...this.ice]) Ghost.run(o, () => this.frost(o, dt));
+    this.hud(); Curves.update(dt); Meteor.update(dt); Tide.update(dt); Proc.update(dt); Barrage.update(dt); for (const o of [...this.ice]) Ghost.run(o, () => this.frost(o, dt));
   },
   frost(o, dt) {
     {
@@ -16769,8 +16770,8 @@ const Nades = {
       this.place(o); if (o.t > this.IS[2].e + 1.45) this.gone(o);
     }
   },
-  clear() { this.baits.length = 0; Curves.clear(); Meteor.clear(); Tide.clear(); Proc.clear(); for (const o of [...this.ice]) this.gone(o); },
-  warm(a) { const g = ['bell', 'spike', 'cluster', 'shard', 'meteor', 'water'].map(k => this.model(k)); g.forEach((o, i) => { o.position.set(a.x + i * 0.4 - 0.2, a.y, a.z); scene.add(o); }); this.wm = g; Meteor.warm(a); Tide.warm(a); Curves.add(a, V3(1, 3, 0), 9, 60, 0.1); this.erupt(a); { const o = this.ice[0]; this.stage(o, 2); o.t = 5; this.place(o); } },
+  clear() { this.baits.length = 0; Curves.clear(); Meteor.clear(); Tide.clear(); Proc.clear(); Barrage.clear(); for (const o of [...this.ice]) this.gone(o); },
+  warm(a) { const g = ['bell', 'spike', 'cluster', 'shard', 'meteor', 'water'].map(k => this.model(k)); g.forEach((o, i) => { o.position.set(a.x + i * 0.4 - 0.2, a.y, a.z); scene.add(o); }); this.wm = g; Meteor.warm(a); Tide.warm(a); Barrage.warm(a); Curves.add(a, V3(1, 3, 0), 9, 60, 0.1); this.erupt(a); { const o = this.ice[0]; this.stage(o, 2); o.t = 5; this.place(o); } },
 };
 // ---------- Gloeiende bogen achter de weggeslingerde granaten: het lint volgt precies de baan ----------
 const Curves = {
@@ -17081,6 +17082,65 @@ const Proc = {
   },
   clear() { for (const e of [...this.rime.keys()]) this.thawRime(e); this.on.length = this.inq.length = 0; for (const o of this.dis) this.free.push(o.M); this.dis.length = 0; },
   warm() { for (const k of ['dode', 'helhond', 'kraai', 'bruut']) { const e = Foes.list.find(q => q.kind === k); if (e) this.body(e, 'f'); } for (const e of Foes.list) if (e.type.undead || e.type.hound) { this.coat(e); const c = this.rime.get(e); if (c) c.u = uTime.value + 99; } },
+};
+
+</script>
+<script>
+'use strict';
+// ---------- Versterkte Inferno: de raket klimt 10 meter, splitst en de delen draaien in een spiraal omlaag op de cirkel ----------
+const Barrage = {
+  N: [0, 5, 8, 12], S: [0, 4, 5.5, 7], /* hoeveel raketten en hoe wijd ze neerkomen */ H: 10, r: 4, K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, up: [], sub: [], rings: [], rq: [], mq: [],
+  // Waar kijk je naar, en waar is daar de grond?
+  aim(from, d) {
+    const e = Foes.ray(from, d, 70)[0], h = rayWorld(from, d, 70); let p = e && (!h || e.t < h.t) ? from.clone().addScaledVector(d, e.t) : h ? from.clone().addScaledVector(d, h.t).addScaledVector(h.n, 0.6) : from.clone().addScaledVector(d, 45);
+    p.x = capX(p.x, 1); p.z = capX(p.z, 1); const y = Up.ground(V3(p.x, p.y + 0.3, p.z), 80); p.y = y ?? 0; return p;
+  },
+  fire(tip, from, d, DM, t) { const to = this.aim(from, d), wall = rayWorld(from, tip.clone().sub(from).normalize(), tip.distanceTo(from) + 0.1), a = rand(6.283); this.launch(wall ? from.clone() : tip, to, t, a, WEAPONS.rocket.dmg * DM * this.K); Net.fx('bar', wall ? from : tip, to, t, a); },
+  launch(p, to, t, a, dmg) {
+    const top = (q, l) => { const h = rayWorld(q, V3(0, 1, 0), l + 0.5); return q.y + (h ? Math.max(0.3, h.t - 0.5) : l); }, Y = Math.max(to.y, p.y - 1.5) + this.H, c = V3(to.x, Math.min(Y, top(V3(to.x, to.y + 0.4, to.z), Y - to.y)), to.z), b = V3(lerp(p.x, to.x, 0.3), Math.min(Y + 1.5, top(p, this.H + 1.5)), lerp(p.z, to.z, 0.3));
+    const l = Math.hypot(to.x - p.x, to.z - p.z), o = { vis: Ghost.cur, p: p.clone(), a: p.clone(), b, c, to, t: 0, T: 0.5 + l / 75, n: this.N[t], S: this.S[t], a0: a, dmg, m: this.mesh(1.8), hurt: false, left: this.N[t], s: 0 }; o.ring = this.ring(to, o.S + 1); this.up.push(o);
+  },
+  mesh(s) { const m = this.mq.pop() || new THREE.Mesh(Shots.geo.rocket, Shots.mat.rocket); m.castShadow = true; m.scale.setScalar(s); m.visible = false; scene.add(m); return m; },
+  drop(m) { scene.remove(m); this.mq.push(m); },
+  ring(p, R) {
+    const o = this.rq.pop() || (() => { const u = { uTime, a: { value: 0 }, k: { value: 0 }, R: { value: 5 } }, m = noAO(new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -5, uniforms: u, vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec2 q; uniform float uTime,a,k,R; void main(){ float r=length(q); if(r>1.) discard; float t=atan(q.y,q.x)/6.28318, m=r*R; float w=max(.035,fwidth(m)*1.2); float o=smoothstep(w*2.,w*.6,abs(m-R+.12)); o+=.7*smoothstep(w*1.5,w*.4,abs(m-R+.42))*step(.4,fract(t*24.+uTime*.35)); float s=min(abs(q.x),abs(q.y))*R; o+=smoothstep(w*1.6,w*.5,s)*step(R-1.2,m)*step(m,R-.12); float c=smoothstep(w*2.,w*.6,abs(m-(1.-k)*(R-.5)))*step(.01,k); float x=(step(abs(q.x*R),.05)+step(abs(q.y*R),.05))*step(m,.6); float f=.012+.05*pow(r,5.)+.04*k*k; gl_FragColor=vec4((vec3(3.2,.42,.07)*(o+c*.8+x*.8)+vec3(3.,.30,.05)*f)*a,1.); }' }))); m.renderOrder = 3; return { m, u }; })();
+    o.u.a.value = 0; o.u.k.value = 0; o.u.R.value = R; o.m.position.set(p.x, p.y + 0.05, p.z); o.m.scale.set(R, 1, R); scene.add(o.m); const q = { o, t: 0, off: 0 }; this.rings.push(q); return q;
+  },
+  // Rook en vuur achter een raket aan, per afgelegde meter zodat het spoor nooit gaten heeft
+  trail(o, a, b, s) {
+    const l = a.distanceTo(b); for (o.s += l; o.s > 0.4 * s; o.s -= 0.4 * s) Fx.puff(b.clone().lerp(a, clamp(o.s / Math.max(l, 0.01), 0, 1)), 0xb8b0a8, 0.2 * s, 0.75 * s, 0.9, false, 0.4); for (let i = 0; i < 3; i++) Fx.puff(b.clone().lerp(a, i / 3), i % 2 ? 0xff5a18 : 0xff9a3c, 0.34 * s, 0.12 * s, 0.5, true, 0.5); Fx.puff(b, 0xffd9a0, 0.5 * s, 0.3 * s, 0.04, true, 0.9);
+  },
+  // Botst het stukje van a naar b ergens op? Geeft de plek
+  bump(a, b, foes) { const d = b.clone().sub(a), l = d.length(); if (l < 1e-4) return null; d.divideScalar(l); const h = rayWorld(a, d, l + 0.08), e = foes ? Foes.ray(a, d, h ? h.t : l + 0.1)[0] : null; return e ? a.clone().addScaledVector(d, e.t) : h ? a.clone().addScaledVector(d, Math.max(0, h.t - 0.1)) : null; },
+  split(o) {
+    const p = o.p, W = Fx; this.drop(o.m); W.flash(p, 260, 0xff9040, 6); W.puff(p, 0xffd090, 0.6, 2.2, 0.12, true); W.spark(p, 26, 0xffa040, 9, 0.035, 0.6, 5); for (let i = 0; i < 6; i++) W.puff(p.clone().add(V3(rand(-0.4, 0.4), rand(-0.3, 0.3), rand(-0.4, 0.4))), 0x6a625c, 0.4, rand(1.2, 1.9), rand(0.6, 1), false, 0.4); Sfx.at('boomS', p, 1, { rate: 1.25 }); Sfx.at('meteorfall', V3(o.to.x, o.to.y + 3, o.to.z), 0.8, { delay: 0, rate: 0.8 });
+    for (let i = 0; i < o.n; i++) this.sub.push({ o, vis: o.vis, p: p.clone(), c: p.clone(), i, a: o.a0 + i * 2.39996, R: o.S * Math.sqrt((i + 0.5) / o.n), t: 0, T: 1.05 + 0.65 * i / o.n, off: V3(), v: V3(0, -1, 0), m: this.mesh(1.5), s: 0 });
+  },
+  // Plek op de spiraal: eerst uitwaaieren, dan draaiend naar zijn eigen plek in de cirkel
+  at(s, u) { const o = s.o, a = s.a - 7.5 * (1 - u), w = s.R * u + 1.7 * Math.sin(Math.PI * Math.min(1, u)), k = Math.min(1, u * 1.6), y = lerp(s.c.y, o.to.y, Math.pow(u, 1.5)); return V3(lerp(s.c.x, o.to.x, k) + Math.cos(a) * w + s.off.x, y, lerp(s.c.z, o.to.z, k) + Math.sin(a) * w + s.off.z); },
+  // Binnen 4 meter van een vijand buigt hij een beetje bij
+  home(s, dt) { let b = null, bl = this.HOME; for (const e of Foes.list) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = m.distanceTo(s.p); if (l < bl) { bl = l; b = m; } } if (!b) return; const x = b.x - s.p.x, z = b.z - s.p.z, l = Math.hypot(x, z); if (l > 0.05) { const k = Math.min(l, 9 * dt) / l; s.off.x += x * k; s.off.z += z * k; } },
+  boom(s, p) {
+    const o = s.o; this.drop(s.m); this.sub.splice(this.sub.indexOf(s), 1); if (--o.left <= 0) o.ring.off = 0.001; if (s.vis) return; /* de knal van de ander komt apart binnen */
+    const near = !o.hurt && p.distanceTo(P.pos) < this.r + 1; if (near) o.hurt = true; explode(p, this.r, o.dmg, { mine: true, src: WEAPONS.rocket.name, shk: 0.3, kr: near ? this.r : 0.01 }); /* een salvo doet jou hooguit een keer pijn */
+  },
+  // Knal van de ander: zijn raket die hier nog vliegt moet weg
+  land(p) { let b = null, bl = 5; for (const s of this.sub) if (s.vis) { const l = s.p.distanceTo(p); if (l < bl) { bl = l; b = s; } } if (b) this.boom(b, p); return !!b; },
+  update(dt) {
+    for (const o of [...this.up]) {
+      const a = o.p.clone(); o.t += dt; const u = Math.min(1, o.t / o.T), k = u * (1.35 - 0.35 * u), q = 1 - k; o.p.set(0, 0, 0).addScaledVector(o.a, q * q).addScaledVector(o.b, 2 * q * k).addScaledVector(o.c, k * k); const h = this.bump(a, o.p, false); if (h) o.p.copy(h);
+      o.m.position.copy(o.p); if (o.p.distanceToSquared(a) > 1e-6) o.m.lookAt(o.p.clone().multiplyScalar(2).sub(a)); o.m.visible = o.t > 0.03; this.trail(o, a, o.p, 1.3); if (h || u >= 1) { this.up.splice(this.up.indexOf(o), 1); Ghost.run(o, () => this.split(o)); }
+    }
+    for (const s of [...this.sub]) {
+      const a = s.p.clone(); s.t += dt; const u = s.t / s.T; if (u > 0.3 && !s.vis) this.home(s, dt); let b = u < 1 ? this.at(s, u) : a.clone().addScaledVector(s.v, dt); if (u < 1 && dt > 0) s.v.copy(b).sub(a).divideScalar(dt); const h = this.bump(a, b, !s.vis); if (h) b = h; s.p.copy(b);
+      s.m.position.copy(b); if (b.distanceToSquared(a) > 1e-6) s.m.lookAt(b.clone().multiplyScalar(2).sub(a)); s.m.visible = true; this.trail(s, a, b, 1); if (h || s.t > s.T + 1) this.boom(s, b);
+    }
+    for (const q of [...this.rings]) { q.t += dt; if (q.off) q.off += dt; q.o.u.a.value = Math.min(1, q.t * 8) * (q.off ? Math.max(0, 1 - q.off * 4) : 1); const o = this.up.find(x => x.ring === q); q.o.u.k.value = o ? 0 : clamp((q.k = (q.k || 0) + dt) / 1.35, 0, 0.98); if (q.off > 0.25) this.unring(q); }
+  },
+  unring(q) { scene.remove(q.o.m); this.rq.push(q.o); this.rings.splice(this.rings.indexOf(q), 1); },
+  clear() { for (const o of [...this.up, ...this.sub]) this.drop(o.m); this.up.length = this.sub.length = 0; for (const q of [...this.rings]) this.unring(q); },
+  warm(a) { this.ring(a, 2); const q = this.rings.at(-1); q.o.u.a.value = 1; q.o.m.frustumCulled = false; const m = this.mesh(1); m.visible = true; m.position.copy(a); Nades.wm.push(m); },
 };
 
 </script>
@@ -18085,7 +18145,7 @@ const Net = {
       case 'up': if (G) Revive.up(); return;
       case 'p': if (Dead.kinds[d.id] && G) Dead.take(d.id, true); return;
       case 'bh': { const p = this.vec(d.p); if (G && p && Hole.list.length < 6) Hole.mate(p, n(d.r, 1, 30), n(d.l, 1, 6)); return; }
-      case 'x': { const p = this.vec(d.p); if (G && p) { const r = n(d.r, 0.5, 45), k = n(d.k ?? 1, 0, 1); Ghost.land(p); Fx.boom(p, r, k); Shock.blast(p, Math.min(r, 14), k); } return; }
+      case 'x': { const p = this.vec(d.p); if (G && p) { const r = n(d.r, 0.5, 45), k = n(d.k ?? 1, 0, 1); if (!Barrage.land(p)) Ghost.land(p); Fx.boom(p, r, k); Shock.blast(p, Math.min(r, 14), k); } return; }
       case 'fx': if (G) Ghost.take(d); return;
       case 'o': if (G) { const h = P.lastHurt, s = this.str(d.s); hurtPlayer(n(d.d, 0, 500), this.vec(d.p), s); if (s === TYPES.kraai.name && !P.dead) P.lastHurt = Math.max(P.lastHurt, h); } return;
       case 'v': { const v = this.vec(d.v); if (G && v && !P.dead) P.vel.copy(v); return; }
@@ -18235,6 +18295,7 @@ const Ghost = {
       frag: () => q && Shots.add({ kind: 'grenade', pos: p, vel: q, grav: 16, mine: true, r: 7, dmg: 0, life: n(r, 0.1, 3), src: '' }),
       rk: () => q && Shots.add({ kind: 'rocket', scale: r || 1, mini: r > 0 && r < 0.9, pos: r > 0 && r < 0.9 && Net.a && Net.a.pos.distanceTo(p) < 3 ? Foes.muzzle(Net.a) : p, /* bij de ander uit de loop van zijn pistool */ vel: q, mine: true, r: 3, dmg: 0, life: x ? 2.5 : 5, src: '', seek: !!x, ft: Seek.FT, nid: Math.max(0, x | 0) }),
       pr: () => { if (Proc.inq.length < 60) Proc.inq.push({ i: n(x, 0, 1e9) | 0, r: r | 0 }); },
+      bar: () => q && Barrage.up.length < 8 && Barrage.launch(p, q, clamp(r | 0, 1, 3), n(x, -10, 10), 0),
       inf: () => Up.inferno({ up: clamp(r | 0, 1, 3), pos: p, dmg: 0, src: '' }),
       bell: () => { Nades.toll(p, r); Fx.boom(p, r); Shock.blast(p, 14); },
       slam: () => q && Hammer.slam(p, 1, r, n(x, -1e4, 1e4), q),
