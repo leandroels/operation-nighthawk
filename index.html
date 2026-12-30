@@ -17223,19 +17223,43 @@ const Nuke = {
   clear() { for (const o of this.list) { scene.remove(o.g.m); this.pool.push(o.g); } this.list.length = 0; this.at = null; },
   warm(a) { const g = this.ground(); g.u.a.value = 1; g.u.f.value = 2; g.u.R.value = 2; g.m.position.copy(a); g.m.frustumCulled = false; scene.add(g.m); this.list.push({ p: a.clone(), R: 2, H: 1, t: 0, g, hit: true }); },
 };
-// Eigen geluid: harde klap, tweede klap, diepe dreun en lang gerommel. Gaat om de begrenzer heen en drukt de rest even weg, zodat hij echt boven alles uitkomt
-Synth.make('nuke', 5.2, (d, N) => {
-  const S = Synth; S.noise(d, N, 0, 0.03, 7, 17000, 7000, 900); S.noise(d, N, 0, 0.42, 9, 7000, 130, 30); S.sweep(d, N, 0, 0.4, 5, 190, 42); S.sweep(d, N, 0, 2.6, 4.5, 66, 23);
-  S.noise(d, N, 0.11, 0.6, 7, 3600, 80, 20); S.sweep(d, N, 0.11, 0.55, 3.5, 130, 34); S.drive(d, N, 3.6);
-  for (let i = 0; i < 60; i++) { const t = 0.3 + Math.pow(Math.random(), 1.7) * 3.4; S.noise(d, N, t, rand(0.03, 0.16), rand(0.4, 1.5) * (1 - t / 4.6), rand(500, 3800), 180, 60); }
-  S.noise(d, N, 0.05, 5, 3.2, 700, 55, 0, 0.55); let a = 0, w = 0; for (let i = 0; i < N; i++) { if (i % 1400 === 0) w = rand(0.65, 1.15); a += (w - a) * 0.0012; if (i > SR * 0.5) d[i] *= a; } S.drive(d, N, 1.5);
-}, 2);
-Sfx.nuke = function (p) {
-  const c = this.ctx; if (!c || !this.buf.nuke) return; const s = this.spatial(p), t = c.currentTime + s.d / 340, v = clamp(1.2 - s.d / 75, 0.3, 1) * 0.82, B = this.bus.gain, m = c.createChannelMerger(2), f = c.createBiquadFilter(), g = c.createGain(), h = c.createWaveShaper(); h.curve = this.nkC ||= Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.7) * 0.97); /* verzadigen in plaats van kraken */
-  f.type = 'lowpass'; f.frequency.value = clamp(s.lp * 2.2, 2500, 18000); g.gain.value = v; m.connect(f); f.connect(g); g.connect(h); h.connect(this.master); const r = c.createGain(); r.gain.value = 0.5; h.connect(r); r.connect(this.rev);
-  this.buf.nuke.forEach((b, i) => { const q = c.createBufferSource(), k = c.createGain(); q.buffer = b; q.playbackRate.value = rand(0.95, 1.02); k.gain.value = clamp(1 + (i ? 1 : -1) * s.pan * 0.4, 0.5, 1); q.connect(k); k.connect(m, 0, i); q.start(t); if (i) q.onended = () => { g.disconnect(); h.disconnect(); }; });
-  B.cancelScheduledValues(c.currentTime); B.setTargetAtTime(0.28, t, 0.012); B.setTargetAtTime(1, t + 0.55, 0.5);
+// Eigen geluid "Doomsday": vijf klappen door elkaar, scheurend, met lang gerommel. Vaste reeks toeval, dus altijd precies hetzelfde. Links en rechts apart
+Nuke.sound = () => {
+  const TAU = 6.283185307; let seed = 144; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, R = (a, b) => a + (b - a) * rnd(), buf = s => [new Float32Array(s * SR | 0), new Float32Array(s * SR | 0)], ex = (a, k) => t => a * Math.exp(-t * k), fall = (a, b, k) => t => b + (a - b) * Math.exp(-t * k);
+  function noise(o, t0, dur, amp, fc, hp = 25, wide = 0.7) {
+    const s = t0 * SR | 0, n = Math.min(o[0].length - s, dur * SR | 0), st = [0, 1].map(() => [0, 0, 0, 0, 0, 0]); let a = 0, g = 0;
+    for (let i = 0; i < n; i++) { if (i % 16 === 0) { a = 1 - Math.exp(-TAU * Math.min(16000, fc(i / SR)) / SR); g = amp(i / SR); } const m = rnd() * 2 - 1;
+      for (let c = 0; c < 2; c++) { const x = m * (1 - wide) + (rnd() * 2 - 1) * wide, q = st[c]; q[0] += a * (x - q[0]); q[1] += a * (q[0] - q[1]); q[2] += a * (q[1] - q[2]); const h = 1 - Math.exp(-TAU * hp / SR); q[4] += h * (q[2] - q[4]); o[c][s + i] += (q[2] - q[4]) * g / Math.sqrt(a + 0.002) * Math.min(1, i / 10); } }
+  }
+  function sub(o, t0, dur, amp, f0, f1, k) { let p = 0; const s = t0 * SR | 0; for (let i = 0; i < dur * SR && s + i < o[0].length; i++) { const t = i / SR; p += (f1 + (f0 - f1) * Math.exp(-t * k)) / SR; const v = Math.sin(TAU * p) * amp * Math.exp(-t * 4.2 / dur) * Math.min(1, i / 40); o[0][s + i] += v; o[1][s + i] += v; } }
+  function shock(o, t0, amp, ms) { const s = t0 * SR | 0, T = ms / 1000 * SR; for (let i = 0; i < T * 9 && s + i < o[0].length; i++) { const v = amp * (1 - i / T) * Math.exp(-i / T); o[0][s + i] += v; o[1][s + i] += v; } }
+  function grains(o, t0, t1, n, amp, f0, f1, bias = 1.8) { for (let k = 0; k < n; k++) { const u = Math.pow(rnd(), bias), t = t0 + (t1 - t0) * u, d = R(0.008, 0.07), f = f0 * Math.pow(f1 / f0, u) * R(0.4, 2.2), g = amp * (1 - u) ** 1.2 * R(0.2, 1) ** 2, pan = rnd(), s = t * SR | 0, a = 1 - Math.exp(-TAU * Math.min(15000, f) / SR); let l = 0, l2 = 0; for (let i = 0; i < d * 4 * SR && s + i < o[0].length; i++) { l += a * (rnd() * 2 - 1 - l); l2 += a * (l - l2); const v = l2 / Math.sqrt(a) * g * Math.exp(-i / (d * SR)); o[0][s + i] += v * Math.sqrt(1 - pan); o[1][s + i] += v * Math.sqrt(pan); } } }
+  function space(o, wet, secs, dark) {
+    const n = o[0].length, src = o.map(d => d.slice()); for (const [t, g, f] of [[0.09, 0.4, 3000], [0.21, 0.34, 1900], [0.37, 0.3, 1300], [0.58, 0.24, 900], [0.9, 0.18, 650], [1.35, 0.12, 480]]) for (let c = 0; c < 2; c++) { const k = (t + c * 0.013) * SR | 0, a = 1 - Math.exp(-TAU * f / SR); let l = 0; for (let i = k; i < n; i++) { l += a * (src[1 - c][i - k] - l); o[c][i] += l * g * wet * 2; } }
+    const D = [1687, 1931, 2293, 2647, 3001, 3413, 3907, 4481], L = D.map(d => new Float32Array(d)), P = D.map(() => 0), F = D.map(() => 0), G = D.map(d => Math.pow(0.001, d / SR / secs)), a = 1 - Math.exp(-TAU * dark / SR);
+    for (let i = 0; i < n; i++) { let s = 0; const v = D.map((d, j) => { F[j] += a * (L[j][P[j]] - F[j]); const x = F[j] * G[j]; s += x; return x; }); s *= 0.25; for (let j = 0; j < 8; j++) { L[j][P[j]] = v[j] - s + src[j & 1][i] * 0.35; P[j] = (P[j] + 1) % D[j]; } o[0][i] += (v[0] + v[2] + v[4] + v[6]) * wet; o[1][i] += (v[1] + v[3] + v[5] + v[7]) * wet; }
+  }
+  function finish(o, drive, even, fade) {
+    const n = o[0].length; let pk = 0; for (const d of o) { let l = 0; for (let i = 0; i < n; i++) { l += 0.0028 * (d[i] - l); d[i] -= l; pk = Math.max(pk, Math.abs(d[i])); } } let e = 0; const g = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = Math.max(Math.abs(o[0][i]), Math.abs(o[1][i])) / pk; e += (x > e ? 0.02 : 0.00012) * (x - e); g[i] = Math.pow(Math.max(e, 0.004), -even) / pk; }
+    let m = 0; for (const d of o) for (let i = 0; i < n; i++) { const t = i / n; d[i] = Math.tanh(d[i] * g[i] * drive) * (t > fade ? Math.cos((t - fade) / (1 - fade) * 1.5708) ** 2 : 1); m = Math.max(m, Math.abs(d[i])); } for (const d of o) for (let i = 0; i < n; i++) d[i] *= 0.97 / m; return o;
+  }
+  const o = buf(10); [[0, 1], [0.13, 0.8], [0.31, 1.05], [0.62, 0.8], [1.05, 0.65]].forEach(([t, g], i) => { shock(o, t, 6 * g, 1.1 + i * 0.4); noise(o, t, 2.6, ex(2.6 * g, 2.4), fall(8000 / (1 + i * 0.5), 190, 4), 32); sub(o, t, 1.9, 3.2 * g, 130 - i * 14, 28, 7); }); grains(o, 0.02, 5.5, 900, 2.4, 3400, 380, 1.5); noise(o, 0, 10, ex(2, 0.42), fall(420, 60, 0.6), 22, 0.4); space(o, 0.38, 5.2, 800); return finish(o, 3.8, 0.4, 0.55);
 };
+{ const f = Synth.extra6; Synth.extra6 = () => { f(); Synth.lib.nuke = Nuke.sound(); }; }
+// Gaat om de begrenzer heen en drukt de rest even weg, zodat hij echt boven alles uitkomt
+Sfx.nuke = function (p) {
+  const c = this.ctx; if (!c || !this.buf.nuke) return; this.nkT = performance.now(); const s = this.spatial(p), t = c.currentTime + s.d / 340, B = this.bus.gain, m = c.createChannelMerger(2), g = c.createGain();
+  g.gain.value = clamp(1.2 - s.d / 90, 0.5, 1) * 0.94; m.connect(g); g.connect(this.master);
+  this.buf.nuke.forEach((b, i) => { const q = c.createBufferSource(), k = c.createGain(); q.buffer = b; k.gain.value = clamp(1 + (i ? 1 : -1) * s.pan * 0.4, 0.6, 1); q.connect(k); k.connect(m, 0, i); q.start(t); if (i) q.onended = () => g.disconnect(); });
+  B.cancelScheduledValues(c.currentTime); B.setTargetAtTime(0.07, c.currentTime, 0.02); B.setTargetAtTime(1, t + 1.3, 0.7);
+};
+{ const f = Sfx.explosion; Sfx.explosion = function (p) { if (performance.now() - (this.nkT || -1e3) > 30) f.call(this, p); }; } // de gewone knal van dezelfde bom niet er doorheen
+// Zacht plafond aan het eind: tot 0,8 verandert er niets, daarboven rond hij pieken af in plaats van te kraken
+{ const f = Sfx.init; Sfx.init = function () {
+  const nieuw = !this.ctx; f.call(this); const c = this.ctx; if (!nieuw || !c) return; const a = c.createGain(), s = this.top = c.createWaveShaper(); a.gain.value = 0.4; s.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 2.5, y = Math.abs(x); return Math.sign(x) * (y < 0.8 ? y : 0.8 + 0.18 * Math.tanh((y - 0.8) / 0.18)); });
+  this.master.disconnect(); this.master.connect(a); a.connect(s); s.connect(c.destination);
+}; }
 
 </script>
 <script>
