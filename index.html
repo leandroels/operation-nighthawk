@@ -16523,13 +16523,13 @@ const Slug = {
 'use strict';
 // ---------- Clustergranaat: elke ontploffing laat een stilstaande windhoos achter. Eerst vuur (enorm), dan ijs, dan bliksem. Staan ze er allemaal, dan smelten ze samen tot een reus van vuur, ijs en onweer ----------
 const Twist = {
-  L: [], G: [], MAX: 66, T: [8, 7.5, 6.5, 5.65], R: [4.5, 3, 2.3, 10.3], H: [9, 6, 4, 32],
+  L: [], G: [], MAX: 66, T: [8, 7.5, 6.5, 5.15], R: [4.5, 3, 2.3, 10.3], H: [9, 6, 4, 32],
   // Groei per trap (vuur alleen, met ijs, met bliksem): straal en hoogte van vuur en ijs; de bliksem groeit vanzelf door
   GR: [[4.5, 6, 7.6], [0, 3, 4.2]], GH: [[9, 14, 21], [0, 6, 11]],
   // Schade als deel van het volle leven per seconde: de kleintjes SD, de reus GD; bij bazen SB en GB (samen met de klap nooit boven Nades.LM)
-  SD: 0.1, GD: 1, SB: 0.01, GB: 0.054,
+  SD: 0.1, GD: 1, SB: 0.01, GB: 0.059,
   // Samensmelten: MW na de eerste bliksemhoos begint het (MA na de eerste klap als er geen bliksem komt), MD duurt het; de reus doet DT seconden schade
-  MW: 0.5, MA: 2.9, MD: 1, DT: 4.8, TK: 0.1, /* TK: tijd tussen twee tikken, van klein en groot */ BT: 5.2, BD: 3000, // BT: dan knalt hij naar buiten uiteen, met BD schade
+  MW: 1, MA: 3.4, MD: 1, DT: 4.3, TK: 0.1, /* TK: tijd tussen twee tikken, van klein en groot */ BT: 4.7, BD: 3000, // BT: dan knalt hij naar buiten uiteen, met BD schade
   make() {
     const c = new THREE.CylinderGeometry(1, 1, 1, 34, 36, true).translate(0, 0.5, 0), g = new THREE.InstancedBufferGeometry(); g.index = c.index; g.setAttribute('position', c.attributes.position); g.setAttribute('uv', c.attributes.uv); const at = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.MAX * 8), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }; this.P = at('aP'); this.A = at('aA'); g.instanceCount = 0;
     // aP = plek en straal, aA = hoogte, toeval, sterkte, soort (0 vuur, 1 ijs, 2 bliksem, 3 alles; +4 = binnenste laag)
@@ -16577,6 +16577,9 @@ const Twist = {
   },
   // Getekende maat tijdens het groeien; daarna telt weer de gewone
   size: o => o.mg && o.mg.vw && (!o.k || o.t < 0.75) ? o.mg : null,
+  // IJs en bliksem zwellen op terwijl ze het vuur in draaien en vervagen pas binnenin: [breedte, hoogte] keer hun eigen maat. Alleen beeld
+  SW: [0, [2.5, 2], [2.8, 3]],
+  puffUp(o) { if (!o.mu || !o.k || o.k > 2) return null; const e = 1 - (1 - o.mu) ** 2, [w, h] = this.SW[o.k]; return [1 + (w - 1) * e, Math.min(1 + (h - 1) * e, Math.max(1, o.cl / o.h))]; },
   rise(o) { o.in = new Set(); o.n = 0; o.dk = 0.3; o.nk = 0; o.lt = 0; const near = this.nr(o), c = V3(o.p.x, o.p.y + 3, o.p.z); Sfx.at('gasburst', c, 1.6, { rate: 0.45 }); Sfx.at('thunder', c, 1.5, { rate: 0.8 }); Sfx.at('freeze', c, 1, { rate: 0.5 }); Mood.bolt = Math.max(Mood.bolt, near); Fx.shake = Math.max(Fx.shake, 0.9 * near); Fx.flash(c, 1300, 0xffc890, 3); Wonder.wave(o.p, o.R, 0x9ac8ff, 0.5); },
   nr: o => clamp(1.25 - o.p.distanceTo(P.pos) / 40, 0, 1),
   // Midden en straal van de reus op hoogte y (0 tot 1), gelijk aan de shader
@@ -16646,11 +16649,11 @@ const Twist = {
   update(dt) {
     const L = this.L; if (!this.m || !L.length && !this.G.length && !this.m.visible) return; for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) >= this.T[L[i].k]) { const o = L[i]; L.splice(i, 1); if (o.k > 2) this.fall(o); } this.merge(dt);
     // Verste eerst, zodat ze goed over elkaar heen vallen
-    const C = camera.position; for (const o of L) o.d = o.p.distanceToSquared(C); L.sort((a, b) => b.d - a.d); let n = 0; for (const o of L) { const z = this.size(o), a = z ? Math.max(0.03, o.k ? smooth(Math.min(1, o.t / 0.4)) : this.pw(o)) : this.pw(o), W = z ? z.vw / (0.35 + 0.65 * a) : o.k > 2 ? this.wide(o) * (1 + 1.3 * this.bu(o)) : o.R, Y = z ? z.vh / a : o.h; for (const q of o.k !== 2 ? [4, 0] : [0]) { this.P.setXYZW(n, o.p.x, o.p.y, o.p.z, W); this.A.setXYZW(n++, Y * (q ? 0.94 : 1), o.s + q, a, o.k + q); } } this.m.geometry.instanceCount = n; this.m.visible = n > 0; this.P.needsUpdate = this.A.needsUpdate = true; if (!n) return;
+    const C = camera.position; for (const o of L) o.d = o.p.distanceToSquared(C); L.sort((a, b) => b.d - a.d); let n = 0; for (const o of L) { const z = this.size(o), a = z ? Math.max(0.03, o.k ? smooth(Math.min(1, o.t / 0.4)) : this.pw(o)) : this.pw(o), g = this.puffUp(o), b = g ? smooth(Math.min(1, o.t / 0.45)) : 0, W = g ? o.R * g[0] * (0.35 + 0.65 * b) / (0.35 + 0.65 * a) : z ? z.vw / (0.35 + 0.65 * a) : o.k > 2 ? this.wide(o) * (1 + 1.3 * this.bu(o)) : o.R, Y = g ? o.h * g[1] * b / Math.max(0.03, a) : z ? z.vh / a : o.h; for (const q of o.k !== 2 ? [4, 0] : [0]) { this.P.setXYZW(n, o.p.x, o.p.y, o.p.z, W); this.A.setXYZW(n++, Y * (q ? 0.94 : 1), o.s + q, a, o.k + q); } } this.m.geometry.instanceCount = n; this.m.visible = n > 0; this.P.needsUpdate = this.A.needsUpdate = true; if (!n) return;
     const near = k => { let b = null; for (const o of L) if (o.k === k) b = o; return b; }; for (const k of [0, 1, 2]) { const o = near(k); if (o) Sfx.hum('twist' + k, ['firejet', 'icejet', 'tornado'][k], o.p, [0.75, 0.4, 0.5][k] * this.pw(o), [0.6, 0.8, 1.25][k]); }
     const big = L.find(o => !o.k); if (big) { Sfx.hum('twistw', 'tornado', big.p, 0.9 * this.pw(big), 0.85, 1.6); Fx.shake = Math.max(Fx.shake, clamp(0.2 - big.p.distanceTo(P.pos) / 70, 0, 0.18) * this.pw(big)); }
     for (const o of L.filter(o => o.k > 2)) Ghost.run(o, () => this.giant(o, dt)); const crowd = Math.max(1, L.length / 8); for (const o of L) if (o.k < 3 && (o.f -= dt) <= 0) {
-      const a = this.pw(o), g = rand(6.283), y = Math.random(), r = o.R * 0.72 * (0.3 + 0.7 * Math.pow(y, 1.3)), q = V3(o.p.x + Math.cos(g) * r, o.p.y + 0.15 + y * o.h * 0.8, o.p.z + Math.sin(g) * r), v = V3(Math.sin(g) * 6, rand(1, 3), -Math.cos(g) * 6);
+      const a = this.pw(o), [gw, gh] = this.puffUp(o) || [1, 1], g = rand(6.283), y = Math.random(), r = o.R * gw * 0.72 * (0.3 + 0.7 * Math.pow(y, 1.3)), q = V3(o.p.x + Math.cos(g) * r, o.p.y + 0.15 + y * o.h * gh * 0.8, o.p.z + Math.sin(g) * r), v = V3(Math.sin(g) * 6, rand(1, 3), -Math.cos(g) * 6);
       if (!o.k) { o.f = 0.03 * crowd; if (Math.random() < 0.55) Blast.emit(V3(o.p.x + Math.cos(g) * o.R * 0.35, o.p.y + 0.3, o.p.z + Math.sin(g) * o.R * 0.35), { v: v.clone().setY(rand(3, 7)), a: 0.5, b: rand(0.9, 1.6) * a, l: rand(0.5, 0.9), h: rand(0.9, 1.4), hk: 2.2, dr: 1.2, w: rand(-2, 2), o: 0.8 }); else Fx.spark(q, 2, 0xff8a28, 6, 0.045, 0.9, 6); if (Math.random() < 0.15) Fx.flash(V3(o.p.x, o.p.y + 2, o.p.z), 160, 0xff6a1c, 7); }
       else if (o.k === 1) { o.f = 0.07 * crowd; if (Math.random() < 0.5) Fx.puff(q, 0xd4efff, 0.3, 1.2, 0.7, false, 0.25 * a, v); else Fx.spark(q, 2, 0xd0f2ff, 4, 0.04, 0.8, 3); }
       else { o.f = 0.16 * crowd; const h = V3(o.p.x + rand(-0.3, 0.3), o.p.y + rand(0.1, 0.5) * o.h, o.p.z + rand(-0.3, 0.3)); Hammer.world.add(q, h, { w: 0.045, life: 0.14, jag: 0.16, br: 1 }); if (Math.random() < 0.12) { Fx.flash(q, 60, 0x6ab4ff, 9); Sfx.at('zap', q, 0.25, { rate: rand(1.1, 1.4) }); } }
