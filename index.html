@@ -12469,10 +12469,24 @@ function updatePlayer(dt) {
 }
 
 // ---------- Projectielen ----------
+// Raketten: gedraaide romp met banden, vinnen en straalpijp; neus naar +z, een halve meter lang. De bom is dik, met strepen en een ring om de staart
+const RocketGeo = big => {
+  const L = [], C = x => new THREE.Color(x), add = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const q = typeof c === 'function' ? c(g.attributes.position, i) : C(c); a.set([q.r * 0.42, q.g * 0.42, q.b * 0.42], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); L.push(g); };
+  const turn = (P, n = 18) => new THREE.LatheGeometry(P.map(([z, r]) => new THREE.Vector2(r, z)), n).rotateX(Math.PI / 2), band = (z0, z1, r, c) => add(turn([[z0, r], [z1, r]]), c);
+  if (big) {
+    const R = 0.108; add(turn([[-0.2, 0.05], [-0.13, 0.085], [-0.05, R], [0.1, R]], 28), 0x3c4430); add(turn(Array.from({ length: 11 }, (_, i) => [0.1 + 0.15 * Math.sin(i / 10 * 1.5708), R * Math.cos(i / 10 * 1.5708)]), 28), 0xa82014); band(0.085, 0.112, R + 0.0025, 0xb8bcc0); band(-0.05, -0.035, R + 0.002, 0xb8bcc0);
+    { const g = turn([[-0.022, R + 0.002], [0.04, R + 0.002]], 48).toNonIndexed(); add(g, (p, i) => { const j = i - i % 3, x = (p.getX(j) + p.getX(j + 1) + p.getX(j + 2)) / 3, y = (p.getY(j) + p.getY(j + 1) + p.getY(j + 2)) / 3; return C(Math.floor((Math.atan2(y, x) / 6.2832 + 0.5) * 48 / 3 + 0.01) % 2 ? 0x14130f : 0xf0a810); }); }
+    add(turn([[-0.25, 0.062], [-0.19, 0.04]]), 0x1c1c1e); for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.085, 0.007, 0.12).translate(0.092, 0, -0.18).rotateZ(i * Math.PI / 2 + 0.785), 0x2b3024); for (const r of [0.13, 0.136]) add(turn([[-0.235, r], [-0.175, r]], 28), 0x8f1c12);
+  } else {
+    const R = 0.036; add(turn([[-0.2, R * 0.86], [-0.17, R], [0.1, R]]), 0x8d9298); add(turn([[0.1, R], [0.15, 0.033], [0.2, 0.022], [0.24, 0.008], [0.25, 0]]), 0xc22a16); band(0.07, 0.1, R + 0.0015, 0x1a1a1c); band(0.035, 0.05, R + 0.0015, 0xf0a810); band(-0.15, -0.09, R + 0.0015, 0xa82418);
+    add(turn([[-0.25, 0.034], [-0.2, 0.02]]), 0x1c1c1e); for (let i = 0; i < 4; i++) { const s = new THREE.Shape(); s.moveTo(0.03, -0.08); s.lineTo(0.09, -0.19); s.lineTo(0.09, -0.24); s.lineTo(0.03, -0.215); add(new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false }).translate(0, 0, -0.003).rotateX(Math.PI / 2).rotateZ(i * Math.PI / 2), 0x34383c); }
+  }
+  return ADD.mergeGeometries(L);
+};
 const Shots = {
   list: [], geo: {
-    rocket: new THREE.CylinderGeometry(0.02, 0.07, 0.5, 8).rotateX(Math.PI / 2), grenade: new THREE.SphereGeometry(0.075, 10, 8), fire: new THREE.SphereGeometry(0.13, 10, 8),
-  }, mat: { rocket: std(0xb03020, null, 0.5), grenade: std(0x2f3a22, null, 0.7), fire: new THREE.MeshBasicMaterial({ color: 0xff8020 }) },
+    rocket: RocketGeo(false), bomb: RocketGeo(true), grenade: new THREE.SphereGeometry(0.075, 10, 8), fire: new THREE.SphereGeometry(0.13, 10, 8),
+  }, mat: { rocket: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.45, side: THREE.DoubleSide, emissive: 0x0c0502 }), grenade: std(0x2f3a22, null, 0.7), fire: new THREE.MeshBasicMaterial({ color: 0xff8020 }) },
   add(s) { s.vis ??= Ghost.cur; if (s.kind === 'rocket' && s.mine && !s.vis) Net.fx('rk', s.pos, s.vel, s.scale || 1, s.seek ? s.tg?.nid || -1 : 0); s.mesh = new THREE.Mesh(this.geo[s.kind], this.mat[s.kind]); if (s.kind === 'grenade') { if (s.model) s.mesh = s.model(); else if (s.flash) s.mesh = Flash.mesh(); else { s.mesh = Assets.group('stick_grenade'); s.mesh.scale.setScalar(0.9); } s.spin = rand(8, 14); } s.mesh.castShadow = true; if (s.scale) s.mesh.scale.setScalar(s.scale); scene.add(s.mesh); s.mesh.position.copy(s.pos); s.t = 0; if (s.wait) s.mesh.visible = false; this.list.push(s); if (s.foe) Net.bomb(s); },
   clear() { Hole.clear(); Hammer.clear(); Wonder.clear(); for (const s of this.list) scene.remove(s.mesh); this.list.length = 0; },
   update(dt) {
@@ -16174,7 +16188,7 @@ Sfx.VO.add('zhurt');
 // ---------- Bijzondere krachten van versterkte wapens: windhoos, kouveld, vuurdood en onweer ----------
 const Up = {
   tor: [], fields: [], bq: [], sq: [], tp: [], fp: [],
-  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 1.5 meter explosion', 'Shoots rockets with a 1.5 meter explosion plus 2 homing rockets', 'Shoots rockets with a 1.5 meter explosion plus 4 homing rockets'], rocket: ['The rocket climbs 10 meters and splits into 5 rockets that spiral down onto the marked circle, each with a 4 meter explosion, then the main rocket lands in the middle with a huge explosion that covers the whole circle', 'The rocket climbs 10 meters and splits into 8 rockets that spiral down onto the marked circle, each with a 4 meter explosion, then the main rocket lands in the middle with a huge explosion that covers the whole circle', 'The rocket climbs 10 meters and splits into 12 rockets that spiral down onto the marked circle, each with a 4 meter explosion, then the main rocket lands in the middle with a huge explosion that covers the whole circle'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], ar: ['Every bullet has a 5% chance to set the enemy and everyone within 2 meters on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 3 meters on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 3 meters on fire, which burns almost twice as hard'], smg: ['Headshots ricochet to 1 nearby enemy within 5 meters, and every bullet has a 5% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 2 nearby enemies within 5 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 4 nearby enemies within 7 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters'], lmg: ['No longer slows you down and every bullet has a 15% chance to freeze an enemy until it shatters', 'Every bullet has a 15% chance to freeze an enemy, chill everyone within 2 meters and shatter them all when it dies', 'Every bullet has a 15% chance to freeze an enemy, chill everyone within 3 meters and shatter them all when it dies'], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
+  INFO: { shotgun: ['Hits from much further away and kills most zombies in one shot', 'Shoots fire slugs that explode in a 2 meter radius', 'Fires full auto, explosions reach 4 meters and it reloads 3 times as fast'], rail: ['Wider beam that burns 30% harder', 'Even wider beam that burns 65% harder', 'Gigantic beam that burns twice as hard'], wind: ['Shots leave a small tornado that hunts zombies for 3 seconds and lifts them up', 'Bigger, faster tornado for 6.5 seconds', 'Gigantic tornado for 11 seconds'], hammer: ['Slams call extra lightning from the sky', 'More lightning from the sky', 'A full thunderstorm'], frost: ['Leaves an ice patch that lasts 2.5 seconds', 'Freezes even faster, ice lasts 3 seconds', 'Freezes almost at once, ice lasts 3.5 seconds'], flame: ['Burning enemies explode when they die', 'Bigger explosions that spread fire', 'Devastating explosions'], ray: ['Hits leave a poison cloud for 5 seconds that slows them and keeps poisoning them after they leave', 'Bigger poison cloud', 'Even bigger poison cloud'], pistol: ['Shoots rockets with a 1.5 meter explosion', 'Shoots rockets with a 1.5 meter explosion plus 2 homing rockets', 'Shoots rockets with a 1.5 meter explosion plus 4 homing rockets'], rocket: ['The rocket climbs 10 meters and splits into 5 rockets that spiral down onto the marked circle, each with a 4 meter explosion, then a big bomb lands in the middle with a nuke-like explosion that covers the whole circle', 'The rocket climbs 10 meters and splits into 8 rockets that spiral down onto the marked circle, each with a 4 meter explosion, then a big bomb lands in the middle with a nuke-like explosion that covers the whole circle', 'The rocket climbs 10 meters and splits into 12 rockets that spiral down onto the marked circle, each with a 4 meter explosion, then a big bomb lands in the middle with a nuke-like explosion that covers the whole circle'], void: ['Stays open for 3 seconds and pulls from further away', 'Even wider pull', 'Stays open for 3.5 seconds with a devastating pull'], ar: ['Every bullet has a 5% chance to set the enemy and everyone within 2 meters on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 3 meters on fire', 'Every bullet has a 10% chance to set the enemy and everyone within 3 meters on fire, which burns almost twice as hard'], smg: ['Headshots ricochet to 1 nearby enemy within 5 meters, and every bullet has a 5% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 2 nearby enemies within 5 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters', 'Headshots ricochet to 4 nearby enemies within 7 meters, and every bullet has a 10% chance to electrocute the enemy and everyone within 3 meters'], lmg: ['No longer slows you down and every bullet has a 15% chance to freeze an enemy until it shatters', 'Every bullet has a 15% chance to freeze an enemy, chill everyone within 2 meters and shatter them all when it dies', 'Every bullet has a 15% chance to freeze an enemy, chill everyone within 3 meters and shatter them all when it dies'], minigun: ['', '50% higher fire rate', 'Every bullet explodes in a 2 meter radius'] },
   // Alleen wapens met gewone kogels krijgen speciale munitie
   el: id => { const w = WEAPONS[id]; return !w.wonder && !w.slam && !w.hole && !w.rocket && !w.beam && !w.mag3; },
   text(id) { const t = tier(id), w = WEAPONS[id], L = []; if (w.dmg && !w.slam && id !== 'rocket') L.push(`${Math.round((upDmg(id, t) - 1) * 100)}% more damage`); if (w.mag3 && t > 2) L.push('30 shots per magazine and 250 ammo'); else if (w.magT) L.push(`${w.magT[t]} rockets per magazine and ${w.resT[t]} ammo`); else if (w.resUp !== 0) L.push(w.slam ? 'more charges' : `${t * 20}% more ${w.magMax ? '' : 'magazine and '}ammo`); if (this.INFO[id]?.[t - 1]) L.push(this.INFO[id][t - 1].toLowerCase()); if (P.elem[id]) L.push(`${ELEMENTS[P.elem[id]].name.toLowerCase()} rounds${id === 'pistol' || id === 'minigun' && t > 2 ? '' : ' with a 2 meter blast'}`); const s = L.join(', '); return s[0].toUpperCase() + s.slice(1); },
@@ -16758,7 +16772,7 @@ const Nades = {
   },
   gone(o) { for (const e of o.fz.keys()) if (e.ice?.hold) Wonder.thaw(e); scene.remove(o.m, o.m.berg); this.ice.splice(this.ice.indexOf(o), 1); this.pool.push(o.m); },
   update(dt) {
-    this.hud(); Curves.update(dt); Meteor.update(dt); Tide.update(dt); Proc.update(dt); Barrage.update(dt); for (const o of [...this.ice]) Ghost.run(o, () => this.frost(o, dt));
+    this.hud(); Curves.update(dt); Meteor.update(dt); Tide.update(dt); Proc.update(dt); Barrage.update(dt); Nuke.update(dt); for (const o of [...this.ice]) Ghost.run(o, () => this.frost(o, dt));
   },
   frost(o, dt) {
     {
@@ -16770,8 +16784,8 @@ const Nades = {
       this.place(o); if (o.t > this.IS[2].e + 1.45) this.gone(o);
     }
   },
-  clear() { this.baits.length = 0; Curves.clear(); Meteor.clear(); Tide.clear(); Proc.clear(); Barrage.clear(); for (const o of [...this.ice]) this.gone(o); },
-  warm(a) { const g = ['bell', 'spike', 'cluster', 'shard', 'meteor', 'water'].map(k => this.model(k)); g.forEach((o, i) => { o.position.set(a.x + i * 0.4 - 0.2, a.y, a.z); scene.add(o); }); this.wm = g; Meteor.warm(a); Tide.warm(a); Barrage.warm(a); Curves.add(a, V3(1, 3, 0), 9, 60, 0.1); this.erupt(a); { const o = this.ice[0]; this.stage(o, 2); o.t = 5; this.place(o); } },
+  clear() { this.baits.length = 0; Curves.clear(); Meteor.clear(); Tide.clear(); Proc.clear(); Barrage.clear(); Nuke.clear(); for (const o of [...this.ice]) this.gone(o); },
+  warm(a) { const g = ['bell', 'spike', 'cluster', 'shard', 'meteor', 'water'].map(k => this.model(k)); g.forEach((o, i) => { o.position.set(a.x + i * 0.4 - 0.2, a.y, a.z); scene.add(o); }); this.wm = g; Meteor.warm(a); Tide.warm(a); Barrage.warm(a); Nuke.warm(a); Curves.add(a, V3(1, 3, 0), 9, 60, 0.1); this.erupt(a); { const o = this.ice[0]; this.stage(o, 2); o.t = 5; this.place(o); } },
 };
 // ---------- Gloeiende bogen achter de weggeslingerde granaten: het lint volgt precies de baan ----------
 const Curves = {
@@ -17087,9 +17101,9 @@ const Proc = {
 </script>
 <script>
 'use strict';
-// ---------- Versterkte Inferno: de raket klimt 10 meter, splitst en de delen draaien in een spiraal omlaag op de cirkel. De hoofdraket valt als laatste in het midden ----------
+// ---------- Versterkte Inferno: de raket klimt 18 meter, splitst en de delen duiken snel in een spiraal omlaag op de cirkel. De bom valt meteen mee, maar trager, en komt als laatste in het midden neer ----------
 const Barrage = {
-  N: [0, 5, 8, 12], S: [0, 4, 5.5, 7], /* hoeveel raketten en hoe wijd ze neerkomen */ H: 10, r: 4, K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, BB: 0.22, DV: 0.32, /* grote knal over de hele cirkel: deel van het leven van de Slager in deze golf, en hoe snel hij omlaag duikt */ up: [], sub: [], rings: [], rq: [], mq: [],
+  N: [0, 5, 8, 12], S: [0, 4, 5.5, 7], /* hoeveel raketten en hoe wijd ze neerkomen */ H: 18, r: 4, K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, BB: 0.22, BT: 1.75, /* grote knal over de hele cirkel: deel van het leven van de Slager in deze golf, en hoe lang de bom valt */ up: [], sub: [], rings: [], rq: [], mq: [], bq: [],
   // Leven van de Slager in deze golf: de levende, of anders zoals hij nu zou verschijnen (elke volgende is 10% taaier)
   butch() { const b = Foes.list.find(e => e.kind === 'slager' && !e.dead); if (b) return b.max; const w = Game.wave, k = Math.floor(Math.max(0, w - 1) / 10); return TYPES.slager.hp * (1 + Math.max(0, w - 1) * 0.065 + Math.max(0, w - 10) * 0.12) * (Dead.on && w > 10 ? Net.k : 1) * (1 + w * 0.05) * Math.pow(1.1, k * (k + 1) / 2); },
   // Waar kijk je naar, en waar is daar de grond?
@@ -17100,28 +17114,36 @@ const Barrage = {
   fire(tip, from, d, DM, t) { const to = this.aim(from, d), wall = rayWorld(from, tip.clone().sub(from).normalize(), tip.distanceTo(from) + 0.1), a = rand(6.283); this.launch(wall ? from.clone() : tip, to, t, a, WEAPONS.rocket.dmg * DM * this.K); Net.fx('bar', wall ? from : tip, to, t, a); },
   launch(p, to, t, a, dmg) {
     const top = (q, l) => { const h = rayWorld(q, V3(0, 1, 0), l + 0.5); return q.y + (h ? Math.max(0.3, h.t - 0.5) : l); }, Y = Math.max(to.y, p.y - 1.5) + this.H, c = V3(to.x, Math.min(Y, top(V3(to.x, to.y + 0.4, to.z), Y - to.y)), to.z), b = V3(lerp(p.x, to.x, 0.3), Math.min(Y + 1.5, top(p, this.H + 1.5)), lerp(p.z, to.z, 0.3));
-    const l = Math.hypot(to.x - p.x, to.z - p.z), o = { vis: Ghost.cur, p: p.clone(), a: p.clone(), b, c, to, t: 0, T: 0.5 + l / 75, n: this.N[t], S: this.S[t], a0: a, dmg, m: this.mesh(1.8), hurt: false, left: this.N[t] + 1, s: 0 }; o.ring = this.ring(to, o.S + 1); this.up.push(o);
+    const l = Math.hypot(to.x - p.x, to.z - p.z), o = { vis: Ghost.cur, p: p.clone(), a: p.clone(), b, c, to, t: 0, T: 0.75 + l / 75, n: this.N[t], S: this.S[t], a0: a, dmg, m: this.mesh(3.6, true), hurt: false, left: this.N[t] + 1, s: 0 }; o.ring = this.ring(to, o.S + 1); this.up.push(o);
   },
-  mesh(s) { const m = this.mq.pop() || new THREE.Mesh(Shots.geo.rocket, Shots.mat.rocket); m.castShadow = true; m.scale.setScalar(s); m.visible = false; scene.add(m); return m; },
-  drop(m) { scene.remove(m); this.mq.push(m); },
+  // Straalvlam achter de raket
+  flame() {
+    const G = this.fg ||= new THREE.LatheGeometry([[0, 0.02], [0.05, 0.036], [0.16, 0.042], [0.32, 0.03], [0.5, 0.013], [0.62, 0]].map(([y, r]) => new THREE.Vector2(r, y)), 14).rotateX(-Math.PI / 2).translate(0, 0, -0.235), M = this.fm ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime },
+      vertexShader: 'uniform float uTime; varying float z,f; varying vec3 o; void main(){ vec3 p=position; z=(-.235-p.z)/.62; o=vec3(p.xy*30.,z)+modelMatrix[3].xyz*.3; float w=sin(uTime*61.+modelMatrix[3].x*9.)*.12+sin(uTime*37.+modelMatrix[3].z*7.)*.1; p.z-=z*w*.5; p.xy*=1.+w*z; vec4 v=modelViewMatrix*vec4(p,1.); f=abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz))); gl_Position=projectionMatrix*v; }',
+      fragmentShader: 'uniform float uTime; varying float z,f; varying vec3 o; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),k=fract(p); k=k*k*(3.-2.*k); return mix(mix(h(i),h(i+vec2(1,0)),k.x),mix(h(i+vec2(0,1)),h(i+1.),k.x),k.y); } void main(){ float s=n(vec2(o.x+o.y,z*7.-uTime*26.)); float a=smoothstep(0.,.75,f)*smoothstep(1.,.25,z+s*.35); vec3 c=mix(vec3(6.,4.6,3.),vec3(4.2,1.35,.2),smoothstep(.02,.4,z)); c=mix(c,vec3(1.6,.22,.03),smoothstep(.45,1.,z)); gl_FragColor=vec4(c*a,1.); }' });
+    return noAO(new THREE.Mesh(G, M));
+  },
+  mesh(s, big = false) { let m = (big ? this.bq : this.mq).pop(); if (!m) { m = new THREE.Mesh(big ? Shots.geo.bomb : Shots.geo.rocket, Shots.mat.rocket); m.big = big; const f = this.flame(); if (big) f.scale.set(1.7, 1.7, 1.05); m.add(f); } m.castShadow = true; m.scale.setScalar(s); m.visible = false; scene.add(m); return m; },
+  drop(m) { scene.remove(m); (m.big ? this.bq : this.mq).push(m); },
   ring(p, R) {
     const o = this.rq.pop() || (() => { const u = { uTime, a: { value: 0 }, k: { value: 0 }, R: { value: 5 } }, m = noAO(new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -5, uniforms: u, vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: 'varying vec2 q; uniform float uTime,a,k,R; void main(){ float r=length(q); if(r>1.) discard; float t=atan(q.y,q.x)/6.28318, m=r*R; float w=max(.035,fwidth(m)*1.2); float o=smoothstep(w*2.,w*.6,abs(m-R+.12)); o+=.7*smoothstep(w*1.5,w*.4,abs(m-R+.42))*step(.4,fract(t*24.+uTime*.35)); float s=min(abs(q.x),abs(q.y))*R; o+=smoothstep(w*1.6,w*.5,s)*step(R-1.2,m)*step(m,R-.12); float c=smoothstep(w*2.,w*.6,abs(m-(1.-k)*(R-.5)))*step(.01,k); float x=(step(abs(q.x*R),.05)+step(abs(q.y*R),.05))*step(m,.6); float f=.012+.05*pow(r,5.)+.04*k*k; gl_FragColor=vec4((vec3(3.2,.42,.07)*(o+c*.8+x*.8)+vec3(3.,.30,.05)*f)*a,1.); }' }))); m.renderOrder = 3; return { m, u }; })();
     o.u.a.value = 0; o.u.k.value = 0; o.u.R.value = R; o.m.position.set(p.x, p.y + 0.05, p.z); o.m.scale.set(R, 1, R); scene.add(o.m); const q = { o, t: 0, off: 0 }; this.rings.push(q); return q;
   },
   // Rook en vuur achter een raket aan, per afgelegde meter zodat het spoor nooit gaten heeft
-  trail(o, a, b, s) {
-    const l = a.distanceTo(b); for (o.s += l; o.s > 0.4 * s; o.s -= 0.4 * s) Fx.puff(b.clone().lerp(a, clamp(o.s / Math.max(l, 0.01), 0, 1)), 0xb8b0a8, 0.2 * s, 0.75 * s, 0.9, false, 0.4); for (let i = 0; i < 3; i++) Fx.puff(b.clone().lerp(a, i / 3), i % 2 ? 0xff5a18 : 0xff9a3c, 0.34 * s, 0.12 * s, 0.5, true, 0.5); Fx.puff(b, 0xffd9a0, 0.5 * s, 0.3 * s, 0.04, true, 0.9);
+  trail(o, a, b, s, big) {
+    if (big) for (o.w = (o.w || 0) + a.distanceTo(b); o.w > 0.7; o.w -= 0.7) if (b.distanceToSquared(camera.position) > 30) Blast.emit(b.clone().lerp(a, rand(1)), { v: V3(rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4)), a: 0.2, b: rand(0.5, 0.8), l: rand(0.9, 1.6), h: rand(0.8, 1.3), hk: 4, tn: 0.6, o: 0.7, dr: 1 }); /* dikke rook die van vuur naar grijs koelt */
+    const l = a.distanceTo(b); for (o.s += l; o.s > 0.4 * s; o.s -= 0.4 * s) Fx.puff(b.clone().lerp(a, clamp(o.s / Math.max(l, 0.01), 0, 1)), 0xb8b0a8, 0.2 * s, 0.75 * s, 0.9, false, 0.4); if (big) return; /* de vlam en de dikke rook doen de rest */ for (let i = 0; i < 3; i++) Fx.puff(b.clone().lerp(a, i / 3), i % 2 ? 0xff5a18 : 0xff9a3c, 0.34 * s, 0.12 * s, 0.5, true, 0.5); Fx.puff(b, 0xffd9a0, 0.5 * s, 0.3 * s, 0.04, true, 0.9);
   },
   // Botst het stukje van a naar b ergens op? Geeft de plek
   bump(a, b, foes) { const d = b.clone().sub(a), l = d.length(); if (l < 1e-4) return null; d.divideScalar(l); const h = rayWorld(a, d, l + 0.08), e = foes ? Foes.ray(a, d, h ? h.t : l + 0.1)[0] : null; return e ? a.clone().addScaledVector(d, e.t) : h ? a.clone().addScaledVector(d, Math.max(0, h.t - 0.1)) : null; },
   split(o) {
     const p = o.p, W = Fx; this.drop(o.m); W.flash(p, 260, 0xff9040, 6); W.puff(p, 0xffd090, 0.6, 2.2, 0.12, true); W.spark(p, 26, 0xffa040, 9, 0.035, 0.6, 5); for (let i = 0; i < 6; i++) W.puff(p.clone().add(V3(rand(-0.4, 0.4), rand(-0.3, 0.3), rand(-0.4, 0.4))), 0x6a625c, 0.4, rand(1.2, 1.9), rand(0.6, 1), false, 0.4); Sfx.at('boomS', p, 1, { rate: 1.25 }); Sfx.at('meteorfall', V3(o.to.x, o.to.y + 3, o.to.z), 0.8, { delay: 0, rate: 0.8 });
-    for (let i = 0; i < o.n; i++) this.sub.push({ o, vis: o.vis, p: p.clone(), c: p.clone(), i, a: o.a0 + i * 2.39996, R: o.S * Math.sqrt((i + 0.5) / o.n), t: 0, T: 1.05 + 0.65 * i / o.n, off: V3(), v: V3(0, -1, 0), m: this.mesh(1.5), s: 0 });
-    this.sub.push({ o, main: true, vis: o.vis, p: p.clone(), c: p.clone(), t: 0, T: 9, off: V3(), v: V3(0, -1, 0), m: this.mesh(2.8), s: 0 });
+    for (let i = 0; i < o.n; i++) this.sub.push({ o, vis: o.vis, p: p.clone(), c: p.clone(), i, a: o.a0 + i * 2.39996, R: o.S * Math.sqrt((i + 0.5) / o.n), t: 0, T: 0.72 + 0.5 * i / o.n, off: V3(), v: V3(0, -1, 0), m: this.mesh(2.1), s: 0 });
+    this.sub.push({ o, main: true, vis: o.vis, p: p.clone(), c: p.clone(), t: 0, T: this.BT, hd: o.c.clone().sub(o.b).normalize(), off: V3(), v: V3(0, -1, 0), m: this.mesh(4.4, true), s: 0 });
   },
   // Plek op de spiraal: eerst uitwaaieren, dan draaiend naar zijn eigen plek in de cirkel
-  at(s, u) { const o = s.o; if (s.main) { const k = smooth(Math.min(1, s.t / 0.7)), y = s.c.y - 0.5 * k, q = s.dv ? (s.t - s.dv) / this.DV : 0; return V3(lerp(s.c.x, o.to.x, k), lerp(y, o.to.y, q * q), lerp(s.c.z, o.to.z, k)); } const a = s.a - 7.5 * (1 - u), w = s.R * u + 1.7 * Math.sin(Math.PI * Math.min(1, u)), k = Math.min(1, u * 1.6), y = lerp(s.c.y, o.to.y, Math.pow(u, 1.5)); return V3(lerp(s.c.x, o.to.x, k) + Math.cos(a) * w + s.off.x, y, lerp(s.c.z, o.to.z, k) + Math.sin(a) * w + s.off.z); },
+  at(s, u) { const o = s.o; if (s.main) { const k = smooth(Math.min(1, u * 1.8)); return V3(lerp(s.c.x, o.to.x, k), lerp(s.c.y, o.to.y, u * (0.62 + 0.38 * u)), lerp(s.c.z, o.to.z, k)); } const a = s.a - 5.5 * (1 - u), w = s.R * u + 1.7 * Math.sin(Math.PI * Math.min(1, u)), k = Math.min(1, u * 1.6), y = lerp(s.c.y, o.to.y, Math.pow(u, 1.5)); return V3(lerp(s.c.x, o.to.x, k) + Math.cos(a) * w + s.off.x, y, lerp(s.c.z, o.to.z, k) + Math.sin(a) * w + s.off.z); },
   // Binnen 4 meter van een vijand buigt hij een beetje bij
   home(s, dt) { let b = null, bl = this.HOME; for (const e of Foes.list) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), l = m.distanceTo(s.p); if (l < bl) { bl = l; b = m; } } if (!b) return; const x = b.x - s.p.x, z = b.z - s.p.z, l = Math.hypot(x, z); if (l > 0.05) { const k = Math.min(l, 9 * dt) / l; s.off.x += x * k; s.off.z += z * k; } },
   boom(s, p) {
@@ -17134,23 +17156,72 @@ const Barrage = {
     const D = this.butch() * this.BB, R = o.S + 1, near = !o.hurt && p.distanceTo(P.pos) < R + 1, c = V3(p.x, p.y + 0.6, p.z), at = V3(p.x, Math.max(p.y, 0.4) + 0.3, p.z); if (near) o.hurt = true; this.flare(p, R);
     explode(p, R, D, { mine: true, src: WEAPONS.rocket.name, shk: 0.9, kr: near ? R : 0.01, top: this.BB, hit: e => (e.kind === 'slager' ? e.max * this.BB : D) * (canSee(at, Foes.mid(e)) || canSee(c, Foes.mid(e)) ? 1 : 0.35) });
   },
-  flare(p, R) { const c = V3(p.x, p.y + 0.5, p.z); Wonder.wave(c, R, 0xff7a24, 0.45); Fx.flash(V3(p.x, p.y + 2, p.z), 900, 0xff8030, 4); Fx.spark(c, 30, 0xffa040, 15, 0.07, 1.2, 6); Sfx.at('explosion', c, 1.2, { rate: 0.62 }); },
+  flare(p, R) { Nuke.go(p, R); },
   // Knal van de ander: zijn raket die hier nog vliegt moet weg
   land(p, r) { let b = null, bl = 5; for (const s of this.sub) if (s.vis && !!s.main === r > this.r + 0.2) { const l = s.p.distanceTo(p); if (l < bl) { bl = l; b = s; } } if (b) { if (b.main) this.flare(p, r); this.boom(b, p); } return !!b; },
   update(dt) {
     for (const o of [...this.up]) {
       const a = o.p.clone(); o.t += dt; const u = Math.min(1, o.t / o.T), k = u * (1.35 - 0.35 * u), q = 1 - k; o.p.set(0, 0, 0).addScaledVector(o.a, q * q).addScaledVector(o.b, 2 * q * k).addScaledVector(o.c, k * k); const h = this.bump(a, o.p, false); if (h) o.p.copy(h);
-      o.m.position.copy(o.p); if (o.p.distanceToSquared(a) > 1e-6) o.m.lookAt(o.p.clone().multiplyScalar(2).sub(a)); o.m.visible = o.t > 0.03; this.trail(o, a, o.p, 1.3); if (h || u >= 1) { this.up.splice(this.up.indexOf(o), 1); Ghost.run(o, () => this.split(o)); }
+      o.m.position.copy(o.p); if (o.p.distanceToSquared(a) > 1e-6) o.m.lookAt(o.p.clone().multiplyScalar(2).sub(a)); o.m.visible = o.t > 0.03; this.trail(o, a, o.p, 1.5, true); if (h || u >= 1) { this.up.splice(this.up.indexOf(o), 1); Ghost.run(o, () => this.split(o)); }
     }
     for (const s of [...this.sub]) {
-      const a = s.p.clone(); s.t += dt; if (s.main && !s.dv && s.o.left < 2 && s.t > 0.7) { s.dv = s.t; s.T = s.t + this.DV; Sfx.at('meteorfall', s.p, 1.3, { delay: 0, rate: 1.1 }); } /* hangt boven het midden tot de laatste spiraalraket geland is */ const u = s.t / s.T; if (u > 0.3 && !s.vis && !s.main) this.home(s, dt); let b = u < 1 ? this.at(s, u) : a.clone().addScaledVector(s.v, dt); if (u < 1 && dt > 0) s.v.copy(b).sub(a).divideScalar(dt); const h = this.bump(a, b, !s.vis); if (h) b = h; s.p.copy(b);
-      s.m.position.copy(b); if (s.main && !s.dv) s.m.lookAt(b.x, b.y - 1, b.z + 0.001); else if (b.distanceToSquared(a) > 1e-6) s.m.lookAt(b.clone().multiplyScalar(2).sub(a)); s.m.visible = true; this.trail(s, a, b, s.main ? 1.7 : 1); if (h || s.t > s.T + 1) this.boom(s, b);
+      const a = s.p.clone(); s.t += dt; const u = s.t / s.T; if (u > 0.3 && !s.vis && !s.main) this.home(s, dt); let b = u < 1 ? this.at(s, u) : a.clone().addScaledVector(s.v, dt); if (u < 1 && dt > 0) s.v.copy(b).sub(a).divideScalar(dt); const h = this.bump(a, b, !s.vis); if (h) b = h; s.p.copy(b);
+      s.m.position.copy(b); if (s.main) { const k = smooth(Math.min(1, s.t / 0.3)); s.m.lookAt(b.clone().add(V3(lerp(s.hd.x, 0, k) + Math.sin(k * 3.14) * 0.5, lerp(s.hd.y, -1, k), lerp(s.hd.z, 0, k) + 0.001))); s.m.rotateZ(s.t * 2.2); } else if (b.distanceToSquared(a) > 1e-6) s.m.lookAt(b.clone().multiplyScalar(2).sub(a)); s.m.visible = true; this.trail(s, a, b, s.main ? 2 : 1, s.main); if (h || s.t > s.T + 1) this.boom(s, b);
     }
-    for (const q of [...this.rings]) { q.t += dt; if (q.off) q.off += dt; q.o.u.a.value = Math.min(1, q.t * 8) * (q.off ? Math.max(0, 1 - q.off * 4) : 1); const o = this.up.find(x => x.ring === q); q.o.u.k.value = o ? 0 : clamp((q.k = (q.k || 0) + dt) / 2.05, 0, 0.98); if (q.off > 0.25) this.unring(q); }
+    for (const q of [...this.rings]) { q.t += dt; if (q.off) q.off += dt; q.o.u.a.value = Math.min(1, q.t * 8) * (q.off ? Math.max(0, 1 - q.off * 4) : 1); const o = this.up.find(x => x.ring === q); q.o.u.k.value = o ? 0 : clamp((q.k = (q.k || 0) + dt) / this.BT, 0, 0.98); if (q.off > 0.25) this.unring(q); }
   },
   unring(q) { scene.remove(q.o.m); this.rq.push(q.o); this.rings.splice(this.rings.indexOf(q), 1); },
   clear() { for (const o of [...this.up, ...this.sub]) this.drop(o.m); this.up.length = this.sub.length = 0; for (const q of [...this.rings]) this.unring(q); },
-  warm(a) { this.ring(a, 2); const q = this.rings.at(-1); q.o.u.a.value = 1; q.o.m.frustumCulled = false; const m = this.mesh(1); m.visible = true; m.position.copy(a); Nades.wm.push(m); },
+  warm(a) { this.ring(a, 2); const q = this.rings.at(-1); q.o.u.a.value = 1; q.o.m.frustumCulled = false; for (const g of [false, true]) { const m = this.mesh(1, g); m.visible = true; m.position.copy(a); Nades.wm.push(m); } },
+};
+
+</script>
+<script>
+'use strict';
+// ---------- Slotklap van de Inferno: paddenstoelwolk met steel, drukgolf over de grond, naschudden. Alleen beeld en geluid, geen schade ----------
+const Nuke = {
+  list: [], pool: [], at: null, T: 6.4,
+  top(o) { return o.H * (1 - Math.exp(-1.9 * o.t)) + 0.35 * o.t; },
+  wide(o) { return o.R * 0.86 * (0.28 + 0.72 * (1 - Math.exp(-1.6 * o.t))); },
+  front(o) { return o.R * 1.75 * (1 - Math.exp(-2.3 * o.t)); },
+  ground() {
+    const o = this.pool.pop(); if (o) return o; const u = { uTime, a: { value: 0 }, f: { value: 0 }, R: { value: 8 }, lit: { value: 1 } };
+    const m = noAO(new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: u, vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 q; uniform float uTime,a,f,R,lit; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),k=fract(p); k=k*k*(3.-2.*k); return mix(mix(h(i),h(i+vec2(1,0)),k.x),mix(h(i+vec2(0,1)),h(i+1.),k.x),k.y); }
+        void main(){ float m=length(q)*R; if(m>f||m>R) discard; vec2 d=q/max(length(q),.001); float s=n(d*17.+m*.12)*.6+n(d*41.+vec2(m*.35-f*1.3,0.))*.4, g=n(q*R*.9-d*f*1.6); float e=smoothstep(f-R*.34,f-.15,m)*smoothstep(f,f-.35,m), b=smoothstep(.42,.8,s)*smoothstep(0.,f*.5,m)*smoothstep(f,f*.7,m); float w=(e*(.35+.65*g)*1.1+b*.75)*a*smoothstep(R,R*.75,m);
+          float c=smoothstep(R*.42,0.,m)*a*a; vec3 k=vec3(.62,.50,.38)*lit*w+vec3(3.4,.85,.12)*(c*(.3+.7*g)+e*a*a*.22); gl_FragColor=vec4(k,min(.9,w)); }` }))); m.renderOrder = 3; return { m, u };
+  },
+  go(p, R) {
+    if (Game.mode === 'menu') return; const hi = Save.data.quality !== 'laag', N = n => Math.round(n * (hi ? 1 : 0.6)), want = R * 1.2 + 1, r = rayWorld(V3(p.x, p.y + 0.6, p.z), V3(0, 1, 0), want + R * 0.5), H = r ? Math.min(want, r.t - R * 0.45) : want;
+    const g = this.ground(), o = { p: V3(p.x, p.y, p.z), R, H, t: 0, g, hit: false, open: H > R * 0.6 }; this.list.push(o); this.at = o.open ? o.p : null; g.u.R.value = R * 2; g.u.a.value = 0; g.m.position.set(p.x, p.y + 0.07, p.z); g.m.scale.set(R * 2, 1, R * 2); scene.add(g.m);
+    const E = (q, x) => Blast.emit(q, { keep: true, ...x }), pool = Save.data.theme === 'pool' ? 2 : 1, gy = Math.max(p.y, 0) + 0.3;
+    Fx.flash(V3(p.x, p.y + 2.5, p.z), 2200, 0xffb060, 1.5); Fx.puff(V3(p.x, p.y + 1.5, p.z), 0xfff0d0, R * 0.7, R * 1.7, 0.16, true); Wonder.wave(V3(p.x, p.y + 0.5, p.z), R * 1.6, 0xff8a3c, 0.35);
+    Fx.spark(V3(p.x, p.y + 0.5, p.z), 50, 0xffa040, 19, 0.06, 1.5, 7); Fx.spark(V3(p.x, p.y + 0.4, p.z), 30, 0x3a3028, 14, 0.13, 1.8); Sfx.at('explosion', p, 2.2, { rate: 0.5, rev: 0.7 }); Sfx.at('meteorhit', p, 1.6, { rate: 0.7, rev: 0.6 });
+    // Stof dat met de drukgolf over de grond wegblaast
+    for (let i = 0, n = N(34); i < n; i++) { const a = (i + rand(0.8)) / n * 6.283, v = R * rand(2.9, 4.1); E(V3(p.x + Math.cos(a), gy, p.z + Math.sin(a)), { v: V3(Math.cos(a) * v, rand(0.1, 0.6), Math.sin(a) * v), a: R * 0.09, b: R * rand(0.2, 0.31), l: rand(1.4, 2.3), tn: pool, dr: 2.2, o: 0.9, y: 0.75 }); }
+    // Stofkraag die om de voet blijft hangen
+    for (let i = 0, n = N(18); i < n; i++) { const a = (i + rand(0.8)) / n * 6.283, v = R * rand(0.5, 1); E(V3(p.x + Math.cos(a) * R * 0.15, gy + 0.3, p.z + Math.sin(a) * R * 0.15), { v: V3(Math.cos(a) * v, rand(0.3, 1), Math.sin(a) * v), a: R * 0.1, b: R * rand(0.2, 0.3), l: rand(2.6, 4), tn: pool > 1 ? 2 : 0.7, dr: 1.7, o: 0.85, y: 0.8 }); }
+    if (!o.open) return;
+    // Vuurbol aan de voet
+    for (let i = 0; i < N(14); i++) { const a = rand(6.283), v = rand(3, 7) * R / 8; E(V3(p.x, gy + 0.4, p.z), { v: V3(Math.cos(a) * v, rand(0.5, 4), Math.sin(a) * v), a: R * 0.12, b: R * rand(0.24, 0.34), l: rand(0.9, 1.6), h: rand(1.5, 2), hk: 2.2, dr: 3.5 }); }
+    // Steel
+    for (let i = 0, n = N(30); i < n; i++) { let s = (i + 0.5) / n, a = rand(6.283); const w = rand(0.3, 1), z = rand(0.7, 1.4); E(o.p, { a: R * 0.09, b: R * rand(0.15, 0.21), l: rand(3.2, 4.4), h: rand(0.85, 1.35), hk: 1.05, tn: 0.45, o: 0.95, w: rand(-0.5, 0.5), f: (q, dt) => { s = Math.min(1, s + dt * 0.1); a += dt * z; const k = R * (0.1 + 0.2 * (1 - s) ** 3 + 0.08 * s * s) * w; q.p.set(p.x + Math.cos(a) * k, gy + 0.2 + s * this.top(o), p.z + Math.sin(a) * k); } }); }
+    // Hoed: een ring die van binnen naar buiten rolt, met een bolle bovenkant
+    for (let i = 0, n = N(62); i < n; i++) { const a = i * 2.39996, w = rand(0.65, 1); let th = rand(6.283); const h0 = rand(0.8, 1.15); E(o.p, { a: R * 0.1, b: R * rand(0.23, 0.32), l: rand(4.4, 6.2), h: h0, hk: rand(0.5, 0.75), tn: 0.45, w: rand(-0.5, 0.5), f: (q, dt) => { q.h = h0 * (0.95 - 0.35 * Math.sin(th) - 0.3 * Math.cos(th)) * (1 + 0.6 * Math.exp(-3 * o.t)); /* van onderen en binnen het heetst */ th -= dt * 2.6 * Math.exp(-0.4 * o.t); const S = this.wide(o), u = S * 0.36 * w, k = S * 0.64 + u * Math.cos(th); q.p.set(p.x + Math.cos(a) * k, gy + this.top(o) + u * Math.sin(th) * 0.72, p.z + Math.sin(a) * k); } }); }
+    for (let i = 0, n = N(12); i < n; i++) { const a = i * 2.39996, w = Math.sqrt((i + 0.5) / n); E(o.p, { a: R * 0.12, b: R * rand(0.26, 0.34), l: rand(4.6, 6.2), h: rand(0.75, 1.15), hk: 0.8, tn: 0.45, w: rand(-0.3, 0.3), f: q => { const S = this.wide(o), k = S * 0.55 * w; q.p.set(p.x + Math.cos(a) * k, gy + this.top(o) + S * 0.3 * (1 - w * w * 0.6), p.z + Math.sin(a) * k); } }); }
+    // Bleke dampring om de steel
+    for (let i = 0, n = N(20); i < n; i++) { const a = i / n * 6.283; E(o.p, { a: R * 0.05, b: R * 0.14, l: rand(1.3, 1.7), tn: 2, o: 0.4, y: 0.4, f: q => { const k = R * (0.2 + 0.75 * (1 - Math.exp(-2 * o.t))); q.p.set(p.x + Math.cos(a) * k, gy + this.top(o) * 0.52, p.z + Math.sin(a) * k); } }); }
+  },
+  update(dt) {
+    for (const o of [...this.list]) {
+      o.t += dt; const u = o.g.u, d = o.p.distanceTo(P.pos), F = this.front(o); u.f.value = F; u.a.value = Math.max(0, 1 - o.t / 1.7); u.lit.value = lerp(1.5, 0.45, NIGHT.value); if (o.t > 1.7 && o.g.m.parent) scene.remove(o.g.m);
+      const s = clamp(1.45 - d / 42, 0, 1); if (o.t < 3.4) Fx.shake = Math.max(Fx.shake, 1.2 * s * Math.exp(-0.95 * o.t));
+      if (!o.hit && F >= Math.min(d, o.R * 1.7)) { o.hit = true; if (!P.dead && Game.mode === 'play') { const k = clamp(1.5 - d / (o.R * 2.2), 0, 1); Sfx.at('windblast', P.pos, 0.3 + k, { rate: 0.75 }); if (k > 0) { P.cv[0] += 1.3 * k; P.cv[2] += rand(-1, 1) * 1.8 * k; Pad.vib(k, k, 500); } } }
+      if (o.t > this.T) { this.list.splice(this.list.indexOf(o), 1); this.pool.push(o.g); }
+    }
+  },
+  clear() { for (const o of this.list) { scene.remove(o.g.m); this.pool.push(o.g); } this.list.length = 0; this.at = null; },
+  warm(a) { const g = this.ground(); g.u.a.value = 1; g.u.f.value = 2; g.u.R.value = 2; g.m.position.copy(a); g.m.frustumCulled = false; scene.add(g.m); this.list.push({ p: a.clone(), R: 2, H: 1, t: 0, g, hit: true }); },
 };
 
 </script>
@@ -17384,7 +17455,7 @@ const Flesh = {
 'use strict';
 // ---------- Ontploffingen, vuur en rook: bolle wolken met echt licht, hitte die afkoelt tot roet ----------
 const Blast = {
-  max: 260, list: [],
+  max: 380, list: [],
   bake() {
     const S = 128, G = 4, W = S * G, D = new Uint8Array(W * W * 4), hs = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
     const T = new Float32Array(64 * 64 * 16); for (let i = 0; i < T.length; i++) T[i] = hs(i & 63, i >> 6 & 63, i >> 12);
@@ -17411,8 +17482,9 @@ const Blast = {
           vec3 s=al*(am+sc*l)*ao+(cl?T+.1:vec3(1.,.46,.16))*al*max(0.,A.y-.12)*2.; gl_FragColor=vec4((s*(1.-fm)+f)*a,a*mix(1.,.55,fm)); }` });
     const o = this.mesh = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.userData.noAO = true; scene.add(o);
   },
-  emit(p, o) { if (this.list.length >= this.max) { let b = 0; for (let i = 1; i < this.list.length; i++) if (this.list[i].t / this.list[i].l > this.list[b].t / this.list[b].l) b = i; this.list.splice(b, 1); } this.list.push({ p: p.clone(), v: V3(), a: 0.5, b: 1, l: 1, h: 0, hk: 3, tn: 0, tc: 0, o: 1, dr: 1, gr: 0, y: 1, r: rand(6.28), w: rand(-0.4, 0.4), c: Math.floor(rand(16)), t: 0, ...o }); },
+  emit(p, o) { if (this.list.length >= this.max) { let b = 0, m = -1; for (let i = 0; i < this.list.length; i++) { const q = this.list[i], v = q.keep ? -0.5 : q.t / q.l; if (v > m) { m = v; b = i; } } this.list.splice(b, 1); } this.list.push({ p: p.clone(), v: V3(), a: 0.5, b: 1, l: 1, h: 0, hk: 3, tn: 0, tc: 0, o: 1, dr: 1, gr: 0, y: 1, r: rand(6.28), w: rand(-0.4, 0.4), c: Math.floor(rand(16)), t: 0, ...o }); },
   boom(p, r) {
+    if (Nuke.at && Nuke.at.distanceToSquared(p) < 4) { Nuke.at = null; return; } // de paddenstoelwolk komt hiervoor in de plaats
     const sm = r < 1.6; if (sm) r *= 1.3; const hi = Save.data.quality !== 'laag', N = n => Math.round(n * (hi ? 1 : 0.55)), k = r / 6, /* kleine knal: ook stof, rook en aarde binnen de straal houden */ low = p.y < 1.6, dir = (e = 1) => { const a = rand(6.283), y = rand(low ? 0.05 : -0.8, 1); const q = Math.sqrt(1 - y * y); return V3(Math.cos(a) * q, y * e, Math.sin(a) * q); };
     // Vuurbol
     for (let i = 0; i < N(20); i++) { const d = dir(), v = rand(5, 13) * k; this.emit(p.clone().addScaledVector(d, r * 0.1).setY(Math.max(0.35, p.y + 0.3 + d.y * r * 0.1)), { v: d.multiplyScalar(v), a: r * 0.1, b: r * rand(0.24, 0.4), l: rand(0.7, 1.25), h: rand(1.15, 1.8), hk: rand(2.4, 3.8), dr: 5.5, gr: -1.6, w: rand(-1.4, 1.4) }); }
@@ -17426,7 +17498,7 @@ const Blast = {
   flame(p, s, k = 1) { this.emit(p, { v: V3(rand(-0.25, 0.25), rand(1.1, 2.3) * k, rand(-0.25, 0.25)), a: s * 0.62, b: s * 0.42, l: rand(0.45, 0.9), h: rand(0.72, 1.12), hk: 1.1, dr: 0.4, y: 1.9, r: rand(-0.3, 0.3), w: rand(-0.6, 0.6), o: 0.75 }); },
   smoke(p, s, o = 0.4, l = 3, tn = 0) { this.emit(p, { v: V3(rand(0.1, 0.45), rand(0.9, 1.5), rand(-0.1, 0.25)), a: s * 0.4, b: s * 1.5, l, o, tn, dr: 0.12 }); },
   update(dt) {
-    const L = this.list, C = camera.position; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t >= q.l) { L.splice(i, 1); continue; } q.v.multiplyScalar(Math.exp(-q.dr * dt)); q.v.y -= q.gr * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < 0.12 && q.v.y < 0) { q.p.y = 0.12; q.v.y = 0; } q.r += q.w * dt; q.d = q.p.distanceToSquared(C); }
+    const L = this.list, C = camera.position; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t >= q.l) { L.splice(i, 1); continue; } if (q.f) q.f(q, dt); else { q.v.multiplyScalar(Math.exp(-q.dr * dt)); q.v.y -= q.gr * dt; q.p.addScaledVector(q.v, dt); } if (q.p.y < 0.12 && q.v.y < 0) { q.p.y = 0.12; q.v.y = 0; } q.r += q.w * dt; q.d = q.p.distanceToSquared(C); }
     L.sort((a, b) => b.d - a.d); const n = Math.min(this.max, L.length), P = this.P.array, R = this.R.array, A = this.A.array;
     for (let i = 0; i < n; i++) { const q = L[i], t = q.t / q.l, s = lerp(q.a, q.b, 1 - Math.pow(1 - t, 3)); P[i * 4] = q.p.x; P[i * 4 + 1] = q.p.y; P[i * 4 + 2] = q.p.z; P[i * 4 + 3] = s; R[i * 4] = q.r; R[i * 4 + 1] = q.c; R[i * 4 + 2] = q.y; R[i * 4 + 3] = q.tc; A[i * 4] = t; A[i * 4 + 1] = q.h * Math.exp(-q.hk * q.t); A[i * 4 + 2] = q.tn; A[i * 4 + 3] = q.o * Math.min(1, q.t * 30) * smooth(clamp((Math.sqrt(q.d) - 0.5) / 1.4, 0, 1)); }
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0; if (n) this.P.needsUpdate = this.R.needsUpdate = this.A.needsUpdate = true;
