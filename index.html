@@ -12319,7 +12319,7 @@ function fire() {
         Fx.flesh(pt, d, h.head, (h.e.type.armor || h.e.type.mech && !h.e.type.hound) && !h.head);
       }
       if (hits.length && !w.pierce) end = hits[0].t;
-      const ep = from.clone().addScaledVector(d, end); Break.ray(from, d, end);
+      const ep = from.clone().addScaledVector(d, end); Break.ray(from, d, end); Cleave.shot(from, d, end);
       if (wall && end === wall.t) { if (!missP) missP = ep.clone().addScaledVector(wall.n, 0.12);
         Fx.impact(ep, wall.n, i === 0, wall.box ? wall.box.k || 'stone' : 'dirt');
         if (wall.box && wall.box.barrel) hurtBarrel(wall.box.barrel, w.dmg); if (wall.box?.crate) Break.hurt(wall.box.crate, w.dmg * DM * 0.6, from);
@@ -12385,7 +12385,7 @@ function explode(pos, r, dmg, info) {
     if (e.dead) continue; const c = Foes.mid(e), d = Math.max(0, c.distanceTo(o) - e.s * 0.6); if (d > r) continue;
     const k = (1 - d / r * 0.75) * (canSee(o, c) ? 1 : 0.35); hit = true; if (Foes.hurt(e, info.hit ? info.hit(e, dmg * k) : dmg * k, { src: info.src, mine: true, streak: info.streak, blast: o, bu: info.bu, tl: info.tl, top: info.top })) kill++;
   }
-  Break.blast(o, r, dmg); if (hit) { Hud.marker(kill > 0); Sfx.hit(); }
+  if (info.mine) Cleave.blast(o, r); Break.blast(o, r, dmg); if (hit) { Hud.marker(kill > 0); Sfx.hit(); }
   const c = P.pos.clone().setY(P.pos.y + 0.9), d = c.distanceTo(o);
   if (d < kr && !P.dead) { const cover = canSee(o, c) || canSee(o, eyePos()) ? 1 : 0.2; hurtPlayer((info.mine ? 55 * (info.streak ? 0.4 : 1) : dmg) * (1 - d / kr * 0.8) * cover, pos, info.src, info.mine && info.nade); }
   for (const b of barrels) if (b.pos.distanceTo(pos) < kr) hurtBarrel(b, 100);
@@ -12571,6 +12571,7 @@ const Shots = {
       if (!boom && len > 1e-5) {
         const h = rayWorld(s.pos, d, len + 0.08);
         if (s.mine && !s.vis && s.kind === 'rocket') { const e = Foes.ray(s.pos, d, h ? h.t : len + 0.1); if (e.length && s.mine) { s.pos.addScaledVector(d, e[0].t); boom = true; } }
+        if (s.mine && !s.vis && s.kind !== 'grenade') Cleave.shot(s.pos, d, len);
         if (!s.mine && s.pos.distanceTo(V3(P.pos.x, P.pos.y + 1, P.pos.z)) < 1) boom = true;
         if (!boom) {
           if (h && s.kind === 'grenade') { s.pos.addScaledVector(d, Math.max(0, h.t - 0.08)); s.vel.addScaledVector(h.n, -2 * s.vel.dot(h.n)).multiplyScalar(0.45); if (s.vel.lengthSq() > 2) Sfx.at('clink', s.pos, 0.6); s.spin *= 0.6; s.land?.(s); }
@@ -12804,7 +12805,7 @@ const Foes = {
       if (q < R * R) { const t = Math.max(0, b - Math.sqrt(R * R - q)); if (b > 0 && t < best) { best = t; head = hit = true; } }
       const dw = Tide.down.get(e), flat = dw && dw.k > 0.6 && !e.tw, w = (flat ? 0.7 : 0.29) * s; /* wie plat ligt is laag en breed */ let t0 = 0, t1 = best, ok = true;
       for (const [a, lo, hi] of [['x', e.pos.x - w, e.pos.x + w], ['y', e.pos.y, e.pos.y + (flat ? 0.5 * s + dw.h : this.bodyY(e))], ['z', e.pos.z - w, e.pos.z + w]]) { const i = 1 / (d[a] || 1e-9), u = (lo - o[a]) * i, v = (hi - o[a]) * i; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); if (t0 > t1) { ok = false; break; } }
-      if (ok && t0 < best) { best = t0; head = false; hit = true; } if (sh !== null && (!hit || sh < best)) out.push({ e, t: sh, head: false, shield: true }); else if (hit) out.push({ e, t: best, head });
+      if (ok && t0 < best) { best = t0; head = false; hit = true; } if (!hit && e.hook) { const t = Hook.ray(e, o, d, max); if (t !== null) { best = t; hit = true; } } /* de hand van de Slager aan zijn ketting */ if (sh !== null && (!hit || sh < best)) out.push({ e, t: sh, head: false, shield: true }); else if (hit) out.push({ e, t: best, head });
     }
     return out.sort((a, b) => a.t - b.t);
   },
@@ -12818,7 +12819,7 @@ const Foes = {
   push(e, dt, speed, dist, dx, dz, high) { let px = 0, pz = 0; for (const o of this.list) if (o !== e && !o.dead && !o.type.fly) { const ax = e.pos.x - o.pos.x, az = e.pos.z - o.pos.z, q = Math.hypot(ax, az), k0 = 0.85; if (q < k0) { const k = (k0 - q) / k0 * 5 / (q || 0.1); px += (ax || rand(-0.1, 0.1)) * k; pz += az * k; } } if (dist < 0.8 && !high) { /* een zombie wijkt net genoeg en schiet niet meer opzij */ const k = e.type.undead ? 20 * Math.min(1, (0.8 - dist) / 0.25) : 20; px -= dx / dist * k; pz -= dz / dist * k; } e.vel.x = damp(e.vel.x, _f.x * speed, 8, dt) + px * dt * 6; e.vel.z = damp(e.vel.z, _f.z * speed, 8, dt) + pz * dt * 6; Stairs.move(e, dt); e.stuck += dt; if (e.pos.distanceTo(e.last) > 1.2 || e.see || P.dead) { e.stuck = 0; e.last.copy(e.pos); } if (e.stuck > 7) { const s = this.edge(); e.pos.set(s[0], 0, s[1]); e.stuck = 0; } },
   hurt(e, dmg, info) { if (e.imm > 0 && !e.net && info?.src !== 't') return false; /* de Slager wordt razend */ if (info?.mine && !info.net) dmg *= tapK(info.src); if (info?.bu && info.mine && !info.net && !e.dead) Nades.tick(); if (e.net && !info?.net) return Net.hurt(e, dmg, info || {}); if (info?.blast && e.type.blast) dmg *= e.type.blast;
     if (e.dead) return false; if (info.mine && !info.net) e.byMe = true; if (e.ice && !e.ice.hold) return Wonder.shatter(e, info); if (Dead.insta > 0 && (info.mine || info.mate) && !e.type.mini) dmg = 1e6; if (e.type.shield && info.blast) { e.open = 2.2; e.stun = Math.max(e.stun || 0, 0.9); if (!e.broken) { e.sh = (e.sh ?? e.type.shield) - dmg; if (e.sh <= 0) this.breakShield(e); } } if (e.type.shield && info.melee && !e.broken) { e.open = 1.8; e.stun = 0.7; }
-    if ((e.type.boss || e.type.mini) && info.src !== 't') dmg = info.bu ? Nades.lim(e, dmg, info.bu) : Math.min(dmg, e.max * (info.top || 0.15)); if (info.streak && (e.type.boss || e.type.mini)) dmg *= 0.2; if (info.src !== 't' && Berserk.on(e)) dmg *= Berserk.HALF; /* razend: halve schade */ if (Lab.on && info.src !== 't') dmg = Lab.hurt(e, dmg, info); if (e.type.mini && Net.on && !info.net) { const d = Math.max(0, Math.min(dmg, e.hp)); if (info.mate) e.dMate = (e.dMate || 0) + d; else if (info.mine) e.dMe = (e.dMe || 0) + d; } e.hp -= dmg; if (e.fs) e.fs.dmg += dmg; e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; e.alert = Math.max(e.alert, 0.6); e.hitAt = 0;
+    if ((e.type.boss || e.type.mini) && info.src !== 't') dmg = info.bu ? Nades.lim(e, dmg, info.bu) : Math.min(dmg, e.max * (info.top || 0.15)); if (info.streak && (e.type.boss || e.type.mini)) dmg *= 0.2; if (info.src !== 't' && Berserk.on(e)) dmg *= Berserk.HALF; /* razend: halve schade */ if (Lab.on && info.src !== 't') dmg = Lab.hurt(e, dmg, info); if (e.type.mini && Net.on && !info.net) { const d = Math.max(0, Math.min(dmg, e.hp)); if (info.mate) e.dMate = (e.dMate || 0) + d; else if (info.mine) e.dMe = (e.dMe || 0) + d; } e.hp -= dmg; if (e.hook && !e.net && (info.hand || Hook.aim(e, info))) Hook.tear(e, dmg); if (e.fs) e.fs.dmg += dmg; e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; e.alert = Math.max(e.alert, 0.6); e.hitAt = 0;
     if (e.type.boss) while (e.phase < 2 && e.hp < e.max * [0.66, 0.33][e.phase]) { e.phase++; Hud.banner('REINFORCEMENTS', 'Volkov calls in stormers'); for (let i = 0; i < 4; i++) this.spawn('stormer'); }
     if (e.kind === 'slager' && !e.net && !e.bk && info.src !== 't' && e.hp <= e.max / 2 && !(Lab.on && !Lab.o.die)) Berserk.start(e);
     if (e.hp > 0) { Act.hit(e, dmg, info); if (!info.quiet) Voice.hurt(e); return false; }
@@ -14640,7 +14641,15 @@ const Cleave = {
     if (e.knife) return; const p = this.hand(e), q = (tm || P).pos, a = Math.atan2(q.x - p.x, q.z - p.z) + side * 0.45, k = { e, tm, p, v: V3(Math.sin(a), 0.03, Math.cos(a)).multiplyScalar(this.V), t: 0, back: false, w: 0, g: this.mesh(e.s) };
     e.knife = k; if (e.m.knife) e.m.knife.visible = false; this.L.push(k); Sfx.at('swing', p, 1.3, { rate: 0.7 }); if (Net.host && Net.in && e.nid) Net.say({ t: 'b', i: e.nid, g: tm?.net ? 1 : 0, s: side });
   },
-  ret(k) { if (k.back) return; k.back = true; k.t = 0; if (Net.host && Net.in && k.e.nid) Net.say({ t: 'kb', i: k.e.nid }); },
+  ret(k) { if (k.back) return; k.back = true; k.t = 0; if (Net.host && Net.in && k.e.nid) Net.say({ t: 'kb', i: k.e.nid, b: k.kn ? 1 : 0 }); },
+  // Raakgeschoten op weg naar een speler: hij ketst af en vliegt terug naar de Slager. Zijn eigen hand telt nog even niet mee
+  SR: 0.45, live: k => !k.back && !k.e.dead && k.t > 0.12,
+  shot(o, d, end) { for (const k of this.L) { if (!this.live(k)) continue; const x = k.p.x - o.x, y = k.p.y - o.y, z = k.p.z - o.z, t = x * d.x + y * d.y + z * d.z; if (t > 0 && t < end + 0.2 && x * x + y * y + z * z - t * t < this.SR * this.SR) this.knock(k); } },
+  blast(p, r) { for (const k of this.L) if (this.live(k) && k.p.distanceTo(p) < r * 0.8 && canSee(p, k.p)) this.knock(k); },
+  cone(o, d, R, half) { for (const k of this.L) { if (!this.live(k)) continue; const v = k.p.clone().sub(o), l = v.length() || 0.01; if (l < R && Math.acos(clamp(v.dot(d) / l, -1, 1)) < half + Math.atan2(this.SR, l) && !rayWorld(o, v.multiplyScalar(1 / l), l)) this.knock(k); } },
+  // De gast meldt het aan de maker, die het voor beide schermen beslist
+  knock(k, mate) { if (k.back) return; this.clang(k); if (!mate) Hud.hint('You shot the Butcher\'s knife back!'); if (Net.guest && Net.on) { k.back = true; k.t = 0; if (k.e.nid) Net.say({ t: 'ks', i: k.e.nid }); } else { k.kn = 1; this.ret(k); } },
+  clang(k) { k.v.multiplyScalar(-0.4); k.v.y += 1.5; Sfx.at('metalhit', k.p, 1.4, { rate: 1.2 }); Fx.spark(k.p, 22, 0xffc060, 7, 0.035, 0.5, 8); Fx.flash(k.p, 30, 0xffb050, 14); },
   end(k) { scene.remove(k.g); this.L.splice(this.L.indexOf(k), 1); if (k.e.knife === k) k.e.knife = null; },
   clear() { Hook.clear(); for (const k of [...this.L]) { if (k.e.m.knife) k.e.m.knife.visible = true; this.end(k); } },
   update(dt) {
@@ -14752,12 +14761,20 @@ const Hook = {
   // st: 0 = vliegt, 1 = trekt, 2 = komt terug
   hit(k) {
     if (k.st) return; k.st = 1; k.t = 0; Sfx.at('zgore', k.p, 1); Sfx.at('metalhit', k.p, 0.8, { rate: 0.8 }); Sfx.at('chain', k.p, 1.2); Fx.puff(k.p.clone(), 0x7a1510, 0.15, 0.5, 0.3, false, 0.7); if (Net.host && Net.in && k.e.nid) Net.say({ t: 'hh', i: k.e.nid });
-    if (!k.tm && !P.dead) { P.hook = k; P.slide = P.dive = 0; P.cv[0] += 2.2; P.cv[2] += rand(-2, 2); Fx.shake = Math.max(Fx.shake, 0.4); Pad.vib(0.8, 0.8, 260); Hud.banner('HOOKED!', 'The Butcher is dragging you in: keep shooting!', 'danger hooked'); Hud.banners.unshift(Hud.banners.pop()); Hud.bT = 0; /* meteen in beeld, voor alles wat nog wacht */ }
+    if (!k.tm && !P.dead) { P.hook = k; P.slide = P.dive = 0; P.cv[0] += 2.2; P.cv[2] += rand(-2, 2); Fx.shake = Math.max(Fx.shake, 0.4); Pad.vib(0.8, 0.8, 260); Hud.banner('HOOKED!', 'Shoot the hand with the chain to break free!', 'danger hooked'); Hud.banners.unshift(Hud.banners.pop()); Hud.bT = 0; /* meteen in beeld, voor alles wat nog wacht */ }
   },
   // Klap met de machete: begint als je bijna bij hem bent. Vanaf ronde 30 twee keer snel achter elkaar
   slash(k) { const e = k.e; if (k.sw || e.stun > 0 || e.imm > 0) return; k.sw = true; e.aim = { tm: k.tm, t: uTime.value + 2 }; e.swing = 0.52; e.hitd = false; e.arm = 1; e.cd = 1; e.dbl = Game.wave >= 30; Voice.bite(e); },
   off(k) { if (P.hook === k) { const d = Math.hypot(k.e.pos.x - P.pos.x, k.e.pos.z - P.pos.z); P.hook = null; if ($('banner').classList.contains('hooked')) Hud.bT = Math.min(Hud.bT, 0.7); if (d > this.NEAR + 0.7) { P.vel.x *= 0.25; P.vel.z *= 0.25; } } },
-  ret(k) { if (k.st === 2) return; this.off(k); k.st = 2; k.t = 0; if (Net.host && Net.in && k.e.nid) Net.say({ t: 'hr', i: k.e.nid }); },
+  // Zijn hand met de ketting is te raken zolang hij een speler vast heeft: samen FREE schade erop en hij laat los
+  FREE: 500, HR: 0.42,
+  held: e => { const k = e.hook; return k && k.st === 1 && !k.tm?.type?.undead && !e.dead ? k : null; },
+  ray(e, o, d, max) { if (!this.held(e)) return null; const v = this.hand(e).sub(o), b = v.dot(d), q = v.lengthSq() - b * b, R = this.HR; if (b <= 0 || q >= R * R) return null; const t = Math.max(0, b - Math.sqrt(R * R - q)); return t < max ? t : null; },
+  // Mik jij nu op die hand? Zo telt elk wapen mee, ook vlammen, laser en raketten; granaten niet
+  aim(e, info) { return !!info.mine && !info.net && !info.bu && !Team.sub && this.ray(e, eyePos(), fwd(), 160) !== null; },
+  tear(e, dmg) { const k = this.held(e); if (!k || !(dmg > 0)) return; k.hd = (k.hd || 0) + dmg; if (k.hd < this.FREE) return; if (k.sw) { e.swing = 0; e.hitd = true; e.dbl = false; } e.cd = Math.max(e.cd || 0, 0.8); k.br = 1; this.loose(k); this.ret(k); },
+  loose(k) { const e = k.e, h = this.hand(e); Sfx.at('metalhit', h, 1.4, { rate: 0.9 }); Sfx.at('chain', h, 1.2); Sfx.at('zroar', e.pos, 1.3, { rate: 1.15 }); Fx.spark(h, 20, 0x8a100a, 5, 0.04, 0.6, 9); Fx.puff(h, 0x7a1510, 0.2, 0.8, 0.4, false, 0.8); Hud.hint(k.tm ? 'The Butcher let go of your teammate!' : 'You\'re free: the Butcher let go!'); },
+  ret(k) { if (k.st === 2) return; this.off(k); k.st = 2; k.t = 0; if (Net.host && Net.in && k.e.nid) Net.say({ t: 'hr', i: k.e.nid, b: k.br ? 1 : 0 }); },
   end(k) { this.off(k); scene.remove(k.g, k.c); k.c.dispose(); this.L.splice(this.L.indexOf(k), 1); if (k.e.hook === k) k.e.hook = null; if (k.e.m.hook) k.e.m.hook.visible = true; },
   clear() { for (const k of [...this.L]) this.end(k); P.hook = null; },
   // Jij hangt aan de haak: je gaat op hem af en botst gewoon tegen muren
@@ -14777,6 +14794,7 @@ const Hook = {
         else { const w = !e.net && rayWorld(k.p, k.v.clone().normalize(), Math.min(m + 0.1, L)); if (w) { Fx.impact(k.p.clone().addScaledVector(k.v, w.t / this.V), w.n, false, 'metal'); Sfx.at('metalhit', k.p, 1); this.ret(k); } else k.p.addScaledVector(k.v, Math.min(dt, L / this.V)); }
         if (!e.net && k.st === 0) { if (gone || k.p.distanceTo(h) > this.R + 3 || k.t > 1.5) this.ret(k); else if (k.p.distanceTo(c) < 0.9) this.hit(k); } else if (e.net && k.t > 3) this.ret(k);
       } else if (k.st === 1) {
+        if (this.held(e)) Fx.puff(h.clone(), 0xff2a10, 0.34, 0.1, 0.09, true, 0.4); /* gloed: hier moet je schieten */
         k.p.lerp(c, Math.min(1, dt * 30)); if ((k.w -= dt) <= 0) { k.w = 0.3; Sfx.at('chain', k.p, 0.9, { rate: rand(0.9, 1.15) }); } if (k.tm?.type?.undead && !e.net) { Feast.haul(k, dt, D); } else if (!e.net && (gone || (k.sw ? e.hitd && !e.dbl || !(e.swing > 0) : D < this.NEAR + 0.25 && (e.stun > 0 || e.imm > 0)) || k.t > this.HOLD + (k.sw ? 1 : 0))) { this.ret(k); /* wie bij hem aankomt krijgt meteen het hakmes, en hij blijft even op die speler gericht */ if (!gone) { e.aim = { tm: k.tm, t: uTime.value + 1.6 }; if (!k.sw) e.cd = 0; } } else if (!e.net && D < 4.6) this.slash(k); else if (e.net && k.t > this.HOLD + 1.5) this.ret(k);
       } else { const to = h.clone().sub(k.p), L = to.length(), m = (20 + k.t * 30) * dt; if (L < m + 0.35) { Sfx.at('metalhit', h, 0.5, { rate: 1.3 }); this.end(k); continue; } k.p.addScaledVector(to, m / L); }
       this.draw(k, h, k.st === 1 ? 0 : k.st ? 0.06 : 0.035);
@@ -16313,7 +16331,7 @@ const Wonder = {
     }
   },
   // Wie staat er in de kegel?
-  cone(from, d, R, half) { const L = []; for (const e of Foes.list) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), v = m.clone().sub(from), l = v.length(); if (l > R) continue; const a = Math.acos(clamp(v.dot(d) / (l || 1), -1, 1)); if (a > half + Math.atan2(0.55 * (e.s || 1), l)) continue; if (l > 1.5 && !canSee(from, m) && !canSee(from, V3(m.x, m.y + 0.5, m.z))) continue; L.push({ e, l, m }); } return L.sort((a, b) => a.l - b.l); },
+  cone(from, d, R, half) { Cleave.cone(from, d, R, half); const L = []; for (const e of Foes.list) { if (e.dead || e.fin || e.rise > 0.9) continue; const m = Foes.mid(e), v = m.clone().sub(from), l = v.length(); if (l > R) continue; const a = Math.acos(clamp(v.dot(d) / (l || 1), -1, 1)); if (a > half + Math.atan2(0.55 * (e.s || 1), l)) continue; if (l > 1.5 && !canSee(from, m) && !canSee(from, V3(m.x, m.y + 0.5, m.z))) continue; L.push({ e, l, m }); } return L.sort((a, b) => a.l - b.l); },
   fire(w, from, d, dm) {
     const k = this.scale() * dm;
     if (w.jet) {
@@ -16386,7 +16404,7 @@ const Wonder = {
     const G = GUNS.flame; if (G?.g.visible) { const on = P.inv.flame?.mag > 0; this.pilot.material.uniforms.k.value = on ? live ? 2.2 : 1 : 0; G.glow.emissiveIntensity = live ? 7 : on ? 0.8 : 0; if (live) this.heat = Math.min(1, (this.heat || 0) + dt * 0.5); else this.heat = Math.max(0, (this.heat || 0) - dt * 0.4); G.glow.emissiveIntensity += this.heat * 4; }
     if (GUNS.wind?.g.visible) this.fan.rotation.z += dt * (3 + P.kick * 60 + (P.reloadT > 0 ? 14 : 0)); if (GUNS.frost?.g.visible && P.inv.frost?.mag > 0 && Math.random() < dt * 5) Fx.puff(muzzleWorld(), 0xd8f0ff, 0.03, 0.16, 0.6, true, 0.18, V3(P.vel.x, -0.25, P.vel.z));
     for (const o of [...this.bolts]) {
-      const l = 46 * dt, h = rayWorld(o.p, o.d, l + 0.05), e = o.vis ? null : Foes.ray(o.p, o.d, h ? h.t : l + 0.05)[0]; o.t += dt; if (e || h || o.t > 2.2) { const p = o.p.clone().addScaledVector(o.d, e ? Math.max(0, e.t - 0.1) : h ? Math.max(0, h.t - 0.06) : 0); scene.remove(o.g); this.bolts.splice(this.bolts.indexOf(o), 1); if ((e || h) && !o.vis) { Net.fx('ray', p, e ? null : h.n, o.A, tier('ray')); this.hit(o, p, e ? null : h.n); } continue; }
+      const l = 46 * dt, h = rayWorld(o.p, o.d, l + 0.05), e = o.vis ? null : Foes.ray(o.p, o.d, h ? h.t : l + 0.05)[0]; o.t += dt; if (!o.vis) Cleave.shot(o.p, o.d, l); if (e || h || o.t > 2.2) { const p = o.p.clone().addScaledVector(o.d, e ? Math.max(0, e.t - 0.1) : h ? Math.max(0, h.t - 0.06) : 0); scene.remove(o.g); this.bolts.splice(this.bolts.indexOf(o), 1); if ((e || h) && !o.vis) { Net.fx('ray', p, e ? null : h.n, o.A, tier('ray')); this.hit(o, p, e ? null : h.n); } continue; }
       o.p.addScaledVector(o.d, l); o.g.position.copy(o.p).addScaledVector(o.off, Math.max(0, 1 - o.t * 5)); o.g.rotateZ(dt * 9); { const k = lerp(1, 2.2 * Math.sqrt(o.A), Math.min(1, o.t * 10)); o.g.scale.setScalar(k); Fx.puff(o.g.position, 0x50e040, 0.17 * k, 0.04 * k, 0.2, true, 0.7); }
     }
     for (const o of [...this.waves]) { o.t += dt; const k = o.t / 0.65; if (k >= 1) { this.drop(o); continue; } const z = o.R * Math.max(0.13, 1 - Math.pow(1 - Math.min(1, o.t / 0.24), 3)); o.u.t.value = k; o.d.scale.setScalar(z); }
@@ -16475,7 +16493,7 @@ const Laser = {
   FP: 0.6, // rang 2 na golf 25: extra verlies bovenop het groeiende leven (Up.fade^FP), bazen niet
   tick(w) {
     const t = tier('rail'), fd = t === 2 ? Math.pow(Up.fade(2), this.FP) : 1, o = eyePos(), d = fwd(), dm = w.dmg * w.rate[t] * (isHard() ? 1.4 : 1) * upDmg('rail'), wall = rayWorld(o, d, 160); let end = wall ? wall.t : 160; const el = Env.shot(o, d, end, dm); if (el < end) end = el; Env.suppress(o, d, end, 0.8);
-    const L = this.hits(o, d, end, this.rad(t)); Break.ray(o, d, end); if (wall && end === wall.t && wall.box) { if (wall.box.barrel) hurtBarrel(wall.box.barrel, dm); if (wall.box.crate) Break.hurt(wall.box.crate, dm * 0.6, o); }
+    const L = this.hits(o, d, end, this.rad(t)); Break.ray(o, d, end); Cleave.shot(o, d, end); if (wall && end === wall.t && wall.box) { if (wall.box.barrel) hurtBarrel(wall.box.barrel, dm); if (wall.box.crate) Break.hurt(wall.box.crate, dm * 0.6, o); }
     let kill = false, head = false, any = false, n = 0, hot = 0; const now = uTime.value; for (const h of L) {
       const e = h.e, pt = o.clone().addScaledVector(d, h.t); let v = dm * (h.head ? w.head * (1 + 0.7 * perk('head')) : 1); e.lzS = now - (e.lzT ?? -9) < 0.35 ? Math.min(this.RT, (e.lzS || 0) + this.TK) : 0; e.lzT = now; const rm = e.lzS / this.RT; hot = Math.max(hot, rm); v *= (1 + this.RM * rm) * (Wonder.big(e) ? 1 : fd); if (h.shield) { Foes.block(e, v, pt, d, false); v *= 0.55; } else { const wk = h.weak ? 2.5 : Foes.weak(e, d); v *= (h.head ? 1 : e.type.armor || 1) + wk - 1; }
       any = true; head ||= h.head; if (n++ < 7) { Fx.spark(pt, 4 + Math.round(5 * rm), e.type.mech && !e.type.hound ? 0xffb050 : 0xff5a28, 5, 0.03, 0.4, 6); Fx.puff(pt, 0x3a1410, 0.12, 0.6, 0.4, false, 0.5, V3(0, 0.9, 0)); } if (!(e.rcT > now)) { e.rcT = now + 0.75; Game.cash += Dead.hit; }
@@ -16782,7 +16800,7 @@ const Slug = {
   },
   fire(w, from, d, DM) {
     const wall = rayWorld(from, d, 160); let end = wall ? wall.t : 160; const v = w.dmg * w.pellets * DM * Wonder.scale(), el = Env.shot(from, d, end, v); if (el < end) end = el; Env.suppress(from, d, end, 0.8);
-    const h = Foes.ray(from, d, end)[0]; if (h) end = h.t; Break.ray(from, d, end); const b = from.clone().addScaledVector(d, end), a = gunTip(), m = this.free.pop() || this.mesh(), hit = !h && wall && end === wall.t ? wall : null;
+    const h = Foes.ray(from, d, end)[0]; if (h) end = h.t; Break.ray(from, d, end); Cleave.shot(from, d, end); const b = from.clone().addScaledVector(d, end), a = gunTip(), m = this.free.pop() || this.mesh(), hit = !h && wall && end === wall.t ? wall : null;
     if (h) Game.hits++; m.position.copy(a); m.lookAt(b); scene.add(m); this.L.push({ m, a, b, d: d.clone(), t: 0, T: clamp(end / 130, 0.015, 1), h, hit, v, w, up: tier('shotgun') }); Net.fx('slug', a, b, hit ? 1 : 0);
   },
   // Kogel van de ander: alleen het beeld
@@ -17357,9 +17375,19 @@ const Dragon = {
   },
   WR: V3(4.9, 0.15, 1.1),
   leg() { if (this.LG) return this.LG; const tap = this.tap, a = V3(0.22, -0.95, 0.1), b = V3(0.16, -1.5, -1), c = V3(0.12, -2.2, -1.25), ball = (p, r) => new THREE.SphereGeometry(r, 14, 10).translate(p.x, p.y, p.z), T = [-0.55, 0, 0.55, Math.PI].map(t => V3(Math.sin(t) * 0.5, -0.22, Math.cos(t) * 0.5 * (t > 3 ? 0.6 : 1)).add(c)); return this.LG = { skin: mergeG([ball(V3(), 0.66), tap(V3(), a, 0.64, 0.36), ball(a, 0.37), tap(a, b, 0.36, 0.17), ball(b, 0.19), tap(b, c, 0.17, 0.15), ball(c, 0.19), ...T.map(t => tap(c, t, 0.12, 0.085))]), horn: mergeG([...T.map(t => this.spk(t, t.clone().sub(c).setY(-0.32), 0.42, 0.085)), this.spk(b, V3(0, 0.2, -1), 0.5, 0.1), ...[0.25, 0.5, 0.75].map(k => this.spk(a.clone().lerp(b, k).add(V3(0.1, 0.2, 0)), V3(0.5, 0.5, -0.8), 0.28, 0.08))]) }; },
-  // Straal: smal uit de bek, knalt pas op de grond open
-  jet() { if (this.bg) return this.bg; const g = new THREE.CylinderGeometry(1, 1, 1, 32, 40, true).translate(0, 0.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), r = 0.045 + 0.3 * Math.pow(y, 1.1) + 0.65 * Math.pow(clamp((y - 0.8) / 0.2, 0, 1), 1.8); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); } g.computeVertexNormals(); return this.bg = g; },
-  breathM() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime, a: { value: 0 }, s: { value: rand(40) }, l: { value: 1 } }, vertexShader: 'varying vec2 u; varying vec3 n,v; uniform float uTime,s; void main(){ u=vec2(uv.x,position.y); float g=uv.x*6.2832, y=position.y; vec3 q=position; q.xz*=1.+.22*y*sin(g*3.+y*26.-uTime*24.+s)+.14*sin(g*5.-y*47.+uTime*37.); q.x+=.03*y*sin(uTime*9.+y*8.+s); vec4 p=modelViewMatrix*vec4(q,1.); n=normalMatrix*normal; v=-p.xyz; gl_Position=projectionMatrix*p; }', fragmentShader: `varying vec2 u; varying vec3 n,v; uniform float uTime,a,s,l; ${NOISE} void main(){ float y=u.y, g=u.x*6.2832; if(y>l) discard; float e=.25+.75*pow(abs(dot(normalize(n),normalize(v))),1.2); float w=nvF(vec3(cos(g)*1.6,sin(g)*1.6,y*9.-uTime*13.+s)), f=nvF(vec3(cos(g)*4.+uTime,sin(g)*4.,y*24.-uTime*27.+s)); float k=smoothstep(.34+.12*y,.74,w*.55+f*.45)*e*smoothstep(1.,.9,y)*smoothstep(l,l-.12,y); vec3 c=mix(vec3(1.3,2.,2.5),vec3(.07,.42,1.15),smoothstep(.0,.6,y*.6+(.55-f)*1.2)); gl_FragColor=vec4(c*k*a,1.); }` }); },
+  // Straal: een dikke, dichte bundel van de bek tot op de grond, helder in het midden en zacht aan de rand
+  jet() { if (this.bg) return this.bg; const g = new THREE.CylinderGeometry(1, 1, 1, 36, 40, true).translate(0, 0.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), r = 0.3 + 0.7 * Math.pow(y, 0.75); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); } g.computeVertexNormals(); return this.bg = g; },
+  breathM() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime, a: { value: 0 }, s: { value: rand(40) }, l: { value: 1 } }, vertexShader: 'varying vec2 u; varying vec3 n,v; uniform float uTime,s; void main(){ u=vec2(uv.x,position.y); float g=uv.x*6.2832, y=position.y; vec3 q=position; q.xz*=1.+.07*sin(g*3.+y*22.-uTime*26.+s)+.05*sin(g*5.-y*41.+uTime*37.); vec4 p=modelViewMatrix*vec4(q,1.); n=normalMatrix*normal; v=-p.xyz; gl_Position=projectionMatrix*p; }', fragmentShader: `varying vec2 u; varying vec3 n,v; uniform float uTime,a,s,l; ${NOISE} void main(){ float y=u.y, g=u.x*6.2832; if(y>l) discard; float e=abs(dot(normalize(n),normalize(v))); float w=nvF(vec3(cos(g)*1.5,sin(g)*1.5,y*7.-uTime*12.+s)), f=nvF(vec3(cos(g)*4.,sin(g)*4.,y*16.-uTime*24.+s)); float t=w*.55+f*.45, b=smoothstep(.05,.55,e+(t-.5)*.5), k=smoothstep(.5,1.,e+(t-.5)*.55); vec3 c=mix(vec3(.05,.34,.95),vec3(.22,.72,1.5),smoothstep(.3,.7,t))*b+vec3(.45,.8,1.)*k*(.35+.9*t); float o=a*smoothstep(l,l-.1,y)*smoothstep(0.,.04,y); gl_FragColor=vec4(c*o,b*o*.6); }` }); },
+  // IJs op de grond: een kaart van vakjes die alleen dichtvriezen waar de straal komt; de tekening en de regels lezen dezelfde kaart
+  GN: 48,
+  sheet() {
+    const N = this.GN, tx = new THREE.DataTexture(new Uint8Array(N * N), N, N, THREE.RedFormat); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.unpackAlignment = 1; tx.needsUpdate = true; const m = noAO(new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, uniforms: { uTime, a: { value: 1 }, s: { value: 0 }, R: { value: 18 }, M: { value: tx } }, vertexShader: 'varying vec2 q; void main(){ q=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 q; uniform float uTime,a,s,R; uniform sampler2D M; ${NOISE} void main(){ vec2 w=q*R; float n=nvF(vec3(w*.42,s)), d=nvF(vec3(w*1.5,s+9.)); float g=texture2D(M,q*.5+.5).r+(n-.5)*.5+(d-.5)*.22; float e=smoothstep(.42,.58,g); if(e<.01) discard; float v=abs(nvF(vec3(w*.7+n*1.6,s+4.))-.5), cr=smoothstep(.045,.0,v), v2=abs(nvF(vec3(w*2.1,s+7.))-.5), c2=smoothstep(.04,.0,v2); float m=nvF(vec3(w*.25+uTime*.12,uTime*.22+s)), rim=smoothstep(.72,.5,g); vec3 c=mix(vec3(.24,.44,.62),vec3(.66,.86,1.),n*.7+d*.3)+vec3(.35,.75,1.)*(cr*.55+c2*.18+rim*.6)+vec3(.16,.26,.34)*smoothstep(.45,.75,m); gl_FragColor=vec4(c,e*a*(.46+.3*n+.2*cr+.25*rim)); }` }))); m.renderOrder = 2; m.frustumCulled = false; m.tx = tx; return m;
+  },
+  // De straal raakt de grond: van het midden naar buiten vriest alles binnen BR dicht
+  frost(o, dt) {
+    const N = this.GN, D = o.b.gr.tx.image.data, c = 2 * o.R / N, X = (o.at.x - o.p.x + o.R) / c, Z = (o.at.z - o.p.z + o.R) / c, q = this.BR / c, V = dt * 255; for (let j = Math.max(0, Math.floor(Z - q)); j < Math.min(N, Z + q); j++) for (let i = Math.max(0, Math.floor(X - q)); i < Math.min(N, X + q); i++) { const l = Math.hypot(i + 0.5 - X, j + 0.5 - Z) / q; if (l > 1 || Math.hypot(i + 0.5 - N / 2, j + 0.5 - N / 2) > N / 2 - 0.8) continue; const k = j * N + i; D[k] = Math.min(255, D[k] + Math.ceil(V / (0.12 + 0.38 * l))); } o.b.gr.tx.needsUpdate = true;
+  },
   FR: [0, -0.5, 0.5], FN: 23, /* kam: hoeken van de drie rijen, ringen lang */
   body() {
     const p = this.pool.pop(); if (p) return p; const g = new THREE.Group(), ad = (to, geo, m, sh = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = sh; o.frustumCulled = false; to.add(o); return o; }, dyn = (n, uv, I) => { const q = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const a = new THREE.BufferAttribute(new Float32Array(n * 3), 3); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, a); } q.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); q.setIndex(I); return q; };
@@ -17370,19 +17398,22 @@ const Dragon = {
     const W = this.wing(); b.sh = new THREE.Group(); g.add(b.sh); b.w = [1, -1].map(s => { const f = new THREE.Group(), a = new THREE.Group(), h = new THREE.Group(); f.scale.x = s; a.position.set(0.62, 0.42, 0); h.position.copy(this.WR); f.add(a); a.add(h); f.scale.multiplyScalar(1.22); b.sh.add(f); ad(a, W.inner, this.mat('wing')); ad(a, W.innerB, this.mat('limb')); ad(h, W.outer, this.mat('wing')); ad(h, W.outerB, this.mat('limb')); ad(h, W.claw, this.mat('horn')); return [a, h]; });
     const L = this.leg(); b.legs = new THREE.Group(); g.add(b.legs); b.lg = [1, -1].map(s => { const q = new THREE.Group(); q.position.set(s * 0.72, -0.35, 0); q.scale.set(s, 1, 1).multiplyScalar(1.28); ad(q, L.skin, this.mat('limb')); ad(q, L.horn, this.mat('horn')); b.legs.add(q); return q; });
     const cg = this.fin ||= new THREE.ConeGeometry(0.5, 1, 6).scale(1, 1, 0.4).translate(0, 0.42, 0), im = (n, m) => { const o = new THREE.InstancedMesh(cg, m, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.castShadow = true; g.add(o); return o; }; b.sp = im(150, this.mat('horn')); b.sc = im(360, this.mat('scale'));
-    b.br = [1, 0.5].map(k => { const o = noAO(new THREE.Mesh(this.jet(), this.breathM())); o.k = k; o.renderOrder = 7; o.frustumCulled = false; g.add(o); return o; });
+    { const o = b.br = noAO(new THREE.Mesh(this.jet(), this.breathM())); o.renderOrder = 7; o.frustumCulled = false; g.add(o); } b.gr = this.sheet();
     b.ice = new THREE.InstancedMesh(Nades.geo(), Nades.mat(), this.SH); b.ice.instanceMatrix.setUsage(THREE.DynamicDrawUsage); b.ice.castShadow = b.ice.receiveShadow = true; b.ice.frustumCulled = false; b.ice.count = 0; b.S = Array.from({ length: NR }, () => ({ p: V3(), u: V3(), x: V3(), v: V3(), r: 0 })); return b;
   },
   // ---- Vlucht ----
   // Plek op tijd t: recht aanduiken, rondjes, en rechtdoor weer omhoog. Alles loopt vloeiend in elkaar over
+  // Het tweede rondje is krapper, zodat hij het midden kan raken zonder zijn kop opzij te draaien
+  rc(c) { return this.RC - 3 * smooth(clamp((c - this.IN) / this.T, 0, 1)); },
   path(o, t, v) {
-    const A = this.IN, B = this.end, c = clamp(t, A, B), a = o.a0 + this.W * (c - A), x = Math.cos(a), z = Math.sin(a), q = t < A ? A - t : t > B ? t - B : 0, l = (this.W * this.RC * q + 8 * q * q) * (t < A ? -1 : 1); return v.set(o.p.x + x * this.RC - z * l, o.y + (t < A ? 4.2 : 5) * q * q, o.p.z + z * this.RC + x * l);
+    const A = this.IN, B = this.end, c = clamp(t, A, B), a = o.a0 + this.W * (c - A), x = Math.cos(a), z = Math.sin(a), q = t < A ? A - t : t > B ? t - B : 0, R = this.rc(c), l = (this.W * R * q + 8 * q * q) * (t < A ? -1 : 1); return v.set(o.p.x + x * R - z * l, o.y + (t < A ? 4.2 : 5) * q * q, o.p.z + z * R + x * l);
   },
   // Dikte van het lijf achter de schouder: borst, heupen, lange staart
   RD: [[0, 0.82], [1.1, 1.28], [2.6, 1.34], [4.2, 0.98], [6, 0.68], [9, 0.4], [12.5, 0.2], [15, 0.03]],
   rad(s) { const D = this.RD; let i = 0; while (i < D.length - 2 && s > D[i + 1][0]) i++; const k = clamp((s - D[i][0]) / (D[i + 1][0] - D[i][0]), 0, 1); return lerp(D[i][1], D[i + 1][1], k * k * (3 - 2 * k)); },
   basis(g, p, f, u) { const x = V3().crossVectors(u, f).normalize(), y = V3().crossVectors(f, x); g.position.copy(p); g.quaternion.setFromRotationMatrix((this._b ||= new THREE.Matrix4()).makeBasis(x, y, f)); },
-  aim(o) { const t = clamp((o.t - this.IN) / this.T, 0, 1), a = o.a0 + this.W * (clamp(o.t, this.IN, this.end) - this.IN) + 0.55, r = o.R * 0.6 * (1 - smooth(clamp((t - 0.68) / 0.32, 0, 1)) * 0.95); return o.at.set(o.p.x + Math.cos(a) * r, o.p.y, o.p.z + Math.sin(a) * r); },
+  NK: 0.42,
+  aim(o) { const t = clamp((o.t - this.IN) / this.T, 0, 1), a = o.a0 + this.W * (clamp(o.t, this.IN, this.end) - this.IN) + 1.1, r = o.R * lerp(0.72, 0.28, smooth(clamp((t - 0.44) / 0.22, 0, 1))); /* eerst de buitenste ring, dan het midden */ return o.at.set(o.p.x + Math.cos(a) * r, o.p.y, o.p.z + Math.sin(a) * r); },
   // Stekel of schub op ring n, onder hoek a (0 = rug, pi = buik): l lang, w breed, lift = hoe ver hij uitsteekt
   stud(M, i, n, a, l, w, lift, off = 0.94) {
     const c = Math.cos(a), s = Math.sin(a), X = n.x, U = n.u, V = n.v, q = 1 / Math.hypot(1, lift), nx = X.x * s + U.x * c, ny = X.y * s + U.y * c, nz = X.z * s + U.z * c, tx = X.x * c - U.x * s, ty = X.y * c - U.y * s, tz = X.z * c - U.z * s, dx = (nx * lift - V.x) * q, dy = (ny * lift - V.y) * q, dz = (nz * lift - V.z) * q, r = n.r * off, e = i * 16;
@@ -17392,7 +17423,7 @@ const Dragon = {
     const b = o.b, S = b.S, NN = this.NN, t = o.t, bank = smooth(clamp((t - this.IN + 0.8) / 0.8, 0, 1)) * (1 - smooth(clamp((t - this.end) / 0.7, 0, 1))), v = V3(), w = V3(), ph = o.ph += dt * (bank > 0.5 ? 3.7 : 5.4), fl = Math.sin(ph), up = (p, f) => { const u = V3(o.p.x - p.x, 0, o.p.z - p.z).normalize().multiplyScalar(0.55 * bank).add(V3(0, 1, 0)); return u.addScaledVector(f, -u.dot(f)).normalize(); };
     // Lijf en staart liggen op de baan die hij net gevlogen heeft; de staart golft na
     let q = t; const ds = this.L / (this.NB - 1); for (let i = 0; i < this.NB; i++) { const n = S[NN + i], s = i * ds; this.path(o, q, n.p); this.path(o, q - 0.02, v); const sp = Math.max(4, n.p.distanceTo(v) / 0.02); q -= ds / sp; const k = Math.max(0, s - 3) / 12; n.p.y -= fl * 0.3 * (1 - k) - Math.sin(ph * 0.8 - s * 0.5) * 1.1 * k + 0.7 * k; n.r = this.rad(s); }
-    const P0 = S[NN].p, f = P0.clone().sub(S[NN + 2].p).normalize(), u0 = up(P0, f), br = o.br, T = this.aim(o), P1 = P0.clone().addScaledVector(f, 2.5).addScaledVector(u0, 1.3), P2 = P0.clone().addScaledVector(f, 4.9).addScaledVector(u0, 1 - 1.3 * br + 0.15 * Math.sin(ph * 0.8 + 1)), hd = f.clone().lerp(T.clone().sub(P2).normalize(), 0.12 + 0.82 * br).normalize();
+    const P0 = S[NN].p, f = P0.clone().sub(S[NN + 2].p).normalize(), u0 = up(P0, f), br = o.br, T = this.aim(o), P1 = P0.clone().addScaledVector(f, 2.7).addScaledVector(u0, 1.3 - 0.2 * br), /* de hele nek buigt mee naar waar hij mikt, de kop doet alleen het laatste stukje */ nk = f.clone().lerp(T.clone().sub(P0).normalize(), this.NK * br).normalize(), P2 = P0.clone().addScaledVector(nk, 4.9).addScaledVector(u0, 1 - 0.6 * br + 0.15 * Math.sin(ph * 0.8 + 1)), ne = P2.clone().sub(P1).normalize(), hd = f.clone().lerp(ne, br).normalize().lerp(T.clone().sub(P2).normalize(), 0.1 + 0.6 * br).normalize(); o.ne = ne; o.hd = hd; o.fw = f;
     for (let i = 0; i < NN; i++) { const k = 1 - i / NN, n = S[i]; n.p.copy(P0).multiplyScalar((1 - k) * (1 - k)).addScaledVector(P1, 2 * k * (1 - k)).addScaledVector(P2, k * k); n.r = lerp(0.82, 0.46, Math.pow(k, 0.6)); }
     const A = b.sg.attributes.position.array, M = b.sg.attributes.normal.array, NR = S.length, N = this.NS + 1;
     for (let i = 0; i < NR; i++) {
@@ -17413,17 +17444,17 @@ const Dragon = {
     const sh = S[NN + 3], hf = S[NN + 1].p.clone().sub(S[NN + 5].p).normalize(); this.basis(b.sh, sh.p, hf, sh.u); const am = bank > 0.5 ? 0.4 : 0.6; for (const [a, h] of b.w) { a.rotation.set(-0.08 + 0.14 * Math.cos(ph), 0.1 + 0.1 * Math.cos(ph), 0.17 + fl * am); h.rotation.set(0, 0.05 + 0.12 * Math.cos(ph - 0.8), Math.sin(ph - 0.95) * am * 0.95 - 0.12); }
     if (fl > 0.9 && !o.fp) { o.fp = true; Sfx.at('dragonflap', sh.p, 1.3, { rate: rand(0.8, 0.95) }); } if (fl < 0) o.fp = false; { const n = S[NN + 11]; this.basis(b.legs, n.p, S[NN + 9].p.clone().sub(S[NN + 13].p).normalize(), n.u); b.lg.forEach((l, i) => { l.rotation.x = 0.55 + 0.12 * Math.sin(ph - 0.6 + i * 0.5); }); }
     // Adem: van de bek tot op de grond
-    b.head.updateMatrixWorld(true); const m = b.head.localToWorld(V3(0, -0.32, 0.9)), D = T.distanceTo(m) * 1.04; o.m = m; for (const c of b.br) { c.visible = br > 0.01; if (!c.visible) continue; c.position.copy(m); c.quaternion.setFromUnitVectors(V3(0, 1, 0), T.clone().sub(m).normalize()); const r = 5 * c.k * (0.6 + 0.4 * br); c.scale.set(r, D, r); c.material.uniforms.a.value = br * (c.k < 1 ? 0.5 : 0.32); c.material.uniforms.l.value = Math.max(0.02, Math.min(1.13, (t - this.IN + 0.15) / 0.4)); }
+    b.head.updateMatrixWorld(true); const m = b.head.localToWorld(V3(0, -0.32, 0.9)), D = T.distanceTo(m) * 1.04; o.m = m; { const c = b.br; c.visible = br > 0.01; c.position.copy(m); c.quaternion.setFromUnitVectors(V3(0, 1, 0), T.clone().sub(m).normalize()); const r = 1.55 * (0.5 + 0.5 * br); c.scale.set(r, D, r); c.material.uniforms.a.value = br; c.material.uniforms.l.value = Math.max(0.02, Math.min(1.13, (t - this.IN + 0.2) / 0.4)); }
   },
   // ---- Worp ----
   call(at, yaw = 0) {
     const y = Up.ground(V3(at.x, at.y + 0.3, at.z), 14) ?? 0, p = V3(capX(at.x, 2), y, capX(at.z, 2)), k = 1 + 0.25 * perk('nade'); { const q = Ghost.old(this.on, 2); if (q) this.gone(q); } let top = y; for (let i = 0; i < 17; i++) { const a = i * 0.7854, r = i > 15 ? 0 : i > 7 ? this.RC * 1.5 : this.RC, g = Up.ground(V3(p.x + Math.cos(a) * r, y + 40, p.z + Math.sin(a) * r), 40); if (g !== null) top = Math.max(top, g); }
-    const dx = Math.sin(yaw), dz = Math.cos(yaw), o = { vis: Ghost.cur, bu: Nades.bu(true), tl: { n: 0 }, p, R: this.R * k, y: clamp(top + 6.5, y + 12.5, y + 28), a0: Math.atan2(dx, -dz) /* hij duikt aan uit de richting waarin je gooide */, t: 0, ph: 0, br: 0, at: V3(), fz: new Map(), bin: new Uint8Array(36), I: [], b: this.body() }; o.b.g.visible = o.b.ice.visible = true; o.b.ice.count = 0; scene.add(o.b.g, o.b.ice); this.on.push(o); this.fly(o, 0);
-    o.d0 = Up.disc(p, 2.6, 0, this.IN + 0.4); o.d0.vis = true; Sfx.at('freeze', p, 1.1, { rate: 0.6 }); Fx.flash(V3(p.x, y + 1, p.z), 320, 0x7ad0ff, 3); Fx.spark(V3(p.x, y + 0.2, p.z), 26, 0xbfe8ff, 7, 0.045, 1, 5); for (let i = 0; i < 12; i++) Fx.puff(V3(p.x, y + 0.3 + i * 0.5, p.z), 0xd8f2ff, 0.35, 1.3, 1.1, false, 0.3, V3(rand(-0.3, 0.3), 5 + i * 0.7, rand(-0.3, 0.3))); return o;
+    const dx = Math.sin(yaw), dz = Math.cos(yaw), o = { vis: Ghost.cur, bu: Nades.bu(true), tl: { n: 0 }, p, R: this.R * k, y: clamp(top + 6.5, y + 12.5, y + 28), a0: Math.atan2(dx, -dz) /* hij duikt aan uit de richting waarin je gooide */, t: 0, ph: 0, br: 0, at: V3(), fz: new Map(), I: [], b: this.body() }; o.b.g.visible = o.b.ice.visible = true; o.b.ice.count = 0; { const m = o.b.gr, u = m.material.uniforms; m.tx.image.data.fill(0); m.tx.needsUpdate = true; m.position.set(p.x, y + 0.035, p.z); m.scale.set(o.R, 1, o.R); u.R.value = o.R; u.s.value = rand(40); u.a.value = 1; } scene.add(o.b.g, o.b.ice, o.b.gr); this.on.push(o); this.fly(o, 0);
+    Sfx.at('freeze', p, 1.1, { rate: 0.6 }); Fx.flash(V3(p.x, y + 1, p.z), 320, 0x7ad0ff, 3); Fx.spark(V3(p.x, y + 0.2, p.z), 26, 0xbfe8ff, 7, 0.045, 1, 5); for (let i = 0; i < 12; i++) Fx.puff(V3(p.x, y + 0.3 + i * 0.5, p.z), 0xd8f2ff, 0.35, 1.3, 1.1, false, 0.3, V3(rand(-0.3, 0.3), 5 + i * 0.7, rand(-0.3, 0.3))); return o;
   },
   // Vriesvuur: bollen koude gloed schieten door de straal, slaan op de grond plat en rollen als wolken weg
   billow(o) {
-    const d = o.at.clone().sub(o.m), l = d.length(), C = this.TC; d.multiplyScalar(1 / l); for (let i = 0; i < 4; i++) { const v = rand(26, 34), k = rand(0, 0.12) * l; Blast.emit(o.m.clone().addScaledVector(d, k), { v: d.clone().multiplyScalar(v).add(V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(1.7)), a: 0.22, b: rand(0.9, 1.5), l: (l - k) / v * 1.05, h: rand(1.1, 1.7), hk: 1.3, tc: C[i % 3], dr: 0, w: rand(-3, 3), o: 0.8 }); }
+    const d = o.at.clone().sub(o.m), l = d.length(), C = this.TC; d.multiplyScalar(1 / l); { const v = rand(28, 34); Fx.puff(o.m.clone().addScaledVector(d, rand(0.5, 2)), 0x9fdcff, 0.4, 0.9, l / v, true, 0.3, d.clone().multiplyScalar(v)); }
     for (let i = 0; i < 3; i++) { const a = rand(6.283), c = Math.cos(a), s = Math.sin(a), v = rand(4, 12); Blast.emit(V3(o.at.x + c * 0.9, o.at.y + rand(0.3, 1), o.at.z + s * 0.9), { v: V3(c * v, rand(1, 6), s * v), a: 0.7, b: rand(1.7, 3), l: rand(0.75, 1.3), h: rand(0.95, 1.5), hk: rand(1.2, 2), tc: C[i], dr: 1.9, gr: -0.8, w: rand(-1.5, 1.5), o: 0.85 }); }
     { const a = rand(6.283), v = rand(7, 12); Blast.emit(V3(o.at.x, o.at.y + 0.4, o.at.z), { v: V3(Math.cos(a) * v, 0.4, Math.sin(a) * v), a: 1, b: rand(2.6, 3.8), l: rand(1.4, 2.1), tn: 2, dr: 1.7, o: 0.4, y: 0.6 }); }
   },
@@ -17434,10 +17465,10 @@ const Dragon = {
     o.I.push({ p: V3(x, y - 0.05, z), h, w: h * rand(0.16, 0.24), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(-0.35, 0.35), rand(6.28), rand(-0.35, 0.35))), t: o.t });
   },
   place(o) { const M = this._m ||= new THREE.Matrix4(), v = this._v ||= V3(), e = clamp((o.t - this.end) / 0.22, 0, 1); let i = 0; for (const s of o.I) { const t = Math.min(1, (o.t - s.t) / 0.22), k = Math.max(0.0001, (t < 1 ? 1.1 * (1 - (1 - t) ** 3) : 1) * (1 - e)); M.compose(s.p, s.q, v.set(s.w * k, s.h * k, s.w * k)); o.b.ice.setMatrixAt(i++, M); } o.b.ice.count = i; o.b.ice.instanceMatrix.needsUpdate = true; },
-  // Waar de adem langs geweest is blijft de grond ijskoud: wie daar komt bevriest alsnog en blijft staan tot de knal
-  cold(o, x, z) { const l = Math.hypot(x - o.p.x, z - o.p.z); if (l > o.R) return false; if (Math.hypot(x - o.at.x, z - o.at.z) < this.BR) return true; return l > 3 && !!o.bin[Math.floor((Math.atan2(z - o.p.z, x - o.p.x) / 6.2832 + 1) * 36) % 36]; },
+  // Alleen bevroren grond bevriest wie erop staat of er later overheen loopt; die blijft staan tot de knal
+  cold(o, x, z) { const N = this.GN, c = 2 * o.R / N, i = Math.floor((x - o.p.x + o.R) / c), j = Math.floor((z - o.p.z + o.R) / c); return i >= 0 && j >= 0 && i < N && j < N && o.b.gr.tx.image.data[j * N + i] > 127; },
   chill(o, dt) {
-    const left = this.end - o.t, src = Nades.def.dragon.name; { const a = Math.atan2(o.at.z - o.p.z, o.at.x - o.p.x); if (o.at.distanceTo(o.p) > o.R * 0.4) o.bin[Math.floor((a / 6.2832 + 1) * 36) % 36] = 1; } const tick = (o.bt = (o.bt || 0) - dt) <= 0; if (tick) o.bt += 0.3;
+    const left = this.end - o.t, src = Nades.def.dragon.name; const tick = (o.bt = (o.bt || 0) - dt) <= 0; if (tick) o.bt += 0.3;
     for (const e of [...Foes.list]) {
       if (e.dead || e.fin || e.rise > 0.2) continue; let z = o.fz.get(e); if (!Nades.icy(e)) { /* bazen, machines en kraaien bevriezen niet: die krijgen klappen zolang de adem ze raakt */ if (tick && !o.vis && Math.hypot(e.pos.x - o.at.x, e.pos.z - o.at.z) < this.BR && e.pos.y < o.y) { e.cold = Math.max(e.cold || 0, 0.6); Foes.hurt(e, this.BD * Nades.ik() * 0.08, { src, mine: true, quiet: true, bu: o.bu, tl: o.tl }); } continue; }
       if (!z) { if (Math.abs(e.pos.y - o.p.y) > 6 || !this.cold(o, e.pos.x, e.pos.z)) continue; o.fz.set(e, z = { t: rand(0.1, 0.5), d: 0 }); Wonder.freeze(e); } if (e.ice) { e.ice.hold = true; e.ice.t = left + 0.6; } if (o.vis) continue; /* van de ander: alleen het beeld */
@@ -17447,24 +17478,26 @@ const Dragon = {
   // De laatste brul: al het ijs knalt uit elkaar
   burst(o) {
     const p = o.p, R = o.R, near = clamp(1.15 - p.distanceTo(P.pos) / 42, 0, 1), src = Nades.def.dragon.name; o.x = true; Sfx.at('dragonroar', o.m, 2.4, { rate: 0.86, rev: 0.6 }); for (const [r, d, g] of [[0.55, 0, 1.8], [0.8, 0.07, 1.4], [1.15, 0.18, 1]]) Sfx.at('shatter', p, g, { rate: r, delay: d }); Sfx.at('boomS', p, 1.3, { rate: 0.6 }); Wonder.wave(p, R, 0x9adcff, 0.6); Fx.flash(V3(p.x, p.y + 4, p.z), 1200, 0xa8e4ff, 4); Fx.shake = Math.max(Fx.shake, near * 1.3); Pad.vib?.(near, near, 500, 1); for (let i = 0; i < o.I.length; i += 3) Fx.spark(V3(o.I[i].p.x, o.I[i].p.y + 0.4, o.I[i].p.z), 6, 0xc4ebff, 7, 0.08, 1.1);
-    for (let i = 0; i < 16; i++) { const a = rand(6.283), r = R * Math.sqrt(Math.random()) * 0.9; Fx.puff(V3(p.x + Math.cos(a) * r, p.y + 0.5, p.z + Math.sin(a) * r), 0xe2f6ff, 0.8, rand(1.8, 3), rand(0.6, 1), false, 0.2, V3(Math.cos(a) * 3, rand(0.4, 1.8), Math.sin(a) * 3)); } if (o.d) o.d.life = Math.min(o.d.life, o.d.t + 0.8); if (o.vis) return;
+    for (let i = 0; i < 16; i++) { const a = rand(6.283), r = R * Math.sqrt(Math.random()) * 0.9; Fx.puff(V3(p.x + Math.cos(a) * r, p.y + 0.5, p.z + Math.sin(a) * r), 0xe2f6ff, 0.8, rand(1.8, 3), rand(0.6, 1), false, 0.2, V3(Math.cos(a) * 3, rand(0.4, 1.8), Math.sin(a) * 3)); } if (o.vis) return;
     Nades.self(p, R, src); const dmg = this.BD * Nades.ik(); let hit = false; for (const e of [...Foes.list]) { if (e.dead || e.fin || e.rise > 0.9) continue; const z = o.fz.has(e), l = Math.hypot(e.pos.x - p.x, e.pos.z - p.z) - 0.45 * e.s; if (!z && (l > R || e.pos.y - p.y > (e.type.fly ? 16 : 6) || p.y - e.pos.y > 6)) continue; hit = true; if (e.ice) e.ice.hold = false; if (Foes.hurt(e, z || e.type.undead && !Wonder.big(e) ? Math.max(dmg, e.max * 1.01) : dmg * (1 - 0.35 * Math.max(0, l) / R), { src, mine: true, blast: p, quiet: true, bu: o.bu, tl: o.tl })) o.tl.n++; } if (hit) Hud.marker(true); Nades.praise(o.tl, n => `${n} shattered by the dragon`);
   },
   step(o, dt) {
     const t0 = o.t, t = o.t += dt, A = this.IN, B = this.end; o.br = clamp((t - A + 0.2) / 0.35, 0, 1) * (1 - clamp((t - B + 0.15) / 0.2, 0, 1)); this.fly(o, dt); const near = clamp(1.2 - (o.m ? o.m.distanceTo(P.pos) : 50) / 45, 0, 1);
-    if (t0 < 0.45 && t >= 0.45) Sfx.at('dragonroar', o.m, 2.6, { rev: 0.6 }); if (t > A - 0.6 && t < B) Fx.shake = Math.max(Fx.shake, 0.16 * near); if (t0 < 0.25 && t >= 0.25) { o.d = Up.disc(o.p, o.R / 1.02, 0, B); o.d.vis = true; o.d.al = 0.55; } if (t0 < A && t >= A) { Fx.shake = Math.max(Fx.shake, 0.5 * near); }
-    if (o.br > 0.3 && t < B) {
+    if (t0 < 0.45 && t >= 0.45) Sfx.at('dragonroar', o.m, 2.6, { rev: 0.6 }); if (t > A - 0.6 && t < B) Fx.shake = Math.max(Fx.shake, 0.16 * near); if (t0 < A && t >= A) { Fx.shake = Math.max(Fx.shake, 0.5 * near); }
+    o.b.gr.material.uniforms.a.value = 1 - clamp((t - B) / 0.8, 0, 1);
+    if (t > A + 0.18 && t < B) { /* de straal is op de grond */
+      this.frost(o, dt);
       Sfx.hum(o, 'dragonice', o.at, 1.7 * o.br, 1, 2); if ((o.e = (o.e || 0) - dt) <= 0) { o.e = 0.035; const a = rand(6.283), c = Math.cos(a), s = Math.sin(a), r = rand(0.5, 3.4); this.billow(o); Fx.spark(V3(o.at.x + c, o.at.y + 0.3, o.at.z + s), 3, 0xd8f4ff, 9, 0.045, 0.7, 4); this.shard(o); if (Math.random() < 0.6) this.shard(o); }
       if ((o.f = (o.f || 0) - dt) <= 0) { o.f = 0.1; Fx.flash(V3(o.at.x, o.at.y + 1.8, o.at.z), 170, 0x70ccff, 6); if (Math.random() < 0.3) Sfx.at('icespike', o.at, 0.5, { rate: rand(1.2, 1.6) }); }
     }
-    if (t > 0.25 && t < B && !o.vis) for (const e of Foes.list) if (!e.dead && !e.ice && !Wonder.big(e) && Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z) < o.R && Math.abs(e.pos.y - o.p.y) < 6) e.cold = Math.max(e.cold || 0, 0.5); /* de grond rijpt meteen aan: wie binnen het bereik staat wordt traag */ if (t >= A && t < B) this.chill(o, dt); if (!o.x && t >= B) this.burst(o); this.place(o); if (o.vis && o.x) for (const e of o.fz.keys()) if (e.ice && e.dead) Proc.smash(e, Foes.mid(e)); if (o.x && t > B + 0.9 && !o.th) { o.th = true; this.free(o); } if (t > B + this.OUT) this.gone(o);
+    if (t > 0.25 && t < B && !o.vis) for (const e of Foes.list) if (!e.dead && !e.ice && !Wonder.big(e) && Math.hypot(e.pos.x - o.p.x, e.pos.z - o.p.z) < o.R && Math.abs(e.pos.y - o.p.y) < 6) e.cold = Math.max(e.cold || 0, 0.5); /* de kou van de draak zelf: wie binnen het bereik staat wordt traag */ if (t >= A && t < B) this.chill(o, dt); if (!o.x && t >= B) this.burst(o); this.place(o); if (o.vis && o.x) for (const e of o.fz.keys()) if (e.ice && e.dead) Proc.smash(e, Foes.mid(e)); if (o.x && t > B + 0.9 && !o.th) { o.th = true; this.free(o); } if (t > B + this.OUT) this.gone(o);
   },
   free(o) { for (const e of o.fz.keys()) if (e.ice?.hold && !this.on.some(q => q !== o && !q.th && q.fz.has(e))) Wonder.thaw(e); },
-  gone(o) { this.free(o); scene.remove(o.b.g, o.b.ice); this.on.splice(this.on.indexOf(o), 1); this.pool.push(o.b); },
+  gone(o) { this.free(o); scene.remove(o.b.g, o.b.ice, o.b.gr); this.on.splice(this.on.indexOf(o), 1); this.pool.push(o.b); },
   // Bij de worp van de ander wel echte zombies in beeld bevriezen, maar niemand iets doen
   update(dt) { for (const o of [...this.on]) this.step(o, dt); },
   clear() { for (const o of [...this.on]) this.gone(o); },
-  warm(a) { const b = this.body(), o = { p: V3(a.x, 0, a.z), R: 16, y: 11, a0: 0, t: 4, ph: 0, br: 1, at: V3(), b }; this.fly(o, 0); b.g.position.copy(a).sub(b.head.position); b.ice.setMatrixAt(0, new THREE.Matrix4().makeTranslation(a.x, a.y, a.z)); b.ice.count = 1; scene.add(b.g, b.ice); Nades.wm.push(b.g, b.ice); this.pool.push(b); setTimeout(() => { b.g.position.set(0, 0, 0); }, 0); },
+  warm(a) { const b = this.body(), o = { p: V3(a.x, 0, a.z), R: 16, y: 11, a0: 0, t: 4, ph: 0, br: 1, at: V3(), b }; this.fly(o, 0); b.g.position.copy(a).sub(b.head.position); b.ice.setMatrixAt(0, new THREE.Matrix4().makeTranslation(a.x, a.y, a.z)); b.ice.count = 1; b.gr.position.copy(a); b.gr.tx.image.data.fill(255); b.gr.tx.needsUpdate = true; scene.add(b.g, b.ice, b.gr); Nades.wm.push(b.g, b.ice, b.gr); this.pool.push(b); setTimeout(() => { b.g.position.set(0, 0, 0); }, 0); },
 };
 Synth.make('dragonroar', 2.6, (d, N) => { let l = 0, m = 0, p = 0, q = 0; for (let i = 0; i < N; i++) { const t = i / N, s = i / SR, n = Math.random() * 2 - 1, env = Math.min(1, t * 14) * Math.pow(1 - t, 1.3), f = 95 + 190 * Math.sin(Math.min(1, t * 1.7) * Math.PI) + 9 * Math.sin(s * 160); p += f / SR; q += f * 2.52 / SR; l += (n - l) * 0.24; m += (l - m) * 0.03; const saw = 2 * (p % 1) - 1, sc = Math.sin(q * 6.283 + 2.6 * Math.sin(p * 6.283)); d[i] += (saw * 0.75 + sc * 0.65 + (l - m) * 2.4) * (0.6 + 0.4 * Math.sin(s * 168 + 3 * Math.sin(s * 19))) * env; } Synth.sweep(d, N, 0, 1.6, 0.9, 120, 38); Synth.drive(d, N, 2.6); }, 2);
 Synth.make('dragonflap', 0.6, (d, N) => { let l = 0; for (let i = 0; i < N; i++) { const t = i / N; l += ((Math.random() * 2 - 1) - l) * lerp(0.1, 0.022, t); d[i] += l * 5 * Math.sin(Math.min(1, t * 2.6) * Math.PI / 2) * Math.pow(1 - t, 1.7); } Synth.sweep(d, N, 0.05, 0.4, 0.7, 75, 34); }, 2);
@@ -18951,7 +18984,7 @@ addEventListener('keydown', e => { if (!Lab.on || e.repeat) return; if (Game.mod
 // ---------- Samen spelen: verbinding tussen twee computers (Link) en het gedeelde spel (Net) ----------
 // Link weet niets van zombies en kan later ook voor andere spelsoorten dienen
 const Link = {
-  V: 18, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
+  V: 19, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
   ICE: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
   onup: () => {}, ondown: () => {}, onmsg: () => {}, onfast: () => {},
   rnd: n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => Link.AB[b % 32 % Link.AB.length]).join(''),
@@ -19083,14 +19116,15 @@ const Net = {
     } else if (d.t === 'fs') { const e = this.map.get(d.i); if (e && !e.dead) Feast.start(e, this.map.get(d.z) || e);
     } else if (d.t === 'fe') { const e = this.map.get(d.i); if (e) Feast.stop(e, d.h ? 1 : 0);
     } else if (d.t === 'hh') { const k = this.map.get(d.i)?.hook; if (k) Hook.hit(k);
-    } else if (d.t === 'hr') { const k = this.map.get(d.i)?.hook; if (k) Hook.ret(k);
-    } else if (d.t === 'kb') { const k = this.map.get(d.i)?.knife; if (k) { k.back = true; k.t = 0; } }
+    } else if (d.t === 'hr') { const k = this.map.get(d.i)?.hook; if (k) { if (d.b && k.st !== 2) Hook.loose(k); Hook.ret(k); }
+    } else if (d.t === 'kb') { const k = this.map.get(d.i)?.knife; if (k && !k.back) { if (d.b) Cleave.clang(k); k.back = true; k.t = 0; } }
   },
   fromGuest(d, n) {
     if (d.t === 'h' && Array.isArray(d.l)) for (const q of d.l.slice(0, 400)) {
-      const e = Foes.list.find(o => o.nid === q[0]); if (!e || e.dead) continue; const f = q[2] | 0, b = this.vec(q[4]); Foes.hurt(e, n(q[1], 0, 1e7), { src: this.str(q[3]), head: !!(f & 1), melee: !!(f & 2), streak: !!(f & 4), chain: !!(f & 8), quiet: !!(f & 16), top: Barrage.BB[f >> 5 & 3], blast: b, bu: q[5] ? n(q[5], 0, 1e6) : undefined, mine: false, mate: true }); if (e.dead && q[1] >= 1e7 && q[3] === WEAPONS.void.name) this.gone(e);
+      const e = Foes.list.find(o => o.nid === q[0]); if (!e || e.dead) continue; const f = q[2] | 0, b = this.vec(q[4]); Foes.hurt(e, n(q[1], 0, 1e7), { src: this.str(q[3]), head: !!(f & 1), melee: !!(f & 2), streak: !!(f & 4), chain: !!(f & 8), quiet: !!(f & 16), hand: !!(f & 128), top: Barrage.BB[f >> 5 & 3], blast: b, bu: q[5] ? n(q[5], 0, 1e6) : undefined, mine: false, mate: true }); if (e.dead && q[1] >= 1e7 && q[3] === WEAPONS.void.name) this.gone(e);
     } else if (d.t === 'st' && Array.isArray(d.l)) for (const q of d.l.slice(0, 200)) { const e = Foes.list.find(o => o.nid === q[0]); if (!e || e.dead || e.rise > 0) continue; if (q[6]) { if (!e.type.boss && !e.type.mini) Wonder.freeze(e); continue; } e.stun = Math.max(e.stun || 0, n(q[1], 0, 5)); e.cold = Math.max(e.cold || 0, n(q[2], 0, 9)); e.scorch = Math.max(e.scorch || 0, n(q[3], 0, 9)); if (n(q[4], 0, 12) > 0) { e.burn = n(q[4], 0, 12); e.burnD = n(q[5], 0, 1e6); e.bm = e.bmN = true; } }
     else if (d.t === 'dr' && Array.isArray(d.l)) for (const q of d.l.slice(0, 260)) { const e = Foes.list.find(o => o.nid === q[0]), x = n(q[1], -45, HI + 5), z = n(q[3], -45, HI + 5); if (!e || e.dead || e.rise > 0.2 || e.type.boss || e.type.mini || !inMap(x, z)) continue; e.pull = { x, y: n(q[2], 0, 30), z, t: 0.25 }; }
+    else if (d.t === 'ks') { const k = Foes.list.find(o => o.nid === d.i)?.knife; if (k) Cleave.knock(k, 1); }
     else if (d.t === 'n') { if (Game.state === 'inter' && Game.wave && Game.timer > 1.5) Game.timer = 0.6; }
   },
   // Treffer op een zombie van de maker: doorsturen in plaats van zelf rekenen
@@ -19099,7 +19133,7 @@ const Net = {
   hole(o) { if (this.on && this.game && !o.vis) this.say({ t: 'bh', p: o.p.toArray(), r: o.R, l: o.T }); },
   haul(dt) { if (!this.on || !this.host) return; for (const e of Foes.list) { const q = e.pull; if (!q) continue; if (e.dead || e.fin || e.ice || (q.t -= dt) <= 0) { e.pull = null; continue; } const k = 1 - Math.exp(-18 * dt); e.pos.x += (q.x - e.pos.x) * k; e.pos.y += (q.y - e.pos.y) * k; e.pos.z += (q.z - e.pos.z) * k; e.stun = Math.max(e.stun || 0, 0.4); e.flinch = 1; e.act = e.clm = e.hop = null; e.vel.set(0, 0, 0); e.stuck = 0; e.lift = uTime.value; e.lv = 0; } },
   hurt(e, dmg, info) {
-    if (e.dead) return false; if (info.mine) e.byMe = true; if (info.bu && Wonder.big(e)) { dmg = Nades.lim(e, dmg, info.bu); if (!(dmg > 0)) return false; } /* de grens per worp geldt ook voor de gast */ /* welke worp was dit: telt mee zodra de maker de dood meldt; de eerste dodelijke klap houdt hem even vast */ if (info.tl && !(e.thrw?.k > uTime.value)) { if (e.thrw?.k) e.thrw.c.w--; const k = dmg >= e.hp ? uTime.value + 3 : 0; e.thrw = { c: info.tl, s: info.src || '', k }; if (k) info.tl.w = (info.tl.w || 0) + 1; } const b = info.blast; this.hits.push([e.nid, Math.round(Math.min(dmg, 1e7) * 10) / 10, (info.head ? 1 : 0) | (info.melee ? 2 : 0) | (info.streak ? 4 : 0) | (info.chain ? 8 : 0) | (info.quiet ? 16 : 0) | (info.top ? Math.max(0, Barrage.BB.indexOf(info.top)) << 5 : 0) /* rang van de grote knal */, info.src || '', b ? [b.x, b.y, b.z].map(v => Math.round(v * 100) / 100) : 0, 0]); e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; if (!info.quiet) Voice.hurt(e); return false;
+    if (e.dead) return false; if (info.mine) e.byMe = true; if (info.bu && Wonder.big(e)) { dmg = Nades.lim(e, dmg, info.bu); if (!(dmg > 0)) return false; } /* de grens per worp geldt ook voor de gast */ /* welke worp was dit: telt mee zodra de maker de dood meldt; de eerste dodelijke klap houdt hem even vast */ if (info.tl && !(e.thrw?.k > uTime.value)) { if (e.thrw?.k) e.thrw.c.w--; const k = dmg >= e.hp ? uTime.value + 3 : 0; e.thrw = { c: info.tl, s: info.src || '', k }; if (k) info.tl.w = (info.tl.w || 0) + 1; } const b = info.blast; this.hits.push([e.nid, Math.round(Math.min(dmg, 1e7) * 10) / 10, (info.head ? 1 : 0) | (info.melee ? 2 : 0) | (info.streak ? 4 : 0) | (info.chain ? 8 : 0) | (info.quiet ? 16 : 0) | (info.top ? Math.max(0, Barrage.BB.indexOf(info.top)) << 5 : 0) /* rang van de grote knal */ | (e.hook && Hook.aim(e, info) ? 128 : 0) /* op de hand van de Slager */, info.src || '', b ? [b.x, b.y, b.z].map(v => Math.round(v * 100) / 100) : 0, 0]); e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; if (!info.quiet) Voice.hurt(e); return false;
   },
   // De maker raakt de ander: die rekent zijn eigen pantser en leven uit
   hitMate(a, dmg, src, from) { if (!a.dead) { a.flinch = Math.min(1, a.flinch + 0.4); const p = from || a.pos; this.say({ t: 'o', d: dmg, s: src || '', p: [p.x, p.y, p.z] }); } },
