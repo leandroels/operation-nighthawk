@@ -14563,7 +14563,7 @@ const Dead = {
   drain(o) { scene.remove(o.m); o.m.material.dispose(); this.pools.splice(this.pools.indexOf(o), 1); },
   // ---- Rondes ----
   begin() {
-    this.on = true; $('hud').classList.add('zmb'); Traps.set(true); this.insta = this.dub = 0; this.got = 0; Game.lives = 2; P.inv = {}; give('pistol'); P.cur = 'pistol'; P.next = null; P.sg = {}; P.sgL = null; P.sgB = false; P.grenades = 2; if (!this.old) this.old = { f: Mood.fogB.clone(), s: Mood.sunB.clone(), h: Mood.hemB.clone() }; Mood.fogB.set(0x1b1c20); Mood.sunB.set(0xff8a68); Mood.hemB.set(0x46707a); Doom.set(true); Mood.set(0.74, true); Mood.fogGoal = Mood.fogK = 0.45; Mood.apply(); Hud.banner('NIGHT OF THE DEAD', 'Buy weapons off the wall. Aim for the head. Keep moving.', 'danger'); Sfx.play('zround', { gain: 0.8, rev: 0.5 }); Game.timer = 8; Hud.k1 = null;
+    this.on = true; this.hw = 0; $('hud').classList.add('zmb'); Traps.set(true); this.insta = this.dub = 0; this.got = 0; Game.lives = 2; P.inv = {}; give('pistol'); P.cur = 'pistol'; P.next = null; P.sg = {}; P.sgL = null; P.sgB = false; P.grenades = 2; if (!this.old) this.old = { f: Mood.fogB.clone(), s: Mood.sunB.clone(), h: Mood.hemB.clone() }; Mood.fogB.set(0x1b1c20); Mood.sunB.set(0xff8a68); Mood.hemB.set(0x46707a); Doom.set(true); Mood.set(0.74, true); Mood.fogGoal = Mood.fogK = 0.45; Mood.apply(); Hud.banner('NIGHT OF THE DEAD', 'Buy weapons off the wall. Aim for the head. Keep moving.', 'danger'); Sfx.play('zround', { gain: 0.8, rev: 0.5 }); Game.timer = 8; Hud.k1 = null;
   },
   end() { this.on = false; Sale.stop(); Boons.clear(); $('hud').classList.remove('zmb'); Traps.set(false); Exfil.stop(); Doom.set(false); for (const q of this.list) scene.remove(q.g); this.list.length = 0; for (const o of [...this.pools]) this.drain(o); this.hud(true); if (this.old) { Mood.fogB.copy(this.old.f); Mood.sunB.copy(this.old.s); Mood.hemB.copy(this.old.h); this.old = null; Mood.fogGoal = Mood.fogK = 0; Mood.apply(); } },
   make(w) {
@@ -14593,7 +14593,7 @@ const Dead = {
   spot() { for (let i = 0; i < 90; i++) { const a = rand(6.283), r = rand(10, 24), x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r; if (!inMap(x, z, 2) || x > SITE.x1 - 1.5 || isInside(x, z)) continue; const cx = cellOf(x), cz = cellOf(z), q = cz * GN + cx; const F = Team.sub?.flow || field; if (blocked[q] || F[q] < 0 || BIG && F[q] > 46) continue; const f = fwd(), ahead = (Math.sin(a) * f.x + Math.cos(a) * f.z) > 0.6; if (ahead && r < 15 && i < 50) continue; if (!spaceFree(cx - 39.5, 0, cz - 39.5, 0.4, 1.7)) continue; return [cx - 39.5, cz - 39.5]; } return Foes.edge(); },
   // ---- Power-ups ----
   kinds: { ammo: ['MAX AMMO', 'All weapons and grenades refilled'], insta: ['INSTA-KILL', 'Every hit kills, 25 seconds'], dub: ['DOUBLE POINTS', 'For 25 seconds'], nuke: ['NUKE', 'Everything around you drops dead'], plate: ['FULL ARMOR', 'Armor and health restored'], sale: ['FIRE SALE ACTIVE', 'Free mystery boxes at every spot'] },
-  roll(e) { if (e.type.tiny) return; const r = Math.random(); if (e.type.mini) { this.drop(e.pos, 'ammo'); if (e.kind === 'slager') Drops.add(V3(e.pos.x - 1.2, 0, e.pos.z), 'perk', 'heart'); Drops.perk(V3(e.pos.x + 1.2, 0, e.pos.z)); return; } if (Game.queue.length + Foes.left === 0 && e.kind === 'helhond' && Game.wave % 5 === 0) { this.drop(e.pos, 'ammo'); return; } if (this.n < 2 && r < 0.013 + (this.dry = (this.dry || 0) + 1) * 0.0003) { this.dry = 0; this.n++; this.drop(e.pos); } /* geen losse munitie meer: alleen de Max Ammo */ else if (r > 0.92 && r < 0.935) Drops.add(e.pos, 'armor'); },
+  roll(e) { if (e.type.tiny) return; const r = Math.random(); if (e.type.mini) { this.drop(e.pos, 'ammo'); if (e.kind === 'slager' && Game.wave <= 30 && this.hw !== Game.wave) { /* een hart per ronde (10, 20 en 30), bij de eerste Slager die valt; hw = ronde van het laatste hart */ this.hw = Game.wave; Drops.add(V3(e.pos.x - 1.2, 0, e.pos.z), 'perk', 'heart'); } Drops.perk(V3(e.pos.x + 1.2, 0, e.pos.z)); return; } if (Game.queue.length + Foes.left === 0 && e.kind === 'helhond' && Game.wave % 5 === 0) { this.drop(e.pos, 'ammo'); return; } if (this.n < 2 && r < 0.013 + (this.dry = (this.dry || 0) + 1) * 0.0003) { this.dry = 0; this.n++; this.drop(e.pos); } /* geen losse munitie meer: alleen de Max Ammo */ else if (r > 0.92 && r < 0.935) Drops.add(e.pos, 'armor'); },
   // Fire Sale: vaak in de eerste rondes (1 op 3), later 1 op 9; nooit twee tegelijk
   sales() { const w = Game.wave; return Sale.on || this.list.some(q => q.id === 'sale') ? [] : Array(w <= 5 ? 4 : w <= 10 ? 3 : w <= 15 ? 2 : 1).fill('sale'); },
   drop(p, id) {
@@ -18613,7 +18613,7 @@ addEventListener('keydown', e => { if (!Lab.on || e.repeat) return; if (Game.mod
 // ---------- Samen spelen: verbinding tussen twee computers (Link) en het gedeelde spel (Net) ----------
 // Link weet niets van zombies en kan later ook voor andere spelsoorten dienen
 const Link = {
-  V: 10, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
+  V: 11, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
   ICE: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
   onup: () => {}, ondown: () => {}, onmsg: () => {}, onfast: () => {},
   rnd: n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => Link.AB[b % 32 % Link.AB.length]).join(''),
@@ -19093,7 +19093,7 @@ const Game = {
   bank(n, t, cls) { this.score += n; this.cash += n; Hud.points(`+${cash$(n)} ${t}`, cls); },
   payKill(e, head) { if (!Dead.on || Race.on) { this.add(e.type.score, e.type.name); if (head) this.add(50, 'Headshot', 'gold'); return; } const n = Dead.pay(e); this.bank(n, e.type.name); if (head) this.bank(Math.round(n * 0.2), 'Headshot', 'gold'); },
   onKill(e, info) {
-    if (info.mate) { Net.other(e, info); return; }
+    if (info.mate) { if (e.kind === 'slager') Dead.hw = this.wave; /* zijn doder kreeg het hart */ Net.other(e, info); return; }
     if (Lab.on) { Lab.killed(e, info); return; }
     if (info.ally) { Team.kill(info.ally, e); if (!e.type.boss) { Drops.roll(e); return; } }
     if (e.type.tiny) { this.kills++; if (info.src) this.by[info.src] = (this.by[info.src] || 0) + 1; Save.stat('kills'); Rank.xp(2); if (info.mine && !info.streak) Sfx.kill(false, 1); this.payKill(e); return; }
