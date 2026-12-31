@@ -10905,7 +10905,7 @@ const SITE = HAVEN ? {
   fire: [-4.6, 7.4], station: [-29, -30.4], barrels: [[-5.6, -8], [13, 7.6], [-22, 5], [5, -29.5], [-15, -24], [20, -20], [4.6, 17.4], [-17, 26], [-24, -10.4]],
   beams: [[-20.5, 8.2, -12.5], [-39, 7.5, 38], [18.5, 23.4, 20]],
   shops: { smid: [-36.6, -19], perk: [[-21.2, 24.6, -Math.PI / 2], [18.5, -12.29, 0], [-33.5, -12.66, Math.PI]], armor: [-32.4, 17.4], med: [-9, 38.7], boards: [['shotgun', 4.8, 24.4, 0, 1200], ['smg', -14.4, 6, Math.PI / 2, 1000], ['lmg', 2.4, -21.6, 0, 3000], ['sniper', -35.6, 22, Math.PI / 2, 2000, 3.7], ['rail', -21, -28.6, -Math.PI / 2, 4500], ['rocket', 16.6, -20.5, Math.PI / 2, 5500]] },
-  boxes: [[13.6, -30.6, 0], [-32, 9.4, 0], [21.6, 9.4, -Math.PI / 2], [-15.4, -33, Math.PI / 2], [-21, 34.4, Math.PI]],
+  boxes: [[21.6, 9.4, -Math.PI / 2], [-15.4, -33, Math.PI / 2], [-21, 34.4, Math.PI]], /* overal drie per gebied, ver uit elkaar */
 } : {
   name: 'OPERATION NIGHTHAWK', t0: 0, x1: 39.6,
   spawns: [[-37, -12], [-37, 37], [37, 37], [37, -20], [0, -38], [-10, 38], [20, 38], [37, 8], [-37, 12], [18, -38], [-10, -37]],
@@ -10915,7 +10915,7 @@ const SITE = HAVEN ? {
   fire: [-3.4, 5.6], station: [-23, -31.5], barrels: [[-3, -15], [13, 1], [-23, 6.5], [20, 26], [-17, -10], [31, -24], [6, 18], [-10, 27]],
   beams: [[24, 8, -24], [-39, 7.5, 38], [39, 7.5, 38]],
   shops: { smid: [-30.4, -25.4], perk: [[-7.5, 26.39, Math.PI], [32.3, 17.6, -Math.PI / 2], [4.29, -14.5, -Math.PI / 2]], armor: [-15.4, 25.6], med: [33.2, -13.2], boards: [['shotgun', 9.6, 19.2, 0, 1200], ['smg', -10.6, 7.2, Math.PI / 2, 1000], ['lmg', 1.6, -27.6, 0, 3000], ['sniper', 24, -26.5, 0, 2000, 4], ['rail', -15, -23.2, -Math.PI / 2, 4500], ['rocket', -36.8, -14, Math.PI / 2, 5500]] },
-  boxes: [[-3.4, -26.4, 0], [15.6, 17.4, -Math.PI / 2], [-33, 11.6, Math.PI / 2], [29.6, -31.5, 0], [-15.5, 33.5, Math.PI]],
+  boxes: [[15.6, 17.4, -Math.PI / 2], [-33, 11.6, Math.PI / 2], [29.6, -31.5, 0]],
 };
 if (BIG) Object.assign(SITE, {
   name: 'DESERT VALLEY', x1: 119.6,
@@ -10925,7 +10925,7 @@ if (BIG) Object.assign(SITE, {
   roomLights: [...SITE.roomLights, [65, 2.7, -10], [95, 2.7, -10.5], [104, 3.2, 24], [51, 2.7, 23], [53, 2.7, -32], [90, 2.7, -31], [24, 6.4, 64], [-28, 5, 62], [29.5, 2.9, 88], [52, 2.8, 92], [67.5, 2.6, 93], [90, 4.6, 61], [102, 4.6, 69]],
   stations: [[81.5, 9.2], [6, 78], [72, 84.4]], barrels: [...SITE.barrels, [57.2, -11], [87.6, 2], [104.4, -9], [60, 22], [95, 21], [77, -30], [-29, 76], [-26.6, 91], [11, 71], [-3, 93], [20, 104], [-16, 60], [81.6, 58], [81.8, 72], [71, 62], [57.7, 56], [86.4, 96], [104, 95.6], [60, 100.4], [92, 109]],
   shops: { ...SITE.shops, smid: [-35.6, 60], perk: [[-7.5, 26.39, Math.PI], [88.3, -13, -Math.PI / 2], [83.29, 74.5, -Math.PI / 2]], boards: SITE.shops.boards.map(b => ({ lmg: ['lmg', 60.5, 7.35, 0, 3000], rail: ['rail', 24.6, 90.9, -Math.PI / 2, 4500], rocket: ['rocket', 107.5, 71, -Math.PI / 2, 5500] })[b[0]] || b) },
-  boxes: [...SITE.boxes, [102.8, 3, Math.PI / 2], [49.5, -26.2, 0], [86, 28, 0], [24, 53.6, 0], [-38.6, 95, Math.PI / 2], [102, 54.1, Math.PI], [54, 100.4, 0]],
+  boxes: [...SITE.boxes, [102.8, 3, Math.PI / 2], [71.5, -26, 0], [62, 29, 0], [24, 53.6, 0], [-38.6, 95, Math.PI / 2], [6.5, 115.5, Math.PI], [102, 54.1, Math.PI], [54, 100.4, 0], [114, 102.5, Math.PI]],
 });
 const isInside = (x, z) => SITE.inside.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]);
 
@@ -13158,11 +13158,11 @@ const SKINS = {
 };
 function skinMat(base, skin, t, os = 1) {
   if (/^m\d$/.test(skin)) return Master.mat(base, skin, t, os);
-  const s = SKINS[skin]?.a ? SKINS[skin] : null, T = t ? TIERS[t] : null; if (!s && !T) return base; const key = 'skin' + (s ? skin : '-') + (T ? 'T' : '') + (base.map ? 'm' : ''), U = { gOs: { value: os }, gCol: { value: new THREE.Color(T ? T.col : 0) } }; /* maat en kleur als losse waarden: alle rangen delen een shader, dus geen hapering bij de smederij */
+  const s = SKINS[skin]?.a ? SKINS[skin] : null, T = t ? TIERS[t] : null; if (!s && !T) return base; const key = s ? 'skinS' : 'skin-T' + (base.map ? 'm' : ''), U = { gOs: { value: os }, gCol: { value: new THREE.Color(T ? T.col : 0) }, sA0: { value: new THREE.Color(s?.a ?? 0) }, sB0: { value: new THREE.Color(s?.b ?? 0) }, sC0: { value: new THREE.Color(s?.c ?? 0) }, sWv: { value: s?.wave ? 1 : 0 } }; /* maat, rang en skinkleuren als losse waarden: alle skins en rangen delen een shader (klaar via Master.warm), dus geen hapering bij wisselen of smeden */
   const m = new THREE.MeshStandardMaterial({ color: s ? 0xffffff : base.color, map: s ? null : base.map, normalMap: base.normalMap, roughness: s?.metal ? 0.24 : Math.min(base.roughness ?? 0.5, 0.6), metalness: s?.metal ? 1 : s ? 0.25 : base.metalness ?? 0.5, roughnessMap: s ? null : base.roughnessMap, metalnessMap: s ? null : base.metalnessMap, emissive: 0x000000 }); m.envMapIntensity = base.envMapIntensity;
-  patch(m, key, {}, { head: '\nuniform float gOs; uniform vec3 gCol;\n',
-    map_fragment: `vec3 sp=oP*gOs; ${s ? `float sA=nvN(sp*${s.wave ? '18.' : '30.'}+3.)+nvN(sp*70.)*.45, sB=nvN(sp*38.+19.)+nvN(sp*85.)*.45; ${s.wave ? 'sA=.5+.5*sin(sp.y*260.+nvF(sp*22.)*26.+sp.z*40.); sB=sA;' : ''} vec3 sc=${hexv(s.a)}; sc=mix(sc,${hexv(s.b)},smoothstep(.76,.8,sA)); sc=mix(sc,${hexv(s.c)},smoothstep(.93,.97,sB)); diffuseColor.rgb*=sc*(.75+.4*nvF(sp*60.)); float sw=smoothstep(.74,.82,nvN(vec3(sp.x*90.,sp.y*180.,sp.z*26.))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32),sw*.4);` : 'diffuseColor.rgb*=.55;'}`,
-    emissivemap_fragment: T ? `{ float q=nvF(sp*24.+vec3(0.,0.,uTime*.25)), v=1.-smoothstep(.0,.045,abs(q-.5)), v2=1.-smoothstep(.0,.13,abs(q-.5)); float pl=.65+.35*sin(uTime*2.4+sp.z*22.); totalEmissiveRadiance+=gCol*(v*2.6+v2*.22)*pl; }` : '',
+  patch(m, key, {}, { head: '\nuniform float gOs,sWv; uniform vec3 gCol,sA0,sB0,sC0;\n',
+    map_fragment: `vec3 sp=oP*gOs; ${s ? `float sA=nvN(sp*30.+3.)+nvN(sp*70.)*.45, sB=nvN(sp*38.+19.)+nvN(sp*85.)*.45; if(sWv>.5){ sA=.5+.5*sin(sp.y*260.+nvF(sp*22.)*26.+sp.z*40.); sB=sA; } vec3 sc=mix(sA0,sB0,smoothstep(.76,.8,sA)); sc=mix(sc,sC0,smoothstep(.93,.97,sB)); diffuseColor.rgb*=sc*(.75+.4*nvF(sp*60.)); float sw=smoothstep(.74,.82,nvN(vec3(sp.x*90.,sp.y*180.,sp.z*26.))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32),sw*.4);` : 'diffuseColor.rgb*=.55;'}`,
+    emissivemap_fragment: `if(gCol.r+gCol.g+gCol.b>0.){ float q=nvF(sp*24.+vec3(0.,0.,uTime*.25)), v=1.-smoothstep(.0,.045,abs(q-.5)), v2=1.-smoothstep(.0,.13,abs(q-.5)); float pl=.65+.35*sin(uTime*2.4+sp.z*22.); totalEmissiveRadiance+=gCol*(v*2.6+v2*.22)*pl; }`,
 
   });
   const f = m.onBeforeCompile; m.onBeforeCompile = function (q, r) { f.call(this, q, r); Object.assign(q.uniforms, U); }; return m;
@@ -13255,7 +13255,7 @@ const Shop = {
   showBox(id) { const s = this.spin; for (const k in s.m) s.m[k].visible = false; let m = s.m[id]; if (!m) { m = s.m[id] = new THREE.Group(); const c = Nades.def[id] ? Nades.model(id) : ADD.cloneSkinned(GUNS[id].model); if (Nades.def[id]) c.scale.setScalar(2.6); c.traverse(o => { o.userData = { ...o.userData }; o.frustumCulled = false; }); m.add(c); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.25); s.g.add(m); } m.visible = true; },
   takeBox() { const id = this.spin.id; Net.say({ t: 'bt', id, i: this.boxAt, x: this.x }); if (Nades.def[id]) { const D = Nades.def[id]; Nades.give(id, Nades.max, Math.atan2(P.pos.x - this.box.position.x, P.pos.z - this.box.position.z)); Hud.banner(D.name.toUpperCase(), `${D.text}. Press ${Nades.key(id)} to throw`, 'unlock'); Sfx.play('pickup', { gain: 0.8 }); this.closeBox(); return; } if (WEAPONS[id].box) { const F = Save.data.found ||= []; if (!F.includes(id)) { F.push(id); Save.write(); } } if (has(id)) { const a = P.inv[id]; a.res = maxRes(id); a.mag = magSize(id); Hud.feed(`${WEAPONS[id].name}: full ammo`, 'good'); switchTo(id); } else { Carry.put(id, null, Math.atan2(P.pos.x - this.box.position.x, P.pos.z - this.box.position.z)); Hud.banner(WEAPONS[id].name.toUpperCase(), 'From the mystery box', 'unlock'); } Sfx.play('pickup', { gain: 0.8 }); this.closeBox(); },
   closeBox() { if (!this.spin) return; scene.remove(this.spin.g); this.spin = null; if (!this.x && !Sale.on && this.boxUse >= 4 && !(Net.on && Net.guest)) { let n; do n = Math.floor(rand(this.boxSpots.length)); while (n === this.boxAt || Sale.K[n]?.live || BIG && !Valley.open2(...this.boxSpots[n])); this.gone(); this.moveBox(n); Net.say({ t: 'bm', i: n }); } },
-  reset() { Sale.stop(); Smith.end(true); if (Smith.mate) Smith.wipe(Smith.mate); if (this.spin) { scene.remove(this.spin.g); this.spin = null; } if (this.box) this.moveBox(Math.floor(rand(BIG ? 5 : this.boxSpots.length))); for (const id in GUNS) dressGun(id); },
+  reset() { Sale.stop(); Smith.end(true); if (Smith.mate) Smith.wipe(Smith.mate); if (this.spin) { scene.remove(this.spin.g); this.spin = null; } if (this.box) this.moveBox(Math.floor(rand(BIG ? this.boxSpots.filter(q => !Valley.zoneOf(...q)).length : this.boxSpots.length))); for (const id in GUNS) dressGun(id); },
   interact() { if (Revive.near) return; if (Game.mode === 'play' && !P.dead && !Lab.on && Env.interact()) return; if (Race.on && !this.near?.zip) return;
     if (P.dead || Game.mode !== 'play') return; if (Mission?.interact?.()) return; const s = this.near; if (!s) return; const c = s.cost(); if (Game.cash < c) { Hud.hint(`You need ${cash$(c - Game.cash)} more`); Sfx.play('deny', { gain: 0.6 }); return; }
     if (s.use() === false) return; if (c > 0) { Game.cash -= c; Hud.points(`−${cash$(c)}`, 'spend'); Sfx.play('buy', { gain: 0.7 }); } Hud.k1 = null;
@@ -13335,17 +13335,21 @@ function element(e, id, dmg, pt) {
 
 <script>
 'use strict';
-// ---------- Fire Sale: 45 seconden lang staat op elke plek een mysteriekist en is draaien gratis, voor iedereen ----------
+// ---------- Fire Sale: 30 seconden lang staat op elke plek een mysteriekist en is draaien gratis, voor iedereen ----------
 // Elke extra kist is een kopie van Shop met een eigen plek, deksel en rol; de vaste kist doet gewoon mee
 const Sale = {
-  T: 45, t: 0, K: [],
+  T: 30, END: 10, t: 0, K: [],
   get on() { return this.t > 0; },
   // Na de bouw van de winkels: op elke plek een verborgen kist klaarzetten
   build() {
-    const at = Shop.box.children.indexOf(Shop.lid);
-    Shop.boxSpots.forEach((s, i) => { const k = Object.create(Shop), box = Shop.box.clone(true); Object.assign(k, { x: 1, live: false, spin: null, lidA: 0, boxAt: i, boxUse: 0, box, lid: box.children[at], boxCol: { x0: 1e9, x1: 1e9, y0: 0, y1: 0.75, z0: 1e9, z1: 1e9 }, boxL: { position: V3(), col: new THREE.Color(0xff4fa8), intensity: 16, d: 8 } }); box.visible = false; scene.add(box); k.boxI = k.item(); this.K.push(k); });
+    const at = Shop.box.children.indexOf(Shop.lid), bt = Shop.box.children.indexOf(Shop.beam);
+    Shop.boxSpots.forEach((s, i) => { const k = Object.create(Shop), box = Shop.box.clone(true); Object.assign(k, { x: 1, live: false, spin: null, lidA: 0, boxAt: i, boxUse: 0, box, beam: box.children[bt], lid: box.children[at], boxCol: { x0: 1e9, x1: 1e9, y0: 0, y1: 0.75, z0: 1e9, z1: 1e9 }, boxL: { position: V3(), col: new THREE.Color(0xff4fa8), intensity: 16, d: 8 } }); box.visible = false; scene.add(box); k.boxI = k.item(); this.K.push(k); });
   },
-  start(t = this.T) { const was = this.on; this.t = t; this.place(!was); },
+  start(t = this.T) { const was = this.on; this.t = t; this.place(!was); this.tell(); },
+  // Melding bij iedereen, voor alle andere meldingen die nog wachten
+  tell() { Hud.banner('FIRE SALE ACTIVE', `Free mystery boxes at every spot for ${Math.ceil(this.t)} seconds`, 'unlock pw-sale'); Hud.banners.unshift(Hud.banners.pop()); Hud.bT = Math.min(Hud.bT, 0.4); },
+  // Laatste 10 s: de lichtstralen van de extra kisten knipperen, van 1 keer naar 6 keer per seconde. De vaste kist blijft branden
+  lit() { if (this.t >= this.END) return true; if (!this.on) return false; const u = 1 - this.t / this.END; return (this.END * (u + 5 * u * u * u / 3)) % 1 < 0.55; },
   // Zet neer wat er hoort te staan; mag vaker (als de vaste kist intussen verhuist)
   place(puff) {
     let n = 0; for (const [i, k] of this.K.entries()) { const [x, z] = Shop.boxSpots[i], want = this.on && i !== Shop.boxAt && (!BIG || Valley.open2(x, z)); if (want && !k.live) { this.show(k, i); n++; if (puff) Fx.puff(V3(x, 1, z), 0xff70c0, 0.6, 3, 0.8, true); } else if (!want && k.live && !(k.spin && i !== Shop.boxAt)) { this.hide(k); n++; } } if (n) buildGrid();
@@ -13363,7 +13367,7 @@ const Sale = {
   of(d) { if (!d.x) return Shop; const k = this.K[d.i | 0]; return k?.live ? k : null; },
   update(dt) {
     if (this.t > 0 && (this.t -= dt) <= 0) { this.t = 0; Hud.hint('The Fire Sale is over'); Sfx.play('boxOpen', { gain: 0.5, rate: 0.7 }); this.place(); }
-    for (const k of this.K) if (k.live) { k.turn(dt); if (!this.on && !k.spin && k.lidA < 0.15) { Fx.puff(k.box.position.clone().setY(1), 0xff70c0, 0.6, 3, 0.8, true); this.hide(k); buildGrid(); } }
+    const lit = this.lit(); for (const k of this.K) if (k.live) { k.beam.visible = lit; k.boxL.intensity = lit ? 16 : 2; k.turn(dt); if (!this.on && !k.spin && k.lidA < 0.15) { Fx.puff(k.box.position.clone().setY(1), 0xff70c0, 0.6, 3, 0.8, true); this.hide(k); buildGrid(); } }
   },
 };
 
@@ -13509,10 +13513,10 @@ const Master = {
     else if (g.k % 25 === 0 && b < 3) { const p = this.prog(id); Hud.feed(`${p.t.name} for ${WEAPONS[id].name}: ${p.L.map(q => `${q[0]}/${q[1]} ${q[2]}`).join(', ')}`, 'good'); }
   },
   skin(id) { if (this.force) return this.force; const s = Save.data.skin || 'geen'; if (s !== 'meester') return s; const l = this.level(id); return l ? this.T[l].id : 'geen'; },
-  // Tijdens het laden: goud, diamant en obsidiaan alvast tekenen, in de hand en in de wereld (smederij, grond)
+  // Tijdens het laden: standaard (gewoon en sterk), de gewone skins (delen een shader), goud, diamant en obsidiaan alvast tekenen, wat je ook gekozen hebt, in de hand en in de wereld (smederij, grond)
   async warm() {
     const all = [], seen = new Set(), pick = ORDER.filter(id => { let nw = false; GUNS[id].model.traverse(o => { if (!o.isMesh || !o.userData.base) return; const k = [!!o.userData.base.normalMap, !!o.isSkinnedMesh, Object.keys(o.geometry.attributes).sort()].join(); if (!seen.has(k)) { seen.add(k); nw = true; } }); return nw; });
-    try { for (const s of ['m1', 'm2', 'm3']) { this.force = s; for (const id of ORDER) dressGun(id); pick.forEach((id, i) => { const o = Smith.copy(id); o.position.set(i % 5 - 2, 0.4 + Math.floor(i / 5) * 0.4, 27); scene.add(o); all.push(o); }); await Soft.paint(); } } finally { this.force = null; for (const o of all) { scene.remove(o); o.traverse(q => { if (q.isSkinnedMesh) q.skeleton.dispose(); }); } for (const id of ORDER) dressGun(id); }
+    try { for (const s of ['geen0', 'geen', 'bos', 'm1', 'm2', 'm3']) { this.force = s.replace('0', ''); for (const id of ORDER) { P.up[id] = s === 'geen0' ? 0 : 1; dressGun(id); } (this.force === 'geen' ? ORDER : pick).forEach((id, i) => { const o = Smith.copy(id); o.position.set(i % 5 - 2, 0.4 + Math.floor(i / 5) * 0.4, 27); scene.add(o); all.push(o); }); await Soft.paint(); } } finally { this.force = null; for (const o of all) { scene.remove(o); o.traverse(q => { if (q.isSkinnedMesh) q.skeleton.dispose(); }); } for (const id of ORDER) dressGun(id); }
   },
   // Vakje bij een wapen in het hoofdmenu
   badge(id) { const l = this.level(id), p = this.prog(id), t = this.T[l]; return `<em class="ms" style="--c:${(p?.t || t).css};--p:${Math.round((p ? p.p : 1) * 100)}%"><i></i>${l ? `<u style="color:${t.css}">${t.name}</u>` : ''}<small>${p ? `${p.t.name}: ${p.L.map(q => `${q[0]}/${q[1]} ${q[2]}`).join(' · ')}` : 'Full mastery'}</small></em>`; },
@@ -14559,7 +14563,7 @@ const Dead = {
   done() { const w = Game.wave; if (Net.host) Net.say({ t: 'done' }); Net.rise(); Game.state = 'inter'; Game.timer = 20; Rank.xp(40 + w * 20); P.grenades = Math.min(maxNades(), P.grenades + 2); if (perk('plate')) P.armor = Math.min(maxArmor(), P.armor + 40); Nades.round(w); P.flashN = Math.min(3, (P.flashN || 0) + 1); P.stims = Math.min(2, P.stims + 1); Hud.banner(`ROUND ${w} SURVIVED`, 'Stock up fast, they\'re coming back', 'zd'); Sfx.play('zround', { gain: 0.5, rate: 1.35, rev: 0.6 }); if (w % 5 === 0) this.drop(V3(P.pos.x + rand(-2, 2), 0, P.pos.z - 2.5), 'ammo'); if (w % 5 === 0 && w % 10) this.drop(V3(P.pos.x + (Math.random() < 0.5 ? -3.5 : 3.5), 0, P.pos.z - 1), 'sale'); /* na elke hondenronde */ Save.data.zsurv = Math.max(Save.data.zsurv || 0, w); Game.unlockWave(w); Game.save(); if (w >= 10 && w % 5 === 0 && !Net.on) Exfil.start(); },
   spot() { for (let i = 0; i < 90; i++) { const a = rand(6.283), r = rand(10, 24), x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r; if (!inMap(x, z, 2) || x > SITE.x1 - 1.5 || isInside(x, z)) continue; const cx = cellOf(x), cz = cellOf(z), q = cz * GN + cx; const F = Team.sub?.flow || field; if (blocked[q] || F[q] < 0 || BIG && F[q] > 46) continue; const f = fwd(), ahead = (Math.sin(a) * f.x + Math.cos(a) * f.z) > 0.6; if (ahead && r < 15 && i < 50) continue; if (!spaceFree(cx - 39.5, 0, cz - 39.5, 0.4, 1.7)) continue; return [cx - 39.5, cz - 39.5]; } return Foes.edge(); },
   // ---- Power-ups ----
-  kinds: { ammo: ['MAX AMMO', 'All weapons and grenades refilled'], insta: ['INSTA-KILL', 'Every hit kills, 25 seconds'], dub: ['DOUBLE POINTS', 'For 25 seconds'], nuke: ['NUKE', 'Everything around you drops dead'], plate: ['FULL ARMOR', 'Armor and health restored'], sale: ['FIRE SALE', 'Free mystery boxes at every spot, 45 seconds'] },
+  kinds: { ammo: ['MAX AMMO', 'All weapons and grenades refilled'], insta: ['INSTA-KILL', 'Every hit kills, 25 seconds'], dub: ['DOUBLE POINTS', 'For 25 seconds'], nuke: ['NUKE', 'Everything around you drops dead'], plate: ['FULL ARMOR', 'Armor and health restored'], sale: ['FIRE SALE ACTIVE', 'Free mystery boxes at every spot'] },
   roll(e) { if (e.type.tiny) return; const r = Math.random(); if (e.type.mini) { this.drop(e.pos, 'ammo'); if (e.kind === 'slager') Drops.add(V3(e.pos.x - 1.2, 0, e.pos.z), 'perk', 'heart'); Drops.perk(V3(e.pos.x + 1.2, 0, e.pos.z)); return; } if (Game.queue.length + Foes.left === 0 && e.kind === 'helhond' && Game.wave % 5 === 0) { this.drop(e.pos, 'ammo'); return; } if (this.n < 2 && r < 0.013 + (this.dry = (this.dry || 0) + 1) * 0.0003) { this.dry = 0; this.n++; this.drop(e.pos); } else if (r > 1 - Drops.ammoK(0.05)) Drops.add(e.pos, 'ammo'); else if (r > 0.92 && r < 0.935) Drops.add(e.pos, 'armor'); },
   // Fire Sale: vaak in de eerste rondes (1 op 3), later 1 op 9; nooit twee tegelijk
   sales() { const w = Game.wave; return Sale.on || this.list.some(q => q.id === 'sale') ? [] : Array(w <= 5 ? 4 : w <= 10 ? 3 : w <= 15 ? 2 : 1).fill('sale'); },
@@ -14568,7 +14572,7 @@ const Dead = {
   },
   take(id, net) {
     if (!net) Net.power(id);
-    const [n, t] = this.kinds[id]; Hud.banner(n, t, 'unlock pw-' + id); Boons.burst(id, net ? null : P.pos); Sfx.play('zpow', { gain: 0.8, rev: 0.4 }); if (id === 'ammo') { for (const k in P.inv) { P.inv[k].res = maxRes(k); P.inv[k].mag = magSize(k); } P.grenades = maxNades(); Nades.fill(); } else if (id === 'insta') this.insta = 25; else if (id === 'dub') this.dub = 25; else if (id === 'sale') { Sale.start(); for (const q of this.list) if (q.id === 'sale') q.life = 0; } else if (id === 'plate') { P.armor = maxArmor(); P.hp = maxHp(); Sfx.play('armorUp', { gain: 0.8 }); }
+    const [n, t] = this.kinds[id]; if (id !== 'sale') Hud.banner(n, t, 'unlock pw-' + id); /* Sale meldt zelf */ Boons.burst(id, net ? null : P.pos); Sfx.play('zpow', { gain: 0.8, rev: 0.4 }); if (id === 'ammo') { for (const k in P.inv) { P.inv[k].res = maxRes(k); P.inv[k].mag = magSize(k); } P.grenades = maxNades(); Nades.fill(); } else if (id === 'insta') this.insta = 25; else if (id === 'dub') this.dub = 25; else if (id === 'sale') { Sale.start(); for (const q of this.list) if (q.id === 'sale') q.life = 0; } else if (id === 'plate') { P.armor = maxArmor(); P.hp = maxHp(); Sfx.play('armorUp', { gain: 0.8 }); }
     else { Fx.flash(V3(P.pos.x, 9, P.pos.z), 2600, 0xfff0c0, 1.6); FLASH.value = 1; Mood.bolt = 1; Sfx.play('explosion', { gain: 0.9, rate: 0.55, rev: 0.6 }); Fx.shake = 1.1; Game.add(400, 'Nuke', 'gold'); let i = 0; if (!net) for (const e of [...Foes.list].filter(e => !e.dead).sort((a, b) => a.pos.distanceToSquared(P.pos) - b.pos.distanceToSquared(P.pos))) e.nuke = 0.15 + i++ * 0.09; }
   },
   update(dt) {
@@ -18502,7 +18506,7 @@ addEventListener('keydown', e => { if (!Lab.on || e.repeat) return; if (Game.mod
 // ---------- Samen spelen: verbinding tussen twee computers (Link) en het gedeelde spel (Net) ----------
 // Link weet niets van zombies en kan later ook voor andere spelsoorten dienen
 const Link = {
-  V: 8, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
+  V: 9, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
   ICE: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
   onup: () => {}, ondown: () => {}, onmsg: () => {}, onfast: () => {},
   rnd: n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => Link.AB[b % 32 % Link.AB.length]).join(''),
@@ -18608,7 +18612,7 @@ const Net = {
       case 'sm': if (G && WEAPONS[d.id] && !Smith.job) Smith.start(d.id, clamp(d.l | 0, 1, 3), false); return;
       case 'bt': if (G) Sale.of(d)?.mateTook(d); return;
       case 'bm': if (G) Shop.mateMove(d); return;
-      case 'sl': if (G) Sale.start(n(d.s, 0.1, 45)); return;
+      case 'sl': if (G) Sale.start(n(d.s, 0.1, 30)); return;
       case 'rv': if (Revive.t > 0) Revive.by = 0.7; return;
       case 'up': if (G) Revive.up(); return;
       case 'p': if (Dead.kinds[d.id] && G) Dead.take(d.id, true); return;
@@ -19081,7 +19085,7 @@ async function warmUp() {
   await Soft.each(ORDER, id => { P.cur = id; updatePlayer(0.016); }); tm('wapens'); await Soft.each(ORDER, id => Me.set(id)); tm('handen'); for (const j of ORDER) { GUNS[j].g.visible = true; const s = Me.set(j); s.L.visible = s.R.visible = true; } Foes.update(0.016);
   // Kerkhof en alle vijf zombiekleren ook alvast klaarzetten
   Doom.build(); Doom.g.visible = true; const cul = []; scene.traverse(o => { if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); /* alles op de kaart klaarzetten, ook wat nu buiten beeld ligt */ { const cl = Dead.mats().cloth, zs = []; for (let i = 0; i < 3; i++) sp(kinds.find(k => TYPES[k].undead && Dead.ty[k]), 28 + i); for (const e of Foes.list) if (e.type.undead) e.m.root?.traverse?.(o => { if (cl.includes(o.material)) zs.push(o); }); zs.forEach((o, i) => { o.material = Gore.skin(rimLight(cl[i % 5])); }); Q.cloth = zs.length; } for (let i = 0; i < 3; i++) { const h = sp('helhond', 31 + i); if (h) { h.m.meshes[0].material = Hound.mats().c[i]; h.m.meshes[1].material = Hound.mats().h[i]; } }
-  await Fuse.warm(); tm('lijven'); /* sterke wapens in de hand */ P.up = {}; for (const id of ORDER) { P.up[id] = 1; dressGun(id); } await Soft.paint(); await Master.warm(); P.up = {}; for (const id of ORDER) dressGun(id); tm('sterk'); Doom.g.visible = false; for (const o of cul) o.frustumCulled = true; tm('beeld');
+  await Fuse.warm(); tm('lijven'); /* sterke wapens in de hand */ P.up = {}; await Master.warm(); P.up = {}; for (const id of ORDER) dressGun(id); tm('sterk'); Doom.g.visible = false; for (const o of cul) o.frustumCulled = true; tm('beeld');
   const a = V3(0, 1, 28); Fx.boom(a, 4); Fx.boomS(a, 2); Fx.shell(a.clone(), V3(0, 1, 0), 1, false); Fx.splat(V3(0, 0, 28), V3(0, 1, 0), 1); Fx.print(V3(0, 0, 28), 0, 'stepSnow'); Fx.tracer(a, V3(2, 1, 20)); Fx.impact(V3(1, 1, 28), V3(0, 0, 1), false, 'metal'); Fires.add(V3(2, 0, 28), 2, 1); Hammer.slam(V3(1, 0, 28)); Wonder.warm(V3(0, 1, 27)); Smith.warm(); Boons.warm(); Proc.warm(); await Soft.each(ORDER, (id, i) => Ground.add(id, { mag: 1, res: 1, up: 0 }, V3(i % 6 - 3, 0, 26))); await Soft.each(ORDER, (id, i) => Ground.add(id, { mag: 1, res: 1, up: 1 + i % 3 }, V3(i % 5 - 2, 0, 28 + (i > 4 ? 1 : 0)))); Drops.add(V3(-1, 0, 28), 'armor'); Drops.add(V3(-2, 0, 28), 'ammo'); Drops.perk(V3(-3, 0, 28)); for (const e of [...Foes.list]) { const p = Foes.mid(e); Fx.flesh(p, V3(0, 0, -1), true, e.type.mech); Foes.hurt(e, 1e6, { src: 't', head: false }); } tm('effecten');
   for (const t of [0, 0.3, 1]) { Mood.set(t, true); await Soft.each([0, 1, 2, 3, 4], () => Game.step(0.05)); await Soft.paint(); } tm('licht');
   } catch (e) { console.warn('opwarmen', e); } finally { own.forEach(f => f()); }
