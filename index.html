@@ -130,7 +130,7 @@ body.pad,body.pad *{cursor:none!important}.pf{outline:3px solid #ffc93c!importan
 #banner.zr{top:14%!important}#banner.zr h2{font:900 230px/.9 Impact,"Arial Black",Bahnschrift,sans-serif;color:#c8120a;filter:url(#kras) drop-shadow(0 6px 10px #000) drop-shadow(0 0 34px #a00800);animation:zr 2.8s both}#banner.zr::before{content:"ROUND";display:block;font:900 44px/1 Impact,"Arial Black",Bahnschrift,sans-serif;letter-spacing:.42em;margin:0 0 6px .42em;color:#e8b4a4;filter:url(#krasS) drop-shadow(0 2px 6px #000);animation:zp 2.8s both}#banner.zr p{font-size:21px;font-weight:600;color:#f0d8cc;animation:zp 2.8s both}
 @keyframes zr{0%{transform:scale(2.6);opacity:0}8%{transform:scale(.96);opacity:1}12%{transform:scale(1.03)}16%,78%{transform:none;opacity:1}100%{transform:translateY(-14px) scale(.94);opacity:0}}@keyframes zp{0%,14%{opacity:0}24%,80%{opacity:1}100%{opacity:0}}
 #hud.zmb #banner.zd h2{font-family:Impact,"Arial Black",Bahnschrift,sans-serif;letter-spacing:.04em;color:#e8d8c8;filter:url(#krasS) drop-shadow(0 0 12px #6a0600)}
-#banner.pw-ammo h2{color:#6dff7a}#banner.pw-insta h2{color:#ff4a3a}#banner.pw-dub h2{color:#ffcf4a}#banner.pw-nuke h2{color:#ff9238}#banner.pw-plate h2{color:#62b6ff}#banner.pw-sale h2{color:#ff70c0}#banner.pw-cash h2{color:#30f0bc}
+#banner.hooked h2{font-size:76px;line-height:1;text-shadow:0 0 26px #a00800,0 3px 8px #000}#banner.hooked p{font-size:22px}#banner.pw-ammo h2{color:#6dff7a}#banner.pw-insta h2{color:#ff4a3a}#banner.pw-dub h2{color:#ffcf4a}#banner.pw-nuke h2{color:#ff9238}#banner.pw-plate h2{color:#62b6ff}#banner.pw-sale h2{color:#ff70c0}#banner.pw-cash h2{color:#30f0bc}
 #pow div{--p:#ffcf4a;width:104px;padding:6px 6px 5px;background:#0a0c0eb8;border-bottom:2px solid var(--p);color:var(--p);text-shadow:0 2px 4px #000}#pow .insta{--p:#ff4a3a}#pow .sale{--p:#ff70c0}#pow svg{width:40px;height:40px;fill:currentColor;display:block;filter:drop-shadow(0 0 8px var(--p))}#pow b{height:42px;font-size:38px;line-height:42px}#pow i{display:block;width:100%;height:4px;margin:4px 0 3px;background:#ffffff26}#pow em{display:block;height:100%;background:var(--p);transition:width 1s linear}#pow span{font-size:12.5px;white-space:nowrap}
 #hud.zmb .way.shop{opacity:.95;font-size:14px;text-shadow:0 0 4px #000,0 1px 3px #000,0 0 10px #000}
 
@@ -12474,7 +12474,7 @@ function updatePlayer(dt) {
     P.vel.set(0, 0, 0); P.ground = true; if (t >= 1) { P.mantle = null; P.pos.copy(m.b); if (f > 0) { P.vel.x = -sn * 5; P.vel.z = -cs * 5; } P.gv[1] -= 0.8; Sfx.step(true); }
   }
   if (P.zip) Zips.step(dt, k.Space && !P.zWas); P.zWas = !!k.Space;
-  if (!P.zip) P.vel.y -= 18 * dt; const vy = P.vel.y; if (P.zip) { /* hangt aan de kabel */ } else if (!P.mantle) { Bump.step(dt); moveBody(P, dt, 0.46); } else P.vel.y = 0;
+  if (!P.zip) P.vel.y -= 18 * dt; const vy = P.vel.y; if (P.zip) { /* hangt aan de kabel */ } else if (!P.mantle) { if (P.hook) Hook.drag(); else Bump.step(dt); moveBody(P, dt, 0.46); } else P.vel.y = 0;
   if (P.ground && vy < -4 && !P.mantle) { const q = Math.min(1, -vy / 12); P.gv[1] -= 1.6 * q; P.gv[3] -= 2.5 * q; P.cv[0] -= 1.6 * q; if (vy < -7) Sfx.step(true); }
   { const ax = (P.vel.x - px0) , az = (P.vel.z - pz0), side = ax * cs - az * sn, fr = -(ax * sn + az * cs); P.gv[0] -= side * 0.03; P.gv[2] += fr * 0.03; P.gv[5] -= side * 0.09; P.gv[3] += fr * 0.05; }
   for (let i = 0; i < 3; i++) { spring(P.g, P.gv, i, 210, 19, dt); spring(P.g, P.gv, i + 3, 190, 15, dt); spring(P.cp, P.cv, i, 170, 19, dt); P.g[i] = clamp(P.g[i], -0.09, 0.09); P.g[i + 3] = clamp(P.g[i + 3], -0.35, 0.35); }
@@ -12818,7 +12818,7 @@ const Foes = {
   push(e, dt, speed, dist, dx, dz, high) { let px = 0, pz = 0; for (const o of this.list) if (o !== e && !o.dead && !o.type.fly) { const ax = e.pos.x - o.pos.x, az = e.pos.z - o.pos.z, q = Math.hypot(ax, az), k0 = 0.85; if (q < k0) { const k = (k0 - q) / k0 * 5 / (q || 0.1); px += (ax || rand(-0.1, 0.1)) * k; pz += az * k; } } if (dist < 0.8 && !high) { /* een zombie wijkt net genoeg en schiet niet meer opzij */ const k = e.type.undead ? 20 * Math.min(1, (0.8 - dist) / 0.25) : 20; px -= dx / dist * k; pz -= dz / dist * k; } e.vel.x = damp(e.vel.x, _f.x * speed, 8, dt) + px * dt * 6; e.vel.z = damp(e.vel.z, _f.z * speed, 8, dt) + pz * dt * 6; Stairs.move(e, dt); e.stuck += dt; if (e.pos.distanceTo(e.last) > 1.2 || e.see || P.dead) { e.stuck = 0; e.last.copy(e.pos); } if (e.stuck > 7) { const s = this.edge(); e.pos.set(s[0], 0, s[1]); e.stuck = 0; } },
   hurt(e, dmg, info) { if (e.imm > 0 && !e.net && info?.src !== 't') return false; /* de Slager wordt razend */ if (info?.mine && !info.net) dmg *= tapK(info.src); if (info?.bu && info.mine && !info.net && !e.dead) Nades.tick(); if (e.net && !info?.net) return Net.hurt(e, dmg, info || {}); if (info?.blast && e.type.blast) dmg *= e.type.blast;
     if (e.dead) return false; if (info.mine && !info.net) e.byMe = true; if (e.ice && !e.ice.hold) return Wonder.shatter(e, info); if (Dead.insta > 0 && (info.mine || info.mate) && !e.type.mini) dmg = 1e6; if (e.type.shield && info.blast) { e.open = 2.2; e.stun = Math.max(e.stun || 0, 0.9); if (!e.broken) { e.sh = (e.sh ?? e.type.shield) - dmg; if (e.sh <= 0) this.breakShield(e); } } if (e.type.shield && info.melee && !e.broken) { e.open = 1.8; e.stun = 0.7; }
-    if ((e.type.boss || e.type.mini) && info.src !== 't') dmg = info.bu ? Nades.lim(e, dmg, info.bu) : Math.min(dmg, e.max * (info.top || 0.15)); if (info.streak && (e.type.boss || e.type.mini)) dmg *= 0.2; if (Lab.on && info.src !== 't') dmg = Lab.hurt(e, dmg, info); if (e.type.mini && Net.on && !info.net) { const d = Math.max(0, Math.min(dmg, e.hp)); if (info.mate) e.dMate = (e.dMate || 0) + d; else if (info.mine) e.dMe = (e.dMe || 0) + d; } e.hp -= dmg; e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; e.alert = Math.max(e.alert, 0.6); e.hitAt = 0;
+    if ((e.type.boss || e.type.mini) && info.src !== 't') dmg = info.bu ? Nades.lim(e, dmg, info.bu) : Math.min(dmg, e.max * (info.top || 0.15)); if (info.streak && (e.type.boss || e.type.mini)) dmg *= 0.2; if (info.src !== 't' && Berserk.on(e)) dmg *= Berserk.HALF; /* razend: halve schade */ if (Lab.on && info.src !== 't') dmg = Lab.hurt(e, dmg, info); if (e.type.mini && Net.on && !info.net) { const d = Math.max(0, Math.min(dmg, e.hp)); if (info.mate) e.dMate = (e.dMate || 0) + d; else if (info.mine) e.dMe = (e.dMe || 0) + d; } e.hp -= dmg; e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; e.alert = Math.max(e.alert, 0.6); e.hitAt = 0;
     if (e.type.boss) while (e.phase < 2 && e.hp < e.max * [0.66, 0.33][e.phase]) { e.phase++; Hud.banner('REINFORCEMENTS', 'Volkov calls in stormers'); for (let i = 0; i < 4; i++) this.spawn('stormer'); }
     if (e.kind === 'slager' && !e.net && !e.bk && info.src !== 't' && e.hp <= e.max / 2 && !(Lab.on && !Lab.o.die)) Berserk.start(e);
     if (e.hp > 0) { Act.hit(e, dmg, info); if (!info.quiet) Voice.hurt(e); return false; }
@@ -14538,10 +14538,11 @@ const Dead = {
     if (e.hop) { const h = e.hop; h.t += dt / 0.75; const k = Math.min(1, h.t); e.pos.lerpVectors(h.a, h.b, k); e.pos.y = lerp(h.a.y, h.b.y, Math.min(1, k * 1.35)) + Math.sin(k * 3.14) * 0.35; e.vel.set(0, 0, 0); if (k >= 1) e.hop = null; Dead.pose(e, dt, 3, 1); return; }
     if (high && dist < 3.4 && !P.dead && !Stairs.up && !e.clm) { sp *= 0.6; e.hc = (e.hc || 0) + dt; if (e.hc > 1.1) { e.hc = 0; for (const [r, any] of [[0.95], [1.3], [0.7], [0.95, 1], [1.3, 1]]) { const b = V3(P.pos.x - dx / dist * r, P.pos.y + 0.02, P.pos.z - dz / dist * r); if (spaceFree(b.x, b.y, b.z, 0.3, 1.6) && (any || Stairs.floor(b.x, b.z, b.y) > b.y - 0.15)) { if (any) e.cd = 0; e.hop = { a: e.pos.clone(), b, t: 0 }; Sfx.at('zatk', e.pos, 0.8); break; } } } } else e.hc = 0;
     // Slaan
-    if (e.swing > 0) { e.swing -= dt; sp *= bz ? 0.8 : 0.35; if (e.swing <= 0.22 && !e.hitd) { e.hitd = true; Sfx.at('swing', e.pos, 0.8); if (e.bomb) { e.bomb = false; Cleave.throw(e, Team.sub); } else if (dist < T.reach + 0.35 && Math.abs(P.pos.y - e.pos.y) < 1.2) { hurtPlayer(Dead.hitOf(e), e.pos, T.name); Sfx.at('zgore', e.pos, 0.4); P.cv[2] += rand(-4, 4); P.cv[0] += 1; if (T.knock && !P.dead) P.vel.set(dx / dist * T.knock, 3.5, dz / dist * T.knock); } } }
+    if (e.swing > 0) { e.swing -= dt; sp *= bz ? 0.8 : 0.35; if (e.swing <= 0.22 && !e.hitd) { e.hitd = true; Sfx.at('swing', e.pos, 0.8); if (e.bomb) { e.bomb = false; Cleave.throw(e, Team.sub); } else if (e.hkw) Hook.let(e); else if (dist < T.reach + 0.35 && Math.abs(P.pos.y - e.pos.y) < 1.2) { hurtPlayer(Dead.hitOf(e), e.pos, T.name); Sfx.at('zgore', e.pos, 0.4); P.cv[2] += rand(-4, 4); P.cv[0] += 1; if (T.knock && !P.dead) P.vel.set(dx / dist * T.knock, 3.5, dz / dist * T.knock); } } }
     else if (dist < T.reach && Math.abs(P.pos.y - e.pos.y) < 1.2 && e.cd <= 0 && !P.dead && !(e.stun > 0)) { e.swing = 0.52; e.hitd = false; e.cd = rand(0.85, 1.2) * (bz ? 0.7 : 1); e.arm = pick([0, 1, 2]); Voice.bite(e); }
+    if (e.kind === 'slager' && Hook.step(e, dt)) sp = 0;
     // De Slager gooit zijn hakmes als je ver weg blijft
-    if (e.kind === 'slager' && !(e.swing > 0) && !(e.rush > 0) && !(e.wu > 0) && !(e.stun > 0) && !P.dead) { if (!e.knife) e.bt = Math.max(0, e.bt - dt); if (dist > 8 && dist < 38 && e.bt <= 0 && !e.knife && !(e.imm > 0) && canSee(V3(e.pos.x, e.pos.y + 2.1, e.pos.z), V3(P.pos.x, P.pos.y + 1.05, P.pos.z))) { e.bt = rand(3.2, 4.8); e.bomb = true; e.swing = 0.52; e.hitd = false; e.arm = 0; Sfx.at('zroar', e.pos, 1.1, { rate: 0.9 }); if (!this.bh) { this.bh = 1; Hud.hint('The Butcher throws his cleaver and it follows you: get behind cover!'); } } }
+    if (e.kind === 'slager' && !(e.swing > 0) && !(e.rush > 0) && !(e.wu > 0) && !(e.stun > 0) && !P.dead) { if (!e.knife) e.bt = Math.max(0, e.bt - dt); if (dist > 8 && dist < 38 && e.bt <= 0 && !e.knife && !(e.imm > 0) && canSee(V3(e.pos.x, e.pos.y + 2.1, e.pos.z), V3(P.pos.x, P.pos.y + 1.05, P.pos.z))) { e.bt = rand(3.2, 4.8); e.bomb = true; e.swing = 0.52; e.hitd = false; e.arm = 1; Sfx.at('zroar', e.pos, 1.1, { rate: 0.9 }); if (!this.bh) { this.bh = 1; Hud.hint('The Butcher throws his cleaver and it follows you: get behind cover!'); } } }
     if (T.charge) {
       e.ch = (e.ch ?? 3) - dt; if (e.rush > 0) { e.rush -= dt; _f.copy(e.rd); sp = Math.max(11.5, e.sp0 * 1.3); Fx.shake = Math.max(Fx.shake, clamp(0.35 - dist / 40, 0, 0.3)); if (Math.random() < dt * 25) Fx.puff(V3(e.pos.x, 0.1, e.pos.z), 0x8a7a60, 0.4, 1.4, 0.7, false, 0.5); if (dist < 1.5 && !e.rh && Math.abs(P.pos.y - e.pos.y) < 1.2) { e.rh = true; e.rush = 0; hurtPlayer(Dead.hitOf(e), e.pos, T.name); if (!P.dead) P.vel.set(e.rd.x * 13, 5, e.rd.z * 13); Sfx.at('zgore', e.pos, 1); } if (Math.hypot(e.vel.x, e.vel.z) < 2 && e.rush < 0.9) { e.rush = 0; e.stun = 1.4; Fx.shake = Math.max(Fx.shake, 0.5); Sfx.at('metalhit', e.pos, 1.2, { rate: 0.5 }); } }
       else if (e.wu > 0) { e.wu -= dt; sp = 0; e.rd = V3(dx / dist, 0, dz / dist); if (e.wu <= 0) { e.rush = 1.25; e.rh = false; } } else if (e.ch <= 0 && e.see && dist > 5 && dist < 20 && !high && !P.dead) { e.ch = rand(5, 8); e.wu = 0.95; Sfx.at('zroar', e.pos, 1.5, { rate: e.s > 1.7 ? 0.8 : 1 }); if (dist < 16) Hud.hint('He\'s charging at you: jump aside!'); }
@@ -14556,7 +14557,7 @@ const Dead = {
     const R = m.root.matrixWorld, c = wpos(B.Chest, V3()), F = V3(0, 0, 1).transformDirection(R), X = V3(1, 0, 0).transformDirection(R), up = 1 - rise; for (const [i, S] of [[0, 'L'], [1, 'R']]) {
       const sd = i ? -1 : 1, on = sw && (e.arm === 2 || e.arm === i), k = on ? sw : 0, hi = k ? Math.sin(Math.min(1, k * 1.7) * 3.14) : 0; if (run && !sw && T.flail && !(up > 0)) { continue; }
       const reach = (0.42 + 0.06 * Math.sin(t * 1.9 + i * 2) + (k > 0.45 ? 0.16 : 0) - (k && k < 0.45 ? 0.2 : 0)) * s * (e.sd % 1 < 0.3 && i ? 0.72 : 1), y = (-0.04 + 0.07 * Math.sin(t * 1.4 + i * 1.7) + hi * 0.34 - (k > 0.6 ? 0.25 : 0) + up * 0.6 + (e.wu > 0 || e.imm > 0 ? 0.35 : 0) - (T.charge && !k && !(e.wu > 0 || e.imm > 0) ? 0.3 : 0)) * s, x = sd * (0.17 + (m.wide || 0) + 0.04 * Math.sin(t + i) + (T.charge ? 0.16 : 0) - (k > 0.5 ? 0.12 : 0)) * s;
-      const hg = m.hang === S ? e.hg : 0; const g = c.clone().addScaledVector(F, lerp(reach, (0.1 + 0.05 * Math.sin(t * 1.6)) * s, hg)).addScaledVector(X, lerp(x, sd * 0.27 * s, hg)); g.y += lerp(y, -0.44 * s, hg); Rig.arm(m, S, g, F.clone().multiplyScalar(1 - hg * 0.75).add(V3(0, lerp(k ? -0.4 : 0.12, -1, hg), 0)), X.clone().multiplyScalar(-sd), X.clone().multiplyScalar(sd * 0.7).setY(-1), s); Rig.fingers(m, S, m.kind === 'slager' && i ? 'grip' : 'hold');
+      const hg = m.hang === S ? e.hg : 0; const g = c.clone().addScaledVector(F, lerp(reach, (0.1 + 0.05 * Math.sin(t * 1.6)) * s, hg)).addScaledVector(X, lerp(x, sd * 0.27 * s, hg)); g.y += lerp(y, -0.44 * s, hg); if (e.hook && !i) { /* arm wijst langs de ketting */ const w = e.hook.p.clone().sub(c).normalize(); g.copy(c).addScaledVector(X, 0.2 * s).addScaledVector(w, 0.6 * s); } Rig.arm(m, S, g, F.clone().multiplyScalar(1 - hg * 0.75).add(V3(0, lerp(k ? -0.4 : 0.12, -1, hg), 0)), X.clone().multiplyScalar(-sd), X.clone().multiplyScalar(sd * 0.7).setY(-1), s); Rig.fingers(m, S, m.kind === 'slager' ? 'grip' : 'hold');
     }
   },
   die(e, info) { if (e.bk) Berserk.off(e); e.wasH = e.m.head.visible; Sfx.at('zdie', e.pos, 0.9, { rate: e.s > 1.2 ? 0.65 : rand(0.9, 1.15) }); if ((info.head || (info.blast && Math.random() < 0.5)) && e.m.head.visible) { const p = e.m.head.getWorldPosition(V3()); e.m.head.visible = false; Sfx.at('zgore', p, 1); Fx.spark(p, 26, 0x4a0906, 5, 0.045, 0.8); for (let i = 0; i < 5; i++) Fx.puff(p.clone(), 0x5a100a, 0.2, rand(0.6, 1.1), 0.4, false, 0.8, V3(rand(-2, 2), rand(0.5, 2.5), rand(-2, 2))); Fx.pool(V3(e.pos.x, e.pos.y, e.pos.z), 0.7); } Gore.die(e, info);
@@ -14638,9 +14639,9 @@ const Cleave = {
   },
   ret(k) { if (k.back) return; k.back = true; k.t = 0; if (Net.host && Net.in && k.e.nid) Net.say({ t: 'kb', i: k.e.nid }); },
   end(k) { scene.remove(k.g); this.L.splice(this.L.indexOf(k), 1); if (k.e.knife === k) k.e.knife = null; },
-  clear() { for (const k of [...this.L]) { if (k.e.m.knife) k.e.m.knife.visible = true; this.end(k); } },
+  clear() { Hook.clear(); for (const k of [...this.L]) { if (k.e.m.knife) k.e.m.knife.visible = true; this.end(k); } },
   update(dt) {
-    for (const k of [...this.L]) {
+    Hook.update(dt); for (const k of [...this.L]) {
       const e = k.e; k.t += dt;
       // Slager dood: het mes valt en blijft even liggen
       if (e.dead || !Foes.list.includes(e)) { if (!k.dr) { k.dr = 1; k.t = 0; k.v.multiplyScalar(0.3); } if (k.p.y > 0.1) { k.v.y -= 14 * dt; k.p.addScaledVector(k.v, dt); k.g.o.rotation.z += dt * 9; if (k.p.y <= 0.1) { k.p.y = 0.1; Sfx.at('metalhit', k.p, 0.8); } } k.g.position.copy(k.p); if (k.t > 3) this.end(k); continue; }
@@ -14660,7 +14661,7 @@ const Cleave = {
 };
 // Op half leven een keer per gevecht: 2 s onkwetsbaar terwijl hij groeit en schreeuwt, dan 20 s zo snel als een gewone zombie, dan weer gewoon
 const Berserk = {
-  UP: 2, T: 20, DOWN: 1, BIG: 0.2, F: [],
+  UP: 2, T: 20, DOWN: 1, BIG: 0.2, HALF: 0.5, F: [], // HALF = deel van de schade dat hij krijgt zolang hij razend is
   on: e => !!e.bk && !e.bk.done && e.bk.t < 22,
   left(e) { return this.on(e) ? Math.min(this.T, this.UP + this.T - e.bk.t) : 0; },
   speed(e) { if (!(e.sp0 > 0) || !this.on(e)) return e.sp0; return e.imm > 0 ? 0 : Math.max(e.sp0, TYPES.dode.speed * Dead.pace(Game.wave)); },
@@ -14674,8 +14675,8 @@ const Berserk = {
   },
   wear(e, f) { const m = e.m, q = m.lod; if (!q?.mh || !m.meshes[0]) return; if (f) { e.bm0 = [m.meshes[0].material, q.a.material]; m.meshes[0].material = f.a; q.a.material = f.b; } else if (e.bm0) { m.meshes[0].material = e.bm0[0]; q.a.material = e.bm0[1]; e.bm0 = null; } },
   start(e) {
-    if (e.bk) return; e.bk = { t: 0, p: 0 }; if (!e.net) { e.hp = Math.max(1, e.hp); e.imm = this.UP; } e.rush = e.wu = e.swing = e.stun = 0; e.bomb = false; if (Undead.raw && e.m.lod?.mh) { e.bk.f = this.set(e); e.bk.f.u.value = 0; this.wear(e, e.bk.f); }
-    Sfx.at('zscream', e.pos, 2, { rate: 0.62 }); Sfx.at('zroar', e.pos, 1.8, { rate: 0.95 }); if (e.pos.distanceTo(P.pos) < 30) Fx.shake = Math.max(Fx.shake, 0.5); Hud.hint('The Butcher goes berserk: he can\'t be hurt for 2 seconds!');
+    if (e.bk) return; e.bk = { t: 0, p: 0 }; if (!e.net) { e.hp = Math.max(1, e.hp); e.imm = this.UP; } e.rush = e.wu = e.swing = e.stun = 0; e.bomb = e.hkw = false; if (Undead.raw && e.m.lod?.mh) { e.bk.f = this.set(e); e.bk.f.u.value = 0; this.wear(e, e.bk.f); }
+    Sfx.at('zscream', e.pos, 2, { rate: 0.62 }); Sfx.at('zroar', e.pos, 1.8, { rate: 0.95 }); if (e.pos.distanceTo(P.pos) < 30) Fx.shake = Math.max(Fx.shake, 0.5); Hud.hint('The Butcher goes berserk: he can\'t be hurt for 2 seconds, then takes half damage for 20 seconds!');
   },
   step(e, dt) {
     const b = e.bk; if (!b || b.done) return; b.t += dt; const E = this.UP + this.T; if (!e.net) e.imm = Math.max(0, this.UP - b.t); if (e.imm > 0) { e.cd = Math.max(e.cd, 0.1); e.bt = Math.max(e.bt || 0, 1.5); e.ch = Math.max(e.ch ?? 3, 1.5); }
@@ -14687,6 +14688,87 @@ const Berserk = {
   // Bij de gast: alleen beeld, de maker bepaalt begin en einde
   net(e, f, dt) { if (f & 64 && !e.bk) this.start(e); e.imm = f & 128 ? 0.1 : 0; if (e.bk && !(f & 64) && e.bk.t > 1 && e.bk.t < 22) e.bk.t = 22; this.step(e, dt); },
 };
+// ---------- De Slager: vleeshaak aan een ketting in zijn linkerhand. Elke 15 s haalt hij er een speler mee naar zich toe ----------
+const Hook = {
+  L: [], EVERY: 15, R: 15, MIN: 4, V: 27, PULL: 13, HOLD: 2.2, NEAR: 2.4, N: 170, /* tijd ertussen, bereik, te dichtbij, snelheid heen, treksnelheid, langste trek, tot hoe dicht bij hem, schakels */
+  geo() {
+    return this.g ||= (() => {
+      // Haak: steel met een ronde bocht die in een scherpe punt uitloopt
+      const c = new THREE.CatmullRomCurve3([[0, 0.08, 0], [0, 0.2, 0], [0.004, 0.3, 0], [0.05, 0.4, 0], [0.13, 0.425, 0], [0.195, 0.37, 0], [0.2, 0.29, 0], [0.165, 0.225, 0]].map(q => V3(...q))), hook = new THREE.TubeGeometry(c, 44, 0.017, 10), p = hook.attributes.position, w = V3();
+      for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 11) / 44, k = u > 0.74 ? Math.max(0.02, 1 - (u - 0.74) / 0.26) : 1; c.getPointAt(u, w); p.setXYZ(i, w.x + (p.getX(i) - w.x) * k, w.y + (p.getY(i) - w.y) * k, w.z + (p.getZ(i) - w.z) * k); }
+      hook.computeVertexNormals(); const link = new THREE.TorusGeometry(0.024, 0.0068, 7, 14).scale(1, 1.55, 1), grip = new THREE.CylinderGeometry(0.021, 0.024, 0.2, 12), ring = new THREE.TorusGeometry(0.026, 0.008, 7, 16).translate(0, -0.125, 0);
+      return { hook: mergeG([hook, ring]), grip, link, m: weather(std(0x74777a, null, 0.36, 0.85), { grime: 1.5 }), lm: weather(std(0x5c5f63, null, 0.42, 0.85), { grime: 1.2 }) };
+    })();
+  },
+  one() { const G = this.geo(), g = new THREE.Group(), a = new THREE.Mesh(G.hook, G.m), b = new THREE.Mesh(G.grip, gunMaterial('Brown.Bole')); a.castShadow = b.castShadow = true; g.add(a, b); return g; },
+  // In zijn hand, met de rest van de ketting om zijn onderarm gewikkeld
+  wear(r) {
+    const G = this.geo(), B = r.bones, w = wpos(B.Middle2L, V3()), g = this.one(); g.position.set(w.x - 0.012, w.y - 0.043, w.z - 0.005); g.rotation.set(Math.PI * 0.5, Math.PI, 0); r.root.add(g); g.updateMatrixWorld(true); B.WristL.attach(g); r.hook = g;
+    const a = wpos(B.LowerArmL, V3()), b = wpos(B.WristL, V3()), ax = b.clone().sub(a).normalize(), u = V3(0, 1, 0).addScaledVector(ax, -ax.y).normalize(), v = V3().crossVectors(ax, u), L = [], n = 58, M = new THREE.Matrix4(), q = new THREE.Quaternion(), at = i => { const t = i / n, h = t * 6.283 * 3.6, R = lerp(0.078, 0.056, t); return a.clone().lerp(b, 0.36 + t * 0.52).addScaledVector(u, Math.cos(h) * R).addScaledVector(v, Math.sin(h) * R); };
+    for (let i = 0; i < n; i++) { const p = at(i), d = at(i + 1).sub(p).normalize(); q.setFromUnitVectors(V3(0, 1, 0), d).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), i % 2 * 1.571)); L.push(G.link.clone().applyMatrix4(M.compose(p, q, V3(0.72, 0.72, 0.72)))); }
+    const c = new THREE.Mesh(mergeG(L), G.lm); c.castShadow = true; r.root.add(c); c.updateMatrixWorld(true); B.LowerArmL.attach(c); r.chain = c;
+  },
+  line() { const G = this.geo(), q = new THREE.InstancedMesh(G.link, G.lm, this.N); q.frustumCulled = false; q.count = 0; return q; },
+  hand(e) { const b = e.m.bones?.WristL; return b ? wpos(b, V3()) : Cleave.hand(e); },
+  chest: (p, low) => V3(p.x, p.y + (low ? 0.55 : 1.05), p.z),
+  sees(e, c) { return canSee(V3(e.pos.x, e.pos.y + 2.1, e.pos.z), c) && canSee(V3(e.pos.x, e.pos.y + 1.4 * e.s, e.pos.z), c); },
+  // Dichtstbijzijnde speler binnen bereik die hij echt ziet. tm: null = jij
+  find(e) {
+    const S = Team.sub, L = [], A = Net.on && Net.a, me = S ? { pos: Team.real[0], dead: Team.real[4], low: Team.real[5] || Team.real[8] } : { pos: P.pos, dead: P.dead, low: P.crouch || P.prone }; if (!me.dead && !P.zip && !(P.safe > 0) && !Fin.on) L.push({ tm: null, pos: me.pos, low: me.low });
+    if (A && !A.dead && !A.downed && !A.out && !A.far) L.push({ tm: A, pos: A.pos, low: A.wantCrouch > 0.5 });
+    let b = null; for (const o of L) { o.d = Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z); if (o.d < this.MIN || o.d > this.R || Math.abs(o.pos.y - e.pos.y) > 6 || b && b.d < o.d || !this.sees(e, this.chest(o.pos, o.low))) continue; b = o; } return b;
+  },
+  // Elke stap van de Slager (alleen bij de maker). Geeft waar als hij stil moet staan
+  step(e, dt) {
+    e.hkT = Math.max(0, (e.hkT ?? this.EVERY) - dt); if (e.hook) { e.ch = Math.max(e.ch ?? 3, 1.2); e.bt = Math.max(e.bt || 0, 1.2); if (e.imm > 0) this.ret(e.hook); return true; } if (e.hkw && e.swing > 0) return true;
+    if (e.hkT > 0 || e.swing > 0 || e.rush > 0 || e.wu > 0 || e.stun > 0 || e.imm > 0 || e.rise > 0 || !this.find(e)) return false;
+    e.hkw = true; e.hkT = this.EVERY; e.swing = 0.52; e.hitd = false; e.arm = 0; Sfx.at('zroar', e.pos, 1.2, { rate: 1.05 }); Sfx.at('chain', e.pos, 1); if (!this.said) { this.said = 1; Hud.hint('The Butcher throws his hook and drags you to him: break his line of sight!'); } return true;
+  },
+  // Einde van de zwaai: ziet hij niemand meer, dan houdt hij de haak vast en probeert hij het zo weer
+  let(e) { e.hkw = false; const o = this.find(e); if (!o) { e.hkT = 0.6; return; } this.throw(e, o.tm); },
+  throw(e, tm) {
+    if (e.hook) return; const p = this.hand(e), t = this.chest((tm || P).pos), k = { e, tm, p, v: t.sub(p).normalize().multiplyScalar(this.V), t: 0, st: 0, w: 0, g: this.one(), c: this.line() }; k.g.scale.setScalar(e.s * 1.1); scene.add(k.g, k.c); e.hook = k; if (e.m.hook) e.m.hook.visible = false; this.L.push(k); Sfx.at('swing', p, 1.3, { rate: 0.6 }); Sfx.at('chain', p, 1.2);
+    if (Net.host && Net.in && e.nid) Net.say({ t: 'hk', i: e.nid, g: tm?.net ? 1 : 0 });
+  },
+  // st: 0 = vliegt, 1 = trekt, 2 = komt terug
+  hit(k) {
+    if (k.st) return; k.st = 1; k.t = 0; Sfx.at('zgore', k.p, 1); Sfx.at('metalhit', k.p, 0.8, { rate: 0.8 }); Sfx.at('chain', k.p, 1.2); Fx.puff(k.p.clone(), 0x7a1510, 0.15, 0.5, 0.3, false, 0.7); if (Net.host && Net.in && k.e.nid) Net.say({ t: 'hh', i: k.e.nid });
+    if (!k.tm && !P.dead) { P.hook = k; P.slide = P.dive = 0; P.cv[0] += 2.2; P.cv[2] += rand(-2, 2); Fx.shake = Math.max(Fx.shake, 0.4); Pad.vib(0.8, 0.8, 260); Hud.banner('HOOKED!', 'The Butcher is dragging you in: keep shooting!', 'danger hooked'); Hud.banners.unshift(Hud.banners.pop()); Hud.bT = 0; /* meteen in beeld, voor alles wat nog wacht */ }
+  },
+  off(k) { if (P.hook === k) { P.hook = null; if ($('banner').classList.contains('hooked')) Hud.bT = Math.min(Hud.bT, 0.7); P.vel.x *= 0.25; P.vel.z *= 0.25; } },
+  ret(k) { if (k.st === 2) return; this.off(k); k.st = 2; k.t = 0; if (Net.host && Net.in && k.e.nid) Net.say({ t: 'hr', i: k.e.nid }); },
+  end(k) { this.off(k); scene.remove(k.g, k.c); k.c.dispose(); this.L.splice(this.L.indexOf(k), 1); if (k.e.hook === k) k.e.hook = null; if (k.e.m.hook) k.e.m.hook.visible = true; },
+  clear() { for (const k of [...this.L]) this.end(k); P.hook = null; },
+  // Jij hangt aan de haak: je gaat op hem af en botst gewoon tegen muren
+  drag() {
+    const k = P.hook, e = k.e; if (P.dead || P.zip || k.st !== 1 || e.dead) { this.off(k); return; } const x = e.pos.x - P.pos.x, z = e.pos.z - P.pos.z, d = Math.hypot(x, z) || 0.01, y = e.pos.y - P.pos.y; if (d < this.NEAR) { this.off(k); return; }
+    P.sprint = false; P.vel.x = x / d * this.PULL; P.vel.z = z / d * this.PULL; if (y > 0.4) P.vel.y = Math.max(P.vel.y, 4.5); else if (P.ground) { P.vel.y = 1.6; P.ground = false; }
+  },
+  update(dt) {
+    for (const k of [...this.L]) {
+      const e = k.e; k.t += dt; const h = this.hand(e);
+      // Slager dood: haak en ketting vallen en blijven even liggen
+      if (e.dead || !Foes.list.includes(e)) { if (!k.dr) { k.dr = 1; k.t = 0; this.off(k); k.v.multiplyScalar(0.15); k.h = h; Sfx.at('chain', k.p, 1); } for (const [q, v] of [[k.p, k.v], [k.h, k.hv ||= V3()]]) if (q.y > 0.06) { v.y -= 14 * dt; q.addScaledVector(v, dt); if (q.y <= 0.06) { q.y = 0.06; if (q === k.p) Sfx.at('metalhit', q, 0.7); } } this.draw(k, k.h, 0.02); if (k.t > 3) this.end(k); continue; }
+      const T = k.tm || P, gone = k.tm ? k.tm.dead || k.tm.downed : P.dead, c = this.chest(T.pos), D = Math.hypot(T.pos.x - e.pos.x, T.pos.z - e.pos.z);
+      if (k.st === 0) {
+        const to = c.clone().sub(k.p), L = to.length() || 0.01, m = this.V * dt; to.multiplyScalar(1 / L); k.v.copy(to).multiplyScalar(this.V); /* volgt je recht: alleen dekking of afstand helpt */ if (e.net && L < 1) k.p.lerp(c, 0.5);
+        else { const w = !e.net && rayWorld(k.p, k.v.clone().normalize(), Math.min(m + 0.1, L)); if (w) { Fx.impact(k.p.clone().addScaledVector(k.v, w.t / this.V), w.n, false, 'metal'); Sfx.at('metalhit', k.p, 1); this.ret(k); } else k.p.addScaledVector(k.v, Math.min(dt, L / this.V)); }
+        if (!e.net && k.st === 0) { if (gone || k.p.distanceTo(h) > this.R + 3 || k.t > 1.5) this.ret(k); else if (k.p.distanceTo(c) < 0.9) this.hit(k); } else if (e.net && k.t > 3) this.ret(k);
+      } else if (k.st === 1) {
+        k.p.lerp(c, Math.min(1, dt * 30)); if ((k.w -= dt) <= 0) { k.w = 0.3; Sfx.at('chain', k.p, 0.9, { rate: rand(0.9, 1.15) }); } if (!e.net && (gone || D < this.NEAR + 0.25 || k.t > this.HOLD)) { e.cd = Math.max(e.cd || 0, 0.45); this.ret(k); } else if (e.net && k.t > this.HOLD + 1.5) this.ret(k);
+      } else { const to = h.clone().sub(k.p), L = to.length(), m = (20 + k.t * 30) * dt; if (L < m + 0.35) { Sfx.at('metalhit', h, 0.5, { rate: 1.3 }); this.end(k); continue; } k.p.addScaledVector(to, m / L); }
+      this.draw(k, h, k.st === 1 ? 0 : k.st ? 0.06 : 0.035);
+    }
+  },
+  // Haak met zijn punt vooruit en een ketting van losse schakels, strak of met wat doorhang
+  draw(k, h, sag) {
+    const d = k.p.clone().sub(h), L = d.length() || 0.01, s = k.e.s * 0.86, st = 0.062 * s, n = Math.min(this.N, Math.max(1, Math.floor(L / st))), S = this, M = S.M4 ||= new THREE.Matrix4(), q = S.q ||= new THREE.Quaternion(), tw = [S.q0 ||= new THREE.Quaternion(), S.q1 ||= new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), 1.571)], U = S.U ||= V3(0, 1, 0), a = V3(), b = V3(), z = S.sc ||= V3(); d.multiplyScalar(1 / L); z.setScalar(s);
+    k.g.quaternion.setFromUnitVectors(U, d); k.g.position.copy(k.p).addScaledVector(d, -0.3 * k.g.scale.x);
+    const E = L - 0.42 * k.g.scale.x, sx = V3().crossVectors(d, U).normalize(), at = (t, o) => { const f = 4 * t * (1 - t), wv = Math.sin(t * 9 - uTime.value * 22) * f * (sag ? 0.09 : 0.02); o.copy(h).addScaledVector(d, E * t).addScaledVector(sx, wv); o.y = Math.max(0.03, o.y - f * L * sag); return o; };
+    for (let i = 0; i < n; i++) { at(i / n, a); at((i + 1) / n, b); q.setFromUnitVectors(U, b.sub(a).normalize()).multiply(tw[i & 1]); k.c.setMatrixAt(i, M.compose(a, q, z)); } k.c.count = E > 0.05 ? n : 0; k.c.instanceMatrix.needsUpdate = true;
+  },
+};
+Synth.make('chain', 0.5, (d, N) => { for (let i = 0; i < 15; i++) { const t = i * 0.027 + rand(0, 0.02), f = rand(1900, 3900); Synth.ring(d, N, t, 0.09, rand(0.12, 0.3), [[f, 1, 40], [f * 1.51, 0.6, 52], [f * 2.3, 0.3, 66]]); Synth.noise(d, N, t, 0.008, rand(0.2, 0.5), 9000, 3500, 1200); } }, 3);
 
 </script>
 
@@ -18091,7 +18173,7 @@ const Undead = {
   // Hakmes van de Slager, in zijn rechterhand
   cleaver(r) {
     const G = this.C ||= { blade: (() => { const S = new THREE.Shape([[-0.1, -0.2], [0.075, -0.21], [0.13, -0.15], [0.14, 0.2], [0.09, 0.235], [-0.1, 0.225]].map(q => new THREE.Vector2(...q))), H = new THREE.Path(); H.absarc(-0.055, 0.17, 0.02, 0, 6.2832, true); S.holes.push(H); const g = new THREE.ExtrudeGeometry(S, { depth: 0.012, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 10 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) > 0.1) p.setZ(i, 0.006 + (p.getZ(i) - 0.006) * 0.15); g.translate(0, 0, -0.006); g.computeVertexNormals(); return g; })(), hilt: new THREE.CylinderGeometry(0.02, 0.022, 0.2, 10), m: weather(std(0x7d8082, null, 0.34, 0.85), { grime: 1.6 }) };
-    const w = wpos(r.bones.Middle2R, V3()), g = new THREE.Group(), x = new THREE.Mesh(G.blade, G.m), y = new THREE.Mesh(G.hilt, gunMaterial('Brown.Bole')); x.position.set(0, 0.3, 0); x.castShadow = y.castShadow = true; g.add(x, y); g.position.set(w.x + 0.012, w.y - 0.043, w.z - 0.005); g.rotation.set(Math.PI * 0.5, Math.PI, 0); r.root.add(g); g.updateMatrixWorld(true); r.bones.WristR.attach(g); r.knife = g;
+    const w = wpos(r.bones.Middle2R, V3()), g = new THREE.Group(), x = new THREE.Mesh(G.blade, G.m), y = new THREE.Mesh(G.hilt, gunMaterial('Brown.Bole')); x.position.set(0, 0.3, 0); x.castShadow = y.castShadow = true; g.add(x, y); g.position.set(w.x + 0.012, w.y - 0.043, w.z - 0.005); g.rotation.set(Math.PI * 0.5, Math.PI, 0); r.root.add(g); g.updateMatrixWorld(true); r.bones.WristR.attach(g); r.knife = g; Hook.wear(r);
   },
   build(kind) {
     const big = this.BIG[kind], L = this.LOOK[kind], i = this.n++, d = L[i % L.length], all = ['docker', 'medic', 'soldier', 'runner'], hk = big || Math.random() < 0.6 ? d : pick(all), T = TYPES[kind], r = this.root(), B = r.bones, bones = Object.values(B);
@@ -18106,7 +18188,7 @@ const Undead = {
   // Verderop een lichter lijf; een lijk of een doorgesneden lijf blijft zoals het is
   lod(e, dist) { const q = e.m.lod; if (!q?.m || e.dead || e.cut) return; const d = (Foes.alive > 18 ? 7 : 10) * e.s, g = dist > (q.m.geometry === q.ml ? d : d + 1.5) ? q.ml : q.mh; if (q.m.geometry !== g) q.m.geometry = g; },
   // Alles vooraf uitpakken en uitrekenen, zodat er in het spel niets hapert
-  async warm() { if (!this.raw) return; const J = []; for (const k in this.LOOK) for (const _ of this.LOOK[k]) J.push(k); const keep = []; await Soft.each(J, k => { const r = this.build(k); r.root.position.set((keep.length - 1.5) * 1.3, 0, 27); for (const g of [r.lod.ml, r.lod.mh]) { r.lod.m.geometry = g; for (const q in Gore.L) Gore.info({ m: r }, q); } keep.push(r); }); for (let t = 0; t < this.TINT.length; t++) { keep[t % keep.length].meshes[0].material = this.mat(t); if (t % keep.length === keep.length - 1) await Soft.paint(); } await Soft.paint(); /* gloeiend vel van de razende Slager */ { const b = keep.find(r => r.kind === 'slager'); if (b) { const f = Berserk.set(null); f.u.value = 1; b.meshes[0].material = f.a; b.lod.a.material = f.b; await Soft.paint(); f.u.value = 0; } } for (const r of keep) { scene.remove(r.root); r.meshes[0].skeleton.dispose(); } this.n = 0; },
+  async warm() { if (!this.raw) return; const J = []; for (const k in this.LOOK) for (const _ of this.LOOK[k]) J.push(k); const keep = []; await Soft.each(J, k => { const r = this.build(k); r.root.position.set((keep.length - 1.5) * 1.3, 0, 27); for (const g of [r.lod.ml, r.lod.mh]) { r.lod.m.geometry = g; for (const q in Gore.L) Gore.info({ m: r }, q); } keep.push(r); }); for (let t = 0; t < this.TINT.length; t++) { keep[t % keep.length].meshes[0].material = this.mat(t); if (t % keep.length === keep.length - 1) await Soft.paint(); } /* ketting van de haak */ const hk = Hook.line(); hk.count = 1; hk.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 1, 27)); scene.add(hk); await Soft.paint(); scene.remove(hk); hk.dispose(); /* gloeiend vel van de razende Slager */ { const b = keep.find(r => r.kind === 'slager'); if (b) { const f = Berserk.set(null); f.u.value = 1; b.meshes[0].material = f.a; b.lod.a.material = f.b; await Soft.paint(); f.u.value = 0; } } for (const r of keep) { scene.remove(r.root); r.meshes[0].skeleton.dispose(); } this.n = 0; },
 };
 { const old = Dead.build; Dead.build = function (kind) { return Undead.raw && Undead.LOOK[kind] ? Undead.build(kind) : old.call(this, kind); }; }
 { const old = Dead.lod; Dead.lod = function (e, dt, dist) { old.call(this, e, dt, dist); Undead.lod(e, dist); }; }
@@ -18616,7 +18698,7 @@ addEventListener('keydown', e => { if (!Lab.on || e.repeat) return; if (Game.mod
 // ---------- Samen spelen: verbinding tussen twee computers (Link) en het gedeelde spel (Net) ----------
 // Link weet niets van zombies en kan later ook voor andere spelsoorten dienen
 const Link = {
-  V: 13, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
+  V: 14, on: false, host: false, code: '', AB: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAPS: { D: 'basis', C: 'haven', V: 'vallei' },
   ICE: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
   onup: () => {}, ondown: () => {}, onmsg: () => {}, onfast: () => {},
   rnd: n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => Link.AB[b % 32 % Link.AB.length]).join(''),
@@ -18744,6 +18826,9 @@ const Net = {
     } else if (d.t === 'd') {
       const e = this.map.get(d.i); if (!e || e.dead) return; this.map.delete(d.i); if (e.lift) e.lift = null; const mine = !!d.g; if (e.thrw) { if (e.thrw.k) e.thrw.c.w--; if (mine && e.thrw.s === d.s) e.thrw.c.n++; } e.hp = -1e12; e.full = !!d.f; if (mine && !d.st) Hud.marker(true, !!d.h); Foes.hurt(e, 1, { src: this.str(d.s), head: !!d.h, melee: !!d.m, streak: !!d.st, chain: !!d.c, blast: this.vec(d.b), mine, mate: !mine, net: true }); if (e.eat) this.gone(e);
     } else if (d.t === 'b') { const e = this.map.get(d.i); if (e && !e.dead) Cleave.throw(e, d.g ? null : this.a, d.s < 0 ? -1 : 1);
+    } else if (d.t === 'hk') { const e = this.map.get(d.i); if (e && !e.dead) { e.swing = 0.24; e.arm = 0; e.hitd = true; Hook.throw(e, d.g ? null : this.a); }
+    } else if (d.t === 'hh') { const k = this.map.get(d.i)?.hook; if (k) Hook.hit(k);
+    } else if (d.t === 'hr') { const k = this.map.get(d.i)?.hook; if (k) Hook.ret(k);
     } else if (d.t === 'kb') { const k = this.map.get(d.i)?.knife; if (k) { k.back = true; k.t = 0; } }
   },
   fromGuest(d, n) {
