@@ -10973,6 +10973,8 @@ const Assets = {
       },
     }));
     for (const k of names) { this.m[k.slice(2)] = await loader.parseAsync(this.bytes(k).buffer, ''); await tick(); }
+    // Echt brekend glas laat three.js de hele wereld elk beeld twee keer tekenen: het meterglaasje van de generator wordt gewoon doorzichtig
+    for (const k in this.m) this.m[k].scene?.traverse(o => { for (const q of [].concat(o.material || [])) if (q.transmission > 0) { q.transmission = 0; q.transparent = true; q.opacity = 0.25; q.depthWrite = false; } });
     this.sky = new ADD.RGBELoader().parse(this.bytes('sky').buffer); await tick();
     Voice.take(PACK); Undead.take(PACK); window.PACK = null; this.ready = true;
   },
@@ -11055,7 +11057,7 @@ function havenLayout() {
   solid(33.5, 0, 0, 14.8, 40, 90, { ghost: true }); solid(26, 0, 0, 0.35, 0.3, 82);
   // Loods
   const W0 = -38, W1 = -20, Z0 = -32, Z1 = -12, H = 6.5, cx = (W0 + W1) / 2, cz = (Z0 + Z1) / 2, S = M.sheet;
-  box(cx, 0, Z0, 18, H, 0.4, S); box(W0, 0, cz, 0.4, H, 20, S); box(W1, 0, -28.4, 0.4, H, 7.2, S); box(W1, 0, -15.9, 0.4, H, 7.8, S); box(W1, 4.5, -22.3, 0.4, 2, 5, S); box(-34.6, 0, Z1, 6.8, H, 0.4, S); box(-23.4, 0, Z1, 6.8, H, 0.4, S); box(-29, 4.4, Z1, 4.4, 2.1, 0.4, S);
+  box(-36.75, 0, Z0, 2.5, H, 0.4, S); box(-26.8, 0, Z0, 13.6, H, 0.4, S); box(-34.55, 2.6, Z0, 1.9, H - 2.6, 0.4, S); for (const o of [-1, 1]) box(-34.55 + o, 0, Z0, 0.14, 2.6, 0.54, M.paintY, false); box(-34.55, 2.6, Z0, 2.14, 0.14, 0.54, M.paintY, false); box(W0, 0, cz, 0.4, H, 20, S); box(W1, 0, -28.4, 0.4, H, 7.2, S); box(W1, 0, -15.9, 0.4, H, 7.8, S); box(W1, 4.5, -22.3, 0.4, 2, 5, S); box(-34.6, 0, Z1, 6.8, H, 0.4, S); box(-23.4, 0, Z1, 6.8, H, 0.4, S); box(-29, 4.4, Z1, 4.4, 2.1, 0.4, S);
   box(cx, H, cz, 19.2, 0.35, 21.2, M.roof); box(cx, 0.004, cz, 17.6, 0.02, 19.6, M.floor, false);
   for (const z of [-31.5, -27, -22.3, -17.4, -12.6]) { box(cx, 6.05, z, 17.5, 0.36, 0.18, M.crane, false); box(W0 + 0.35, 0, z, 0.26, 6.2, 0.26, M.crane, false); if (Math.abs(z + 22.3) > 1) box(W1 - 0.35, 0, z, 0.26, 6.2, 0.26, M.crane, false); }
   for (const y of [0.9, 5.9]) { box(W1 + 0.24, y, -28.4, 0.06, 0.1, 7.2, M.iron, false); box(W1 + 0.24, y, -15.9, 0.06, 0.1, 7.8, M.iron, false); }
@@ -11067,7 +11069,7 @@ function havenLayout() {
   // Havenkantoor met bereikbaar dak
   {
     const X = -28.5, Z = 22, w = 17, d = 11, h = 3.4, m = M.concrete; box(X, h, Z, w + 0.6, 0.3, d + 0.6, M.dark); box(X, 0.004, Z, w - 0.2, 0.02, d - 0.2, M.floor, false);
-    for (const s of [-1, 1]) { const z = Z + s * d / 2; box(X, 0, z, w, 1.1, 0.35, m); box(X, 2.3, z, w, 1.1, 0.35, m); for (const [a, b] of [[-7, 3], [-1.75, 1.5], [1.75, 1.5], [7, 3]]) box(X + a, 1.1, z, b, 1.2, 0.35, m); for (const [a, b] of [[-4, 3], [0, 2], [4, 3]]) { box(X + a, 1.08, z, b + 0.1, 0.07, 0.46, M.dark, false); for (const o of [-b / 2 + 0.03, 0, b / 2 - 0.03]) box(X + a + o, 1.12, z, 0.05, 1.16, 0.09, M.iron, false); } box(X, 3.12, z + s * 0.2, w, 0.16, 0.04, M.crane, false); }
+    for (const s of [-1, 1]) { const z = Z + s * d / 2, q = s < 0 ? 0 : 3.5; /* deur in een raamvak: noord midden, zuid rechts */ box(X + (q - 1 - w / 2) / 2, 0, z, w / 2 + q - 1, 1.1, 0.35, m); box(X + (q + 1 + w / 2) / 2, 0, z, w / 2 - q - 1, 1.1, 0.35, m); if (q) box(X + 5, 1.1, z, 1, 1.2, 0.35, m); for (const o of [-0.96, 0.96]) box(X + q + o, 0, z, 0.08, 2.3, 0.42, M.iron, false); box(X + q, 2.24, z, 2, 0.08, 0.42, M.iron, false); box(X, 2.3, z, w, 1.1, 0.35, m); for (const [a, b] of [[-7, 3], [-1.75, 1.5], [1.75, 1.5], [7, 3]]) box(X + a, 1.1, z, b, 1.2, 0.35, m); for (const [a, b] of [[-4, 3], [0, 2], [4, 3]]) { if (Math.abs(a - q) < 1) continue; box(X + a, 1.08, z, b + 0.1, 0.07, 0.46, M.dark, false); for (const o of [-b / 2 + 0.03, 0, b / 2 - 0.03]) box(X + a + o, 1.12, z, 0.05, 1.16, 0.09, M.iron, false); } box(X, 3.12, z + s * 0.2, w, 0.16, 0.04, M.crane, false); }
     box(X - w / 2, 0, Z, 0.35, h, d, m); const E = X + w / 2; box(E, 0, Z - 3.6, 0.35, h, 3.8, m); box(E, 0, Z + 3.6, 0.35, h, 3.8, m); box(E, 2.5, Z, 0.35, 0.9, 3.4, m); for (const o of [-1.68, 1.68]) box(E, 0, Z + o, 0.42, 2.5, 0.08, M.iron, false); box(E, 2.44, Z, 0.42, 0.08, 3.4, M.iron, false);
     // Borstwering en trap naar het dak
     const T = h + 0.3, par = (x, z, a, b) => { box(x, T, z, a, 0.95, b, m); box(x, T + 0.95, z, a + 0.08, 0.06, b + 0.08, M.dark, false); }; par(X, Z + d / 2 + 0.2, w + 0.6, 0.2); par(X - w / 2 - 0.2, Z, 0.2, d + 0.6); par(E + 0.2, Z + 1.7, 0.2, d - 2.8); par(X - 2.4, Z - d / 2 - 0.2, w - 4.2, 0.2); par(E - 0.4, Z - d / 2 - 0.2, 1.4, 0.2);
@@ -11308,7 +11310,7 @@ if (!BIG) for (const s of [-1, 1]) {
   for (let i = -20; i <= 20; i++) { const c = i * 2; box(c, 5.2, s * 40.2, 0.05, 0.7, 0.05, M.iron, false); box(s * 40.2, 5.2, c, 0.05, 0.7, 0.05, M.iron, false); }
 }
 // Loods, met open voorkant en zijdeur
-box(-23, 0, -34, 18, 6, 0.5, M.sheet); box(-32, 0, -26, 0.5, 6, 16, M.sheet);
+box(-29.5, 0, -34, 5, 6, 0.5, M.sheet); box(-19.5, 0, -34, 11, 6, 0.5, M.sheet); box(-26, 2.6, -34, 2, 3.4, 0.5, M.sheet); /* achterdeur: elk gebouw heeft minstens drie uitgangen */ for (const o of [-1.05, 1.05]) box(-26 + o, 0, -34, 0.12, 2.6, 0.62, M.frame, false); box(-26, 2.6, -34, 2.22, 0.14, 0.62, M.frame, false); box(-32, 0, -26, 0.5, 6, 16, M.sheet);
 box(-29, 0, -18, 6, 6, 0.5, M.sheet); box(-17, 0, -18, 6, 6, 0.5, M.sheet); box(-23, 4.4, -18, 6, 1.6, 0.5, M.sheet);
 box(-14, 0, -31, 0.5, 6, 6, M.sheet); box(-14, 0, -21.5, 0.5, 6, 7, M.sheet); box(-14, 3.2, -26.5, 0.5, 2.8, 3, M.sheet);
 box(-23, 6, -26, 19, 0.35, 17, M.roof); box(-23, 0.004, -26, 17.5, 0.02, 15.6, M.floor, false);
@@ -11325,14 +11327,14 @@ for (const x of [-27, -19]) { box(x, 5.2, -26, 1.6, 0.08, 0.22, M.lamp, false); 
   box(X, h, Z, w + 0.8, 0.3, d + 0.8, M.dark); box(X, 0.004, Z, w - 0.2, 0.02, d - 0.2, M.floor, false);
   for (const s of [-1, 1]) {
     const z = Z + s * d / 2;
-    box(X, 0, z, w, 1.1, 0.35, m); box(X, 2.3, z, w, 1.1, 0.35, m);
+    if (s > 0) box(X, 0, z, w, 1.1, 0.35, m); else { box(X - 2.5, 0, z, 9, 1.1, 0.35, m); box(X + 5.5, 0, z, 3, 1.1, 0.35, m); for (const o of [-1.25, 1.25]) box(X + 3 + o, 1.1, z, 0.5, 1.2, 0.35, m); for (const o of [-0.96, 0.96]) box(X + 3 + o, 0, z, 0.08, 2.3, 0.42, M.iron, false); box(X + 3, 2.24, z, 2, 0.08, 0.42, M.iron, false); } box(X, 2.3, z, w, 1.1, 0.35, m); // noordkant: rechterraam is een deur
     for (const [cx, cw] of [[-5.75, 2.5], [0, 3], [5.75, 2.5]]) box(X + cx, 1.1, z, cw, 1.2, 0.35, m);
-    for (const cx of [-3, 3]) { // kozijnen
+    for (const cx of s > 0 ? [-3, 3] : [-3]) { // kozijnen
       box(X + cx, 1.08, z, 3.1, 0.07, 0.46, M.dark, false); box(X + cx, 2.27, z, 3.0, 0.06, 0.12, M.iron, false); for (const o of [-1.47, 0, 1.47]) box(X + cx + o, 1.12, z, 0.05, 1.16, 0.09, M.iron, false);
     }
     box(X, 3.3, z + s * 0.45, w + 0.8, 0.1, 0.1, M.iron, false); box(X + 6.6, 0, z + s * 0.24, 0.1, 3.4, 0.1, M.iron, false);
   }
-  box(X + w / 2, 0, Z, 0.35, h, d, m);
+  for (const o of [-1, 1]) { box(X + w / 2, 0, Z + o * 3.25, 0.35, h, 4.5, m); box(X + w / 2, 0, Z + o * 0.98, 0.42, 2.5, 0.08, M.iron, false); } box(X + w / 2, 2.5, Z, 0.35, 0.9, 2, m); box(X + w / 2, 2.44, Z, 0.42, 0.08, 2, M.iron, false);
   box(X - w / 2, 0, Z - 3.6, 0.35, h, 3.8, m); box(X - w / 2, 0, Z + 3.6, 0.35, h, 3.8, m); box(X - w / 2, 2.5, Z, 0.35, 0.9, 3.4, m);
   for (const o of [-1.68, 1.68]) box(X - w / 2, 0, Z + o, 0.42, 2.5, 0.08, M.iron, false); box(X - w / 2, 2.44, Z, 0.42, 0.08, 3.4, M.iron, false);
   crate(31, 23.5, 1.2); crate(31, 22, 1); box(27, 0, 20, 2.6, 0.9, 1.2, null);
@@ -13793,7 +13795,7 @@ const Ruin = {
     // Noord (straatkant), zuid, west, oost
     this.wall(x0, z0, x1, z0, [[0, 6.2], [2.6, 6.2], [3.6, 5.3], [4.6, 4.5], [6.2, 4.1], [7, 3.3], [9, 2.9], [10.3, 1.7], [11.6, 2.3]], [[1.1, 2.5, 1.05, 2.35], [3.9, 5.3, 1.05, 2.35], [1.2, 2.4, 4.3, 5.5], { poly: this.blob(8.35, 1.1, 1.5, 1.35, 3, 15) }], 1);
     this.wall(x0, z1, x1, z1, [[0, 6.2], [4.2, 6.2], [5.2, 5.6], [6.4, 6.0], [7.4, 4.6], [8.6, 4.2], [9.6, 4.3], [11.6, 3.7]], [[1.0, 2.2, 4.3, 5.5], [4.9, 6.2, 4.35, 5.3], [8.4, 10.4, 0.02, 2.35]], 2);
-    this.wall(x0, z0, x0, z1, [[0, 6.2], [5, 6.2], [6, 5.7], [8.6, 6.2]], [[1.6, 3.0, 1.05, 2.35], [5.2, 6.6, 1.05, 2.35], { poly: this.blob(3.4, 4.7, 1.1, 0.9, 6, 13) }], 3);
+    this.wall(x0, z0, x0, z1, [[0, 6.2], [5, 6.2], [6, 5.7], [8.6, 6.2]], [[1.6, 3.0, 1.05, 2.35], [5, 7, 0.02, 2.35], { poly: this.blob(3.4, 4.7, 1.1, 0.9, 6, 13) }], 3);
     this.wall(x1, z0, x1, z1, [[0, 2.3], [1.6, 1.5], [2.6, 2.9], [5, 3.3], [6.2, 4.3], [7.4, 3.9], [8.6, 3.7]], [[2.8, 4.8, 0.02, 2.35], [6.1, 7.4, 1.05, 2.35]], 4);
     // Vloer en verdieping, met ingestorte hoek en trapgat
     box(X, 0.004, Z, 11.4, 0.02, 8.4, C, false);
@@ -13886,7 +13888,7 @@ const Refinery = {
     // Leidingbrug over de hele breedte
     for (let x = 45; x < 116; x += 7.6) { if (Math.abs(x - 77.5) < 2.8) x += 3; for (const z of [79.6, 82.4]) box(x, 0, z, 0.3, 5.9, 0.3, M.frame); for (const y of [4.9, 5.8]) box(x, y, 81, 0.24, 0.22, 3.1, M.frame, false); } solid(80, 5, 81, 72, 0.5, 2.6, { k: 'metal' });
     // Kantoor en pompgebouw
-    V.house(46, 58, 87, 97, 3.4, M.concrete, [['e', 92], ['n', 50]], [['w', 92], ['n', 55], ['s', 50], ['s', 54.5]]); V.table(48.4, 95.4); V.table(52.6, 95.4); V.shelf(46.6, 89.6, false); V.house(63, 72, 88, 98, 3.1, M.concrete, [['w', 93], ['s', 67.5]], [['n', 67.5], ['e', 93]]); V.shelf(64, 88.6, true); solid(69.6, 0, 91.4, 2, 1.3, 3, { k: 'metal' });
+    V.house(46, 58, 87, 97, 3.4, M.concrete, [['e', 92], ['n', 50], ['s', 54.5]], [['w', 92], ['n', 55], ['s', 50]]); V.table(48.4, 95.4); V.table(52.6, 95.4); V.shelf(46.6, 89.6, false); V.house(63, 72, 88, 98, 3.1, M.concrete, [['w', 93], ['s', 67.5], ['n', 67.5]], [['e', 93]]); V.shelf(64, 88.6, true); solid(69.6, 0, 91.4, 2, 1.3, 3, { k: 'metal' });
     // Koeltoren, fakkel, gestrande tankwagens
     { const [x, z] = this.tower; this.round(x, z, 7.2, 20, 0, 'stone'); const [a, b] = this.flare; box(a, 0, b, 3, 0.5, 3, M.concrete); solid(a, 0.5, b, 1.1, 24, 1.1, { k: 'metal' }); }
     for (const [x, z, r] of [[68, 113, 0], [90, 101, Math.PI]]) { solid(x, 0, z, 6.4, 2.6, 2.3); prop('truck', x, 0, z, r, { fit: [6.6, 2.85, 2.5], truck: true }); } { solid(82, 0, 83.6, 1.75, 1.4, 4.3); prop('covered_car', 82.6, 0, 84.6, 0.1); }
@@ -14009,19 +14011,19 @@ const Valley = {
     for (const g of this.gates) for (const s of [-1, 1]) g.ax === 'z' ? box(40.5, 0, g.c + s * (g.w / 2 + 0.12), 1.5, 4.7, 0.5, M.dark) : box(g.c + s * (g.w / 2 + 0.12), 0, 40.5, 0.5, 4.7, 1.5, M.dark);
     // ==== Dorp ====
     zone = 1; this.wall('x', 40.5, 41, 121, [-1, 1], Q(1, 3)); this.wall('z', 120.5, -40, 40, [-1]);
-    this.house(46, 56, -14, -6, 3.1, A[0], [['n', 51.5, red], ['s', 49.5]], [['w', -10], ['e', -9.5], ['s', 53.5]]);
+    this.house(46, 56, -14, -6, 3.1, A[0], [['n', 51.5, red], ['s', 49.5], ['w', -10]], [['e', -9.5], ['s', 53.5]]);
     this.house(60, 70, -15, -5, 3.4, A[1], [['w', -9.5], ['n', 66.5], ['e', -8.5, gold]], [['n', 62.5], ['s', 63], ['s', 67], ['e', -12.5]]);
-    this.house(45, 54, -1, 7, 3, A[2], [['s', 49.5, teal], ['e', 2.5]], [['s', 46.7], ['n', 49.5], ['s', 52.4]]);
-    this.house(58, 69, -1, 7, 3.6, A[0], [['n', 62.5], ['s', 65.5, red]], [['w', 3], ['e', 3], ['n', 66.5]]);
-    this.house(89, 101, -15, -6, 3.4, A[2], [['w', -8.5, teal], ['e', -11.5]], [['n', 92], ['n', 97.5], ['s', 92.5], ['s', 97.5]]);
-    this.house(90, 102, -1, 7, 3.1, A[1], [['n', 95.5], ['s', 98.5, raw]], [['w', 3], ['s', 93], ['n', 99.5]]);
-    this.house(46, 57, 18, 28, 3.4, A[1], [['n', 51.5, gold], ['e', 23.5]], [['n', 48], ['n', 55], ['w', 23], ['s', 51.5]]);
-    this.house(80, 92, 18, 27, 3.2, A[0], [['n', 86.5, teal], ['s', 83.5]], [['n', 82.5], ['e', 22.5], ['w', 22.5], ['s', 88.5]]);
+    this.house(45, 54, -1, 7, 3, A[2], [['s', 49.5, teal], ['e', 2.5], ['n', 49.5]], [['s', 46.7], ['s', 52.4]]);
+    this.house(58, 69, -1, 7, 3.6, A[0], [['n', 62.5], ['s', 65.5, red], ['e', 3]], [['w', 3], ['n', 66.5]]);
+    this.house(89, 101, -15, -6, 3.4, A[2], [['w', -8.5, teal], ['e', -11.5], ['n', 97.5]], [['n', 92], ['s', 92.5], ['s', 97.5]]);
+    this.house(90, 102, -1, 7, 3.1, A[1], [['n', 95.5], ['s', 98.5, raw], ['w', 3]], [['s', 93], ['n', 99.5]]);
+    this.house(46, 57, 18, 28, 3.4, A[1], [['n', 51.5, gold], ['e', 23.5], ['s', 51.5]], [['n', 48], ['n', 55], ['w', 23]]);
+    this.house(80, 92, 18, 27, 3.2, A[0], [['n', 86.5, teal], ['s', 83.5], ['e', 22.5]], [['n', 82.5], ['w', 22.5], ['s', 88.5]]);
     this.house(98, 110, 18, 30, 4, A[2], [['w', 24.5], ['n', 104.5, red], ['s', 106.5]], [['n', 100.5], ['n', 108], ['e', 24], ['s', 101.5]]);
-    this.house(47, 59, -37, -27, 3.4, A[2], [['s', 55.5, raw], ['e', -31.5]], [['s', 52], ['w', -32], ['s', 58 - 0.1]].slice(0, 2));
-    this.house(64, 75, -37, -27, 3.1, A[0], [['s', 69.5, teal], ['w', -30.5]], [['s', 66], ['s', 73], ['e', -32]]);
-    this.house(84, 96, -36, -26, 3.6, A[1], [['s', 88.5, gold], ['e', -30.5]], [['s', 93.5], ['w', -31]]);
-    this.house(108, 117, -12, -2, 3.2, A[0], [['w', -6.5, red], ['s', 112.5]], [['n', 112.5], ['s', 115.4], ['w', -9.7]]);
+    this.house(47, 59, -37, -27, 3.4, A[2], [['s', 55.5, raw], ['e', -31.5], ['w', -32]], [['s', 52]]);
+    this.house(64, 75, -37, -27, 3.1, A[0], [['s', 69.5, teal], ['w', -30.5], ['e', -32]], [['s', 66], ['s', 73]]);
+    this.house(84, 96, -36, -26, 3.6, A[1], [['s', 88.5, gold], ['e', -30.5], ['w', -31]], [['s', 93.5]]);
+    this.house(108, 117, -12, -2, 3.2, A[0], [['w', -6.5, red], ['s', 112.5], ['n', 112.5]], [['s', 115.4], ['w', -9.7]]);
     // Tussenmuur in het grote huis, kapot huis van baksteen, minaret
     this.run('x', 24.2, 100.5, 110 - 0.18, 4, [[104.5, 2, 0, 2.4]], A[2], 0.3);
     Ruin.wall(62, 18, 73, 18, [[0, 3.4], [2, 3.2], [3.2, 2], [5, 1.2], [7, 1.5], [9, 2.8], [11, 3.6]], [[4.4, 6.6, 0.02, 2.3], [1, 2.2, 1.05, 2.3]], 21); Ruin.wall(62, 28, 73, 28, [[0, 3.8], [3, 4.4], [5, 3], [7, 2.2], [9, 1.3], [11, 1.8]], [[2, 4, 0.02, 2.35]], 22); Ruin.wall(62, 18, 62, 28, [[0, 3.4], [3, 4.2], [6, 4.6], [10, 3.8]], [[2, 3.4, 1.05, 2.3], [6.5, 7.9, 1.05, 2.3]], 23); Ruin.wall(73, 18, 73, 28, [[0, 3.6], [2, 2.2], [3, 0.9], [6, 0.7], [8, 1.6], [10, 1.8]], [], 24); box(67.5, 0.004, 23, 10.6, 0.02, 9.6, Ruin.slab(), false);
@@ -14056,7 +14058,7 @@ const Valley = {
       crate(-21, 56, 1.4); crate(-22.6, 55.6, 1.1); crate(-34.6, 68, 1.3); this.shelf(-31, 69.3, true); this.table(-33, 55.4); solid(-23, 0, 67, 1.75, 1.4, 4.3); prop('covered_car', -23, 0, 67, 0.03);
     }
     // Verkeerstoren
-    this.house(25, 34, 84, 92, 3.5, M.concrete, [['w', 88.5], ['n', 29.5]], [['s', 28], ['s', 31.5], ['e', 88]]); this.table(32.4, 90.6); this.shelf(26, 91.3, true); box(30, 3.7, 88, 4.4, 7.6, 4.4, M.concrete); box(30, 11.3, 88, 6.4, 0.3, 6.4, M.dark); for (const [a, b, w, d] of [[0, -2.7, 5.6, 0.12], [0, 2.7, 5.6, 0.12], [-2.7, 0, 0.12, 5.6], [2.7, 0, 0.12, 5.6]]) { box(30 + a, 11.6, 88 + b, w, 0.8, d, M.steel, false); box(30 + a, 12.4, 88 + b, w, 1.5, d, M.glass, false); } for (const a of [-1, 1]) for (const b of [-1, 1]) box(30 + a * 2.7, 11.6, 88 + b * 2.7, 0.2, 2.4, 0.2, M.iron, false); box(30, 14, 88, 6.8, 0.28, 6.8, M.dark, false); box(30, 13.8, 88, 3, 0.08, 0.3, M.lamp, false);
+    this.house(25, 34, 84, 92, 3.5, M.concrete, [['w', 88.5], ['n', 29.5], ['e', 88]], [['s', 28], ['s', 31.5]]); this.table(32.4, 90.6); this.shelf(26, 91.3, true); box(30, 3.7, 88, 4.4, 7.6, 4.4, M.concrete); box(30, 11.3, 88, 6.4, 0.3, 6.4, M.dark); for (const [a, b, w, d] of [[0, -2.7, 5.6, 0.12], [0, 2.7, 5.6, 0.12], [-2.7, 0, 0.12, 5.6], [2.7, 0, 0.12, 5.6]]) { box(30 + a, 11.6, 88 + b, w, 0.8, d, M.steel, false); box(30 + a, 12.4, 88 + b, w, 1.5, d, M.glass, false); } for (const a of [-1, 1]) for (const b of [-1, 1]) box(30 + a * 2.7, 11.6, 88 + b * 2.7, 0.2, 2.4, 0.2, M.iron, false); box(30, 14, 88, 6.8, 0.28, 6.8, M.dark, false); box(30, 13.8, 88, 3, 0.08, 0.3, M.lamp, false);
     // Brandstof, dekking en spullen
     for (const z of [80, 87]) solid(-33, 0, z, 4.4, 5.2, 4.4, { k: 'metal' }); this.low('z', -27.6, 76.6, 90.6, M.concrete, 0.95);
     container(-14, 82, M.red); container(-8, 88, M.blue, false); container(4, 90, M.steel); container(-34, 46, M.green); container(-24, 48, M.yellow, false); container(28, 46.5, M.red); container(36, 80, M.blue, false); container(-30, 110, M.steel); container(22, 116, M.green); container(-15, 50.5, M.steel);
@@ -15137,7 +15139,7 @@ const Decor = {
     schijn: [0.7, 3.4, 4.8, 0.5, (d, M) => { d.put(M, M0().iron, new THREE.BoxGeometry(0.06, 0.06, 0.5).translate(0, 4.4, 0.25), new THREE.BoxGeometry(0.05, 0.5, 0.05).rotateX(-0.75).translate(0, 4.2, 0.17), plate(0.46, 0.3, 0.12, 0.02).rotateX(0.7).translate(0, 4.32, 0.52)); d.put(M, M0().lamp, plate(0.38, 0.22, 0.02, 0.01).rotateX(0.7).translate(0, 4.27, 0.575)); }],
   },
   frame(M, x, y, w, h, mat) { this.put(M, mat, new THREE.BoxGeometry(w + 0.05, 0.035, 0.04).translate(x, y + h / 2, 0.02), new THREE.BoxGeometry(w + 0.05, 0.035, 0.04).translate(x, y - h / 2, 0.02), new THREE.BoxGeometry(0.035, h, 0.04).translate(x - w / 2, y, 0.02), new THREE.BoxGeometry(0.035, h, 0.04).translate(x + w / 2, y, 0.02)); },
-  try(k, x, z, dx, dz, max, s, top) { const [w, lo, hi, dep, f] = this.items[k], M = this.wall(x, z, dx, dz, w, lo, hi, max); if (!M) return false; if (dep > 0.4 && lo < 1) { const cx = M.at[0] - dx * (dep / 2 + 0.02), cz = M.at[1] - dz * (dep / 2 + 0.02), hw = dx ? dep / 2 : w / 2, hd = dx ? w / 2 : dep / 2; if (colliders.some(b => cx + hw > b.x0 + 0.02 && cx - hw < b.x1 - 0.02 && cz + hd > b.z0 + 0.02 && cz - hd < b.z1 - 0.02 && b.y0 < hi && b.y1 > 0.1)) return false; if (SPAWNS.concat(SITE.respawn).some(q => Math.hypot(q[0] - cx, q[1] - cz) < 1.8)) return false; solid(cx, 0, cz, hw * 2, hi, hd * 2, { k: 'metal' }); } this.spot = null; if (['lamp', 'schijn', 'blusser'].includes(k)) { const l = k === 'lamp' ? [2.8, 0.25, 0.17] : k === 'schijn' ? [4.3, 0.54, 0.3] : [0.95, 0.1, 0.2]; this.spot = { k, p: V3(0, l[0], l[1]).applyMatrix4(M), n: V3(-dx, 0, -dz), r: l[2], parts: [] }; Break.spots.push(this.spot); } f(this, M, s, top); this.spot = null; this.used.push(M.at); this.n[k] = (this.n[k] || 0) + 1; return true; },
+  try(k, x, z, dx, dz, max, s, top) { const [w, lo, hi, dep, f] = this.items[k], M = this.wall(x, z, dx, dz, w, lo, hi, max); if (!M || (k === 'airco' || k === 'rooster') && !this.wall(x, z, dx, dz, w, k === 'airco' ? 0.3 : 1.2, hi, max)) return false; /* pijp en roestspoor lopen naar beneden: niet boven een deur of raam */ if (dep > 0.4 && lo < 1) { const cx = M.at[0] - dx * (dep / 2 + 0.02), cz = M.at[1] - dz * (dep / 2 + 0.02), hw = dx ? dep / 2 : w / 2, hd = dx ? w / 2 : dep / 2; if (colliders.some(b => cx + hw > b.x0 + 0.02 && cx - hw < b.x1 - 0.02 && cz + hd > b.z0 + 0.02 && cz - hd < b.z1 - 0.02 && b.y0 < hi && b.y1 > 0.1)) return false; if (SPAWNS.concat(SITE.respawn).some(q => Math.hypot(q[0] - cx, q[1] - cz) < 1.8)) return false; solid(cx, 0, cz, hw * 2, hi, hd * 2, { k: 'metal' }); } this.spot = null; if (['lamp', 'schijn', 'blusser'].includes(k)) { const l = k === 'lamp' ? [2.8, 0.25, 0.17] : k === 'schijn' ? [4.3, 0.54, 0.3] : [0.95, 0.1, 0.2]; this.spot = { k, p: V3(0, l[0], l[1]).applyMatrix4(M), n: V3(-dx, 0, -dz), r: l[2], parts: [] }; Break.spots.push(this.spot); } f(this, M, s, top); this.spot = null; this.used.push(M.at); this.n[k] = (this.n[k] || 0) + 1; return true; },
   build() {
     const W = c => weather(std(c, null, 0.62, 0.3), { grime: 0.8 }); this.paintA = W(0x4a5a58); this.paintB = W(0x5a6238); this.paintC = W(0x9a5a20); this.paintR = W(0x9a1c12); this.paintG = W(0x7c8280); this.card = W(0x8a6a44); this.white = W(0xb4b6b0); this.chrome = weather(std(0x8a9094, null, 0.4, 0.8), { grime: 0.4 }); const pm = this.atlas(); let s = 3;
     SITE.inside.slice(0, 2).forEach(([x0, x1, z0, z1, h], ri) => {
@@ -18076,6 +18078,96 @@ const Boons = {
 </script>
 <script>
 'use strict';
+// ---------- Lichter tekenen, zelfde beeld. Vlak voor het tekenen wisselt Slim samengevoegde stukken in, vlak erna staat alles weer zoals het was ----------
+// Het spel zelf merkt er dus niets van. Beweegt, verdwijnt of verandert een stuk, dan wordt het vanzelf weer los getekend.
+const Slim = {
+  on: true, ready: false, S: [], A: [], I: [], B: [], sh: [], g: null, C: 27, an: new Map(), GM: new Map(),
+  // Alles wat nu stilstaat verzamelen: een keer, na het opwarmen
+  async init() {
+    if (this.ready) return; const g = this.g = new THREE.Group(); g.visible = false; g.matrixAutoUpdate = false; this.take(scene); scene.add(g); this.ready = true;
+    const sm = renderer.shadowMap, f = sm.render, T = this; sm.render = function (l, s, c) { if (!T.live || !l.length || !sm.needsUpdate) return f.call(this, l, s, c); T.dark(true); try { f.call(this, l, s, c); } finally { T.dark(false); } };
+    // Alles een keer tekenen, zodat er in het spel niets meer voorbereid hoeft te worden
+    for (const b of this.B) b.frustumCulled = false; await Soft.paint(); for (const b of this.B) b.frustumCulled = true;
+  },
+  // Wapenmaterialen kijken naar de plek binnen het eigen model: die reist mee als extra gegeven per punt
+  gun(m) { let q = this.GM.get(m); if (!q) { q = m.clone(); q.onBeforeCompile = s => { m.onBeforeCompile(s); s.vertexShader = 'attribute vec3 aP;\n' + s.vertexShader.replace('oP=position;', 'oP=aP;'); }; const k = m.customProgramCacheKey() + 'slim'; q.customProgramCacheKey = () => k; this.GM.set(m, q); } return q; },
+  take(root) {
+    scene.updateMatrixWorld(true); const g = this.g, an = this.an, see = new Map(), cast = new Map();
+    const up = o => { if (!o || o === scene) return null; let a = an.get(o); if (!a) { a = { o, p: o.parent, up: up(o.parent), ok: true }; an.set(o, a); this.A.push(a); } return a; };
+    root.traverseVisible(o => {
+      if (!o.isMesh || o.isSkinnedMesh || o.layers.mask !== 1) return; if (o.isInstancedMesh) return this.inst(o); const m = o.material, q = o.geometry;
+      if (Array.isArray(m) || m.transparent || !m.visible || !m.depthWrite || o.renderOrder || o.customDepthMaterial || q.morphAttributes.position || q.drawRange.count !== Infinity || !q.attributes.position || q.attributes.position.isInterleavedBufferAttribute) return;
+      if (own(o, 'onBeforeRender') || own(o, 'onBeforeShadow')) return; const n = q.index ? q.index.count : q.attributes.position.count; if (!n) return; if (!q.boundingSphere) q.computeBoundingSphere();
+      const c = this.v.copy(q.boundingSphere.center).applyMatrix4(o.matrixWorld), k = Math.floor((c.x + 40.5) / this.C) + ',' + Math.floor((c.z + 40.5) / this.C), s = { o, m, q, p: o.parent, up: up(o.parent), pv: q.attributes.position.version, w: o.matrixWorld.clone(), cs: o.castShadow, rs: o.receiveShadow, n, big: q.boundingSphere.radius > 45, in: true, flips: 0, R: [], see: false, sh: false, gun: false };
+      this.S.push(s); const own2 = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile, key = own2 ? String(m.customProgramCacheKey()) : '';
+      // Zien: alleen materialen die niets met de plek binnen het eigen model doen
+      s.gun = /^gun[\d.]+$/.test(key); if (!s.big && (!own2 || s.gun || key.startsWith('weather')) && !Object.values(q.attributes).some(a => a.isInterleavedBufferAttribute)) put(see, [m.uuid, Object.keys(q.attributes).sort().map(a => a + q.attributes[a].itemSize + q.attributes[a].normalized + q.attributes[a].array.constructor.name).join(), s.rs, !!o.userData.noAO, k].join('|'), s);
+      // Schaduw: alleen de vorm telt, het materiaal niet
+      if (s.cs && !(m.alphaTest > 0) && !m.alphaMap && !m.displacementMap && !m.wireframe) put(cast, m.shadowSide ?? { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }[m.side], s);
+    });
+    function put(M, k, s) { let L = M.get(k); if (!L) M.set(k, L = []); L.push(s); } function own(o, k) { return o[k] !== THREE.Object3D.prototype[k]; }
+    for (const L of see.values()) if (L.length > 1) { const b = this.join(L, Object.keys(L[0].q.attributes), L[0].gun ? this.gun(L[0].m) : L[0].m); b.receiveShadow = L[0].rs; b.userData.noAO = !!L[0].o.userData.noAO; for (const s of L) s.see = true; this.B.push(b); g.add(b); }
+    for (const [side, L] of cast) if (L.length > 1) { const b = this.join(L, ['position'], new THREE.MeshBasicMaterial({ side, shadowSide: side })); b.castShadow = true; b.visible = false; for (const s of L) s.sh = true; this.sh.push(b); g.add(b); }
+  },
+  v: new THREE.Vector3(),
+  // Stukken op hun plek in een geheel; elk stuk houdt zijn eigen deel van de index, zodat het er los weer uit kan
+  join(L, names, mat) {
+    let nv = 0, ni = 0; for (const s of L) { nv += s.q.attributes.position.count; ni += s.n; } const g = new THREE.BufferGeometry(), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), N = new THREE.Matrix3(), v = this.v;
+    const out = Object.fromEntries(names.map(k => { const a = L[0].q.attributes[k], plain = k === 'position' || k === 'normal'; return [k, new THREE.BufferAttribute(plain ? new Float32Array(nv * 3) : new a.array.constructor(nv * a.itemSize), a.itemSize, plain ? false : a.normalized)]; }));
+    if (L[0].gun && names.length > 1) { const a = new Float32Array(nv * 3); let b = 0; for (const s of L) { a.set(s.q.attributes.position.array.subarray(0, s.q.attributes.position.count * 3), b); b += s.q.attributes.position.count * 3; } g.setAttribute('aP', new THREE.BufferAttribute(a, 3)); }
+    let b = 0, j = 0; const src = new Array(L.length);
+    L.forEach((s, i) => {
+      const q = s.q, c = q.attributes.position.count, turn = s.w.determinant() < 0; N.getNormalMatrix(s.w);
+      for (const k of names) { const a = q.attributes[k], d = out[k]; if (k === 'position') for (let i = 0; i < c; i++) { v.fromBufferAttribute(a, i).applyMatrix4(s.w); d.setXYZ(b + i, v.x, v.y, v.z); } else if (k === 'normal') for (let i = 0; i < c; i++) { v.fromBufferAttribute(a, i).applyMatrix3(N).normalize(); d.setXYZ(b + i, v.x, v.y, v.z); } else d.array.set(a.array.subarray(0, c * a.itemSize), b * a.itemSize); }
+      const r = src[i] = { at: j, n: s.n, ix: null }; for (let t = 0; t < s.n; t += 3) for (let k = 0; k < 3; k++) { const e = t + (turn ? [0, 2, 1][k] : k); ix[j++] = b + (q.index ? q.index.getX(e) : e); } r.ix = ix.slice(r.at, j); b += c;
+    });
+    for (const k of names) g.setAttribute(k, out[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; L.forEach((s, i) => { s.R.push([g.index, src[i]]); }); return m;
+  },
+  // Klopt alles nog? Een stuk dat veranderd is gaat eruit en komt terug zodra het weer op zijn plek staat
+  check() {
+    for (const a of this.A) a.ok = a.o.visible && a.o.parent === a.p && (!a.up || a.up.ok);
+    for (const s of this.S) {
+      const o = s.o; let ok = o.visible && o.parent === s.p && (!s.up || s.up.ok) && o.geometry === s.q && o.material === s.m && s.m.visible && !s.m.transparent && o.layers.mask === 1 && o.castShadow === s.cs && o.receiveShadow === s.rs && s.q.attributes.position.version === s.pv && s.flips < 40;
+      if (ok) { const a = o.matrixWorld.elements, b = s.w.elements; for (let i = 0; i < 15; i++) if (a[i] !== b[i]) { ok = false; break; } }
+      if (ok === s.in) continue; s.in = ok; s.flips++; for (const [ix, r] of s.R) { ok ? ix.array.set(r.ix, r.at) : ix.array.fill(0, r.at, r.at + r.n); ix.addUpdateRange(r.at, r.n); ix.needsUpdate = true; }
+    }
+  },
+  // Losse stuks uit een model die vaak herhaald worden: alleen tekenen wat in beeld kan komen, en voor de schaduw ook wat erin kan vallen
+  inst(m) {
+    if (m.count < 12 || m.renderOrder || m.morphTexture || m.instanceMatrix.usage === THREE.DynamicDrawUsage || !m.frustumCulled || Array.isArray(m.material)) return; const g = m.geometry, n = m.count; if (g.isInstancedBufferGeometry || Object.values(g.attributes).some(a => a.isInstancedBufferAttribute)) return; if (!g.boundingSphere) g.computeBoundingSphere();
+    const a = m.instanceMatrix, c = m.instanceColor, d = { m, a, c, n, ver: a.version, cv: c?.version, da: new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16), dc: c && new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), sp: new Float32Array(n * 4), w: m.matrixWorld.clone(), k: n, ks: n, kl: new Uint8Array(n), dirty: true }; d.da.setUsage(THREE.DynamicDrawUsage); d.dc?.setUsage(THREE.DynamicDrawUsage); this.I.push(d); this.balls(d);
+  },
+  M: new THREE.Matrix4(), balls(d) { const b = d.m.geometry.boundingSphere, q = new THREE.Sphere(), M = this.M; for (let i = 0; i < d.n; i++) { M.fromArray(d.a.array, i * 16).premultiply(d.w); q.copy(b).applyMatrix4(M); d.sp.set([q.center.x, q.center.y, q.center.z, q.radius], i * 4); } d.dirty = true; },
+  cam: new THREE.PerspectiveCamera(), F: new THREE.Frustum(), at: null,
+  // Ruimer kijken dan nodig, dan hoeft het niet elk beeld opnieuw
+  pickInst() {
+    const c = camera, e = c.matrixWorld.elements, L = this.at, dot = L ? L[0] * e[8] + L[1] * e[9] + L[2] * e[10] : 0, up = L ? L[8] * e[4] + L[9] * e[5] + L[10] * e[6] : 0, far = L ? Math.hypot(L[3] - e[12], L[4] - e[13], L[5] - e[14]) : 9, all = !L || dot < 0.9962 || up < 0.9962 || far > 0.7 || c.fov > L[6] + 0.01 || c.aspect !== L[7] || L[11] * sunDir.x + L[12] * sunDir.y + L[13] * sunDir.z < 0.99999;
+    if (all) { const k = this.cam; this.at = [e[8], e[9], e[10], e[12], e[13], e[14], c.fov, c.aspect, e[4], e[5], e[6], sunDir.x, sunDir.y, sunDir.z]; renderer.shadowMap.needsUpdate = true; const t = Math.tan(c.fov * Math.PI / 360), h = Math.atan(t * c.aspect) + 0.15; k.fov = Math.min(170, c.fov + 17); k.aspect = Math.tan(Math.min(1.5, h)) / Math.tan(k.fov * Math.PI / 360); k.near = c.near; k.far = c.far; k.updateProjectionMatrix(); this.F.setFromProjectionMatrix(this.M.multiplyMatrices(k.projectionMatrix, c.matrixWorldInverse)); }
+    const P = this.F.planes; for (const d of this.I) {
+      if (d.m.instanceMatrix !== d.a) { d.off = true; continue; } if (d.a.version !== d.ver || d.c && d.c.version !== d.cv || !d.w.equals(d.m.matrixWorld)) { d.ver = d.a.version; d.cv = d.c?.version; d.w.copy(d.m.matrixWorld); this.balls(d); } if (!all && !d.dirty) continue; d.dirty = false;
+      const S = d.sp, A = d.a.array, D = d.da.array, C = d.c?.array, E = d.dc?.array, n = d.n; let k = 0, z = 0; const cast = d.m.castShadow, K = d.kl; for (let i = 0; i < n; i++) { const o = i * 4, x = S[o], y = S[o + 1], w = S[o + 2], r = -S[o + 3] - 0.75, l = sunDir.y > 0.05 ? (Math.max(0, y) + 1) / sunDir.y : 200; let s = 2; for (let j = 0; j < 6; j++) { const p = P[j].normal, g = p.x * x + p.y * y + p.z * w + P[j].constant; if (g >= r) continue; /* zelf uit beeld: kan de schaduw, van hier tot de grond, er nog in vallen? */ if (g - (p.x * sunDir.x + p.y * sunDir.y + p.z * sunDir.z) * l >= r) s = 1; else { s = 0; break; } } K[i] = s; if (s === 2) k++; else if (s) z++; } let k1 = 0, k2 = k; for (let i = 0; i < n; i++) { if (!K[i] || K[i] === 1 && !cast) continue; const t = K[i] === 2 ? k1++ : k2++; for (let q = 0; q < 16; q++) D[t * 16 + q] = A[i * 16 + q]; if (C) { E[t * 3] = C[i * 3]; E[t * 3 + 1] = C[i * 3 + 1]; E[t * 3 + 2] = C[i * 3 + 2]; } }
+      d.k = k; const u = d.ks = cast ? k + z : k; if (u) { for (const [q, s] of [[d.da, 16], [d.dc, 3]]) if (q) { q.clearUpdateRanges(); q.addUpdateRange(0, u * s); q.needsUpdate = true; } }
+    }
+  },
+  // Rond het tekenen van een beeld
+  begin() {
+    if (!this.ready || !this.on || Game.mode === 'warm') return; if (!this.tr && Game.mode !== 'menu' && Traps.G?.parent && Traps.G.visible) { this.tr = true; this.take(Traps.G); } this.check(); this.pickInst(); this.live = true; this.g.visible = true;
+    for (const s of this.S) { if (!s.in) continue; if (s.see) s.o.layers.mask = 0; else { s.fc = s.o.frustumCulled; s.o.frustumCulled = true; } }
+    for (const d of this.I) { const m = d.m; if (d.off || m.count !== d.n) { d.sw = false; continue; } d.sw = true; m.instanceMatrix = d.da; if (d.c) m.instanceColor = d.dc; m.count = d.k; }
+  },
+  end() {
+    if (!this.live) return; this.live = false; this.g.visible = false; for (const s of this.S) if (s.in) { if (s.see) s.o.layers.mask = 1; else s.o.frustumCulled = s.fc; }
+    for (const d of this.I) if (d.sw) { const m = d.m; m.instanceMatrix = d.a; if (d.c) m.instanceColor = d.c; m.count = d.n; }
+  },
+  // Schaduwkaart: vaste spullen als geheel, herhaalde stuks die ertoe doen
+  dark(on) {
+    for (const b of this.sh) b.visible = on; for (const s of this.S) if (s.in) { if (s.sh) s.o.castShadow = on ? false : s.cs; else if (s.see && s.cs) s.o.layers.mask = on ? 1 : 0; } for (const d of this.I) if (d.sw && d.m.castShadow) d.m.count = on ? d.ks : d.k;
+  },
+};
+
+</script>
+<script>
+'use strict';
 // ---------- Nabewerking: contactschaduw, gloed, kleurcorrectie ----------
 const Post = {
   init() {
@@ -18106,7 +18198,7 @@ const Post = {
   v: new THREE.Vector3(), size() { if (Assets.ready) this.init(); },
   render() { if (BIG && Valley.radar) Valley.look(); this.vm.enabled = Game.mode !== 'menu' && !Kill.on && !End.on && !Intro.on && !Exfil.fly && !Fin.on; this.grade.uniforms.hurt.value = End.on ? 0 : P.dead ? (Net.on && Net.out ? 0.15 : Revive.t > 0 ? 0.3 : 1) : clamp(1 - P.hp / maxHp() / 0.35, 0, 1) * 0.6; const G = this.grade.uniforms, v = this.v.copy(SUN).multiplyScalar(400).add(camera.position).project(camera), o = Math.max(Math.abs(v.x), Math.abs(v.y)); G.sunP.value.set(v.x / 2 + 0.5, v.y / 2 + 0.5, v.z < 1 ? (1 - smooth(clamp((o - 0.9) / 0.5, 0, 1))) * (1 - NIGHT.value) : 0); G.ads.value = Game.mode === 'menu' ? 0 : P.ads; this.f = (this.f || 0) + 1; if (this.f % 2) renderer.shadowMap.needsUpdate = true;
     // Botten en wereldmatrices een keer per beeld uitrekenen in plaats van bij elke tekenstap
-    if (!this.sk) { const S = THREE.Skeleton.prototype, up = this.sk = S.update; S.update = function () { if (Post.busy) { if (this.pf === Post.f) return; this.pf = Post.f; } up.call(this); }; } scene.updateMatrixWorld(); const old = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; this.busy = true; try { this.c.render(); } finally { this.busy = false; scene.matrixWorldAutoUpdate = old; } },
+    if (!this.sk) { const S = THREE.Skeleton.prototype, up = this.sk = S.update; S.update = function () { if (Post.busy) { if (this.pf === Post.f) return; this.pf = Post.f; } up.call(this); }; } scene.updateMatrixWorld(); const old = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; this.busy = true; Slim.begin(); try { this.c.render(); } finally { Slim.end(); this.busy = false; scene.matrixWorldAutoUpdate = old; } },
 };
 
 </script>
@@ -18752,7 +18844,7 @@ const Loader = {
       const T = this.time = {}, t0 = performance.now(), mark = k => T[k] = Math.round(performance.now() - t0); await this.files(); mark('files'); this.bar(0.5, 'Preparing models');
       await Assets.load(p => this.bar(0.5 + 0.2 * p)); mark('models'); this.bar(0.7, 'Creating sound'); await this.rest();
       for (const f of [() => Music.build(), () => Synth.build(), () => Synth.extra(), () => Synth.extra2(), () => Synth.extra3(), () => Synth.extra4(), () => Synth.extra5(), () => Synth.extra6(), () => Voice.build()]) { f(); this.bar(this.p + 0.01); await this.rest(0); } Sfx.fill(); mark('sound');
-      this.bar(0.77, 'Building the world'); await this.rest(); await buildAll(() => this.bar(Math.min(0.9, this.p + 0.012))); mark('world'); this.bar(0.9, 'Final checks'); await this.rest(); Mood.theme(Save.data.theme); await warmUp(); mark('ready');
+      this.bar(0.77, 'Building the world'); await this.rest(); await buildAll(() => this.bar(Math.min(0.9, this.p + 0.012))); mark('world'); this.bar(0.9, 'Final checks'); await this.rest(); Mood.theme(Save.data.theme); await warmUp(); await Slim.init(); mark('ready');
       Lobby.ok = true; window.NV_READY = true; this.busy = false; this.bar(1, 'Ready'); if (!this.on) return; this.wait = true; await this.rest(); this.go();
     } catch (e) { console.error(e); this.busy = false; unlockMouse(); $('load').classList.add('bad'); $('lds').textContent = String(e.message || e); }
   },
