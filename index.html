@@ -17246,13 +17246,13 @@ Synth.make('meteorhit', 3.6, (d, N) => { Synth.noise(d, N, 0, 0.05, 4, 12000, 25
 'use strict';
 // ---------- IJsdraak: de granaat roept een draak. Hij duikt aan, cirkelt met zijn vriesadem over het veld en alles onder hem bevriest. Bij de laatste brul knalt al het ijs uit elkaar ----------
 const Dragon = {
-  on: [], pool: [], IN: 1.7, T: 7, OUT: 2.6, W: 1.75, RC: 9, /* aanvliegen, adem, wegvliegen (s); draaisnelheid en straal van zijn rondje */ R: 18, BR: 7.5, /* bereik op de grond en breedte van de adem */ FT: 0.6, FD: 0.12, FM: 0.8, BD: 6400, /* tik, deel van het leven per tik, samen hooguit; knal op bazen */
+  on: [], pool: [], IN: 1.7, T: 7, OUT: 2.6, W: 1.75, RC: 9, /* aanvliegen, adem, wegvliegen (s); draaisnelheid en straal van zijn rondje */ R: 14, BR: 7.5, /* bereik op de grond en breedte van de adem */ FT: 0.6, FD: 0.12, FM: 0.8, BD: 6400, /* tik, deel van het leven per tik, samen hooguit; knal op bazen */
   NN: 16, NS: 48, SH: 140,
   get end() { return this.IN + this.T; },
   // Na het eerste rondje (GO) groeit de berg, tot hij wegvliegt (end); BT s later, als hij al weg vliegt, knalt alles (pop)
   SP: 1.3, /* zoveel sneller loopt de klok van de draak (o.t); de knal van de berg heeft zijn eigen klok in gewone seconden (o.xt) */
   FI: 1.33, /* aanvliegen gaat daar bovenop nog eens zoveel sneller; vlak voor de straal remt hij vloeiend af */
-  BT: 0.8, CL: 4.6, BW: 11, BH: 13, /* zoveel klimt hij boven de berg uit; voet en hoogte van de berg */
+  BT: 0.8, CL: 4.6, BW: 9, BH: 11, /* zoveel klimt hij boven de berg uit; voet en hoogte van de berg */
   get GO() { return this.IN + 0.18 + 6.2832 / this.W; }, get pop() { return this.end + this.BT; },
   grow(t) { return clamp((t - this.GO) / (this.end - this.GO), 0, 1); },
   // ---- Huid ----
@@ -17327,9 +17327,9 @@ b.fg = this.Lijf.finGeo(dyn); ad(g, b.fg, this.mat('vin')); /* zie drakelijf.js 
   },
   rad(s) { const D = this.RD; let i = 0; while (i < D.length - 2 && s > D[i + 1][0]) i++; const k = clamp((s - D[i][0]) / (D[i + 1][0] - D[i][0]), 0, 1); return lerp(D[i][1], D[i + 1][1], k * k * (3 - 2 * k)); },
   basis(g, p, f, u) { const x = V3().crossVectors(u, f).normalize(), y = V3().crossVectors(f, x); g.position.copy(p); g.quaternion.setFromRotationMatrix((this._b ||= new THREE.Matrix4()).makeBasis(x, y, f)); },
-  NK: 0.5, BK: 0.1, RI: 6.5, AR: [16, 12], AL: [0.95, 1], /* nek buigt mee, helling in de bocht, straal van het tweede rondje, waar de straal valt en hoe ver vooruit (rondje 1 en 2) */
+  NK: 0.5, BK: 0.1, RI: 6.5, AR: [13, 11], AL: [0.74, 0.86], /* nek buigt mee, helling in de bocht, straal van het tweede rondje, waar de straal valt en hoe ver vooruit (rondje 1 en 2) */
   // Hij ademt zodra hij boven de rand van de cirkel komt, aan de overkant waar hij aankomt (bs)
-  bs(o) { return this.IN - 1.2 - (o.R / this.R - 1) * 0.5; },
+  bs(o) { return this.IN - 1.06 - (o.R / this.R - 1) * 0.5; },
   aim(o) { const k = this.lap(o.t), a = o.a0 + this.W * (clamp(o.t, this.IN - 0.6, this.end) - this.IN) + lerp(this.AL[0], this.AL[1], k), r = lerp(this.AR[0], this.AR[1], k) * lerp(1, o.R / this.R, 0.6); /* de straal valt voor hem uit, net buiten zijn eigen rondje: zo hoeft zijn kop niet opzij */ o.at.set(o.p.x + Math.cos(a) * r, o.p.y + 1.6 * this.grow(o.t), o.p.z + Math.sin(a) * r);
     const q = this.IN - o.t, w = smooth(clamp((q + 0.05) / 0.5, 0, 1)); if (w > 0) { /* tijdens het aanvliegen: vlak voor hem uit over zijn eigen lijn, daarna vloeiend de cirkel in */ const u = clamp(q, 0, 1.6), l = 13 - 2.5 * u - (this.W * this.RC * u + 8 * u * u), x = Math.cos(o.a0), z = Math.sin(o.a0); o.at.x = lerp(o.at.x, o.p.x + x * 9.3 - z * l, w); o.at.z = lerp(o.at.z, o.p.z + z * 9.3 + x * l, w); } return o.at; },
   // Stekel of schub op ring n, onder hoek a (0 = rug, pi = buik): l lang, w breed, lift = hoe ver hij uitsteekt
