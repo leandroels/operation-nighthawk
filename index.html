@@ -15069,7 +15069,7 @@ const Team = {
   // ---- Vijanden kunnen ook op teamgenoten mikken: tijdens hun beurt staat die op de plek van de speler ----
   swap(e) {
     const T = uTime.value; if (e.aim) { /* de Slager slaat wie hij net binnenhaalde */ const a = e.aim; if (T < a.t && !(a.tm ? a.tm.dead || a.tm.downed : P.dead)) { e.tm = a.tm; e.tmN = a.t; if (e.tm) this.as(e.tm); return; } e.aim = null; }
-    if (e.bk) { /* razend: hij gaat achter wie hem het meest pijn deed aan */ const a = Berserk.foe(e); if (a !== undefined) { e.tm = a; e.tmN = T + 0.5; if (a) this.as(a); return; } }
+    const F = e.bk ? e : e.kind === 'helhond' ? Cerb.mad() : null; if (F) { /* razend: hij gaat achter wie hem het meest pijn deed aan, en bij Cerberus doen alle helhonden mee */ const a = Berserk.foe(F); if (a !== undefined) { e.tm = a; e.tmN = T + 0.5; if (a) this.as(a); return; } }
     if (!e.tm || e.tm.dead || T > (e.tmN || 0)) {
       e.tmN = T + rand(0.6, 1.1); const h = V3(e.pos.x, e.pos.y + Foes.headY(e) - 0.08, e.pos.z); let best = null, bs = P.dead ? 1e9 : e.pos.distanceTo(P.pos) - (e.tm ? 0 : 3) + (canSee(h, eyePos()) ? 0 : 9);
       for (const a of this.list) if (!a.dead) { const s = e.pos.distanceTo(a.pos) - (e.tm === a ? 3 : 0) + (canSee(h, V3(a.pos.x, a.pos.y + 1.5, a.pos.z)) ? 0 : 9); if (s < bs) { bs = s; best = a; } } e.tm = best;
@@ -17335,9 +17335,11 @@ const Cerb = {
   take(e, d, n) { const k = this.KS[d.k | 0]; if (!k) return; if (k === 'rage') { this.fury(e); return; } this.begin(e, k, { lag: 0.11, x: n(d.x, -160, 160), y: n(d.y, -9, 99), z: n(d.z, -160, 160), tx: n(d.tx, -160, 160), tz: n(d.tz, -160, 160), sp: n(d.sp, 0.5, 2), sd: d.sd < 0 ? -1 : 1, dbl: !!d.dbl, H: Array.isArray(d.H) ? d.H.slice(0, 10).map(q => [n(q[0], -160, 160), n(q[1], -160, 160), n(q[2], 0, 5)]) : [] }); },
   // Razernij: zelfde duur en halve schade als bij de Slager (Berserk.T en Berserk.HALF)
   fury(e) {
-    if (e.bk) return; e.bk = { t: 0, p: 0, mate: (e.dMate || 0) > (e.dMe || 0) }; if (!e.net) { e.hp = Math.max(1, e.hp); e.imm = Berserk.UP; } this.begin(e, 'rage', { y: e.pos.y, x: e.pos.x, z: e.pos.z }); e.vel.set(0, 0, 0); if (Net.host && e.nid) Net.say({ t: 'cb', i: e.nid, k: 1 });
+    if (e.bk) return; this.boss = e; e.bk = { t: 0, p: 0, mate: (e.dMate || 0) > (e.dMe || 0) }; if (!e.net) { e.hp = Math.max(1, e.hp); e.imm = Berserk.UP; } this.begin(e, 'rage', { y: e.pos.y, x: e.pos.x, z: e.pos.z }); e.vel.set(0, 0, 0); if (Net.host && e.nid) Net.say({ t: 'cb', i: e.nid, k: 1 });
     Hud.hint('Cerberus goes berserk: he can\'t be hurt for 2 seconds, then takes half damage for 20 seconds!');
   },
+  // De razende Cerberus (of null): de helhonden jagen dan op dezelfde speler als hij
+  mad() { const b = this.boss; return b && !b.dead && Berserk.on(b) && Foes.list.includes(b) ? b : null; },
   rage(e, dt) { const b = e.bk, h = e.m.rig.hell, E = Berserk.UP + Berserk.T; if (!b || b.done) { h.value = 0; return; } b.t += dt; if (!e.net) e.imm = Math.max(0, Berserk.UP - b.t); h.value = (b.t < E ? this.sm(0.4, 1.9, b.t) : Math.max(0, 1 - (b.t - E) / Berserk.DOWN)) * (0.46 + 0.07 * Math.sin(b.t * 7)); if (b.t >= E + Berserk.DOWN) b.done = true; },
   // ---- Weg zoeken: liever om smalle doorgangen heen, want hij is breed ----
   flow(e) {
