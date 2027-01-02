@@ -11580,7 +11580,7 @@ function moveBody(o, dt, step = 0) {
   for (const a of ['x', 'z']) {
     const old = p[a], oldY = p.y; p[a] += v[a] * dt;
     for (const b of colliders) {
-      if (!overlap(b, p.x, p.y, p.z, o.r, o.h)) continue;
+      if (!overlap(b, p.x, p.y, p.z, o.r, o.h) || !step && b.y1 - p.y <= 0.302) continue; /* over lage rommel stappen vijanden heen, net als in de looproutes */
       if (step && b.y1 - p.y <= step && v.y <= 0.5 && spaceFree(p.x, b.y1, p.z, o.r, o.h)) { p.y = b.y1; continue; }
       p[a] = old; p.y = oldY; v[a] = 0; break;
     }
@@ -12790,6 +12790,27 @@ function findPath(from, to) {
 }
 const near2 = p => { const f = (Team.sub?.flow || field)[cellOf(p[1]) * GN + cellOf(p[0])]; return f >= 0 && f < 75; };
 // Leven dat een baas alleen zou hebben: schade in procenten rekent hiermee, dus doet met twee spelers evenveel als alleen
+// ---------- Omweg: een zombie die niet vooruitkomt zoekt met kleine stappen een weg om het obstakel heen, ook als hij je ziet ----------
+const Way = {
+  S: 0.25, H: 12, at: -1, n: 0,
+  // Geeft de snelheid terug en past de looprichting f aan als het nodig is
+  step(e, dt, sp, dist, dx, dz, f, F) {
+    if (sp < 0.4 || dist < 1.5 || P.dead || e.pos.y > 0.3 || e.hop || e.clm || e.leap > 0 || e.rush > 0 || e.kind === 'cerberus') { e.way = null; e.wt = 0; return sp; }
+    if (e.way) { const w = e.way; e.wl -= dt; while (w.length && Math.hypot(w[0][0] - e.pos.x, w[0][1] - e.pos.z) < 0.16) w.shift(); if (w.length && e.wl > 0) { const x = w[0][0] - e.pos.x, z = w[0][1] - e.pos.z, l = Math.hypot(x, z) || 1; f.set(x / l, 0, z / l); return Math.min(sp, 3.2); } e.way = null; e.wt = 0; e.wf = 1.5; }
+    if (e.wf > 0) { e.wf -= dt; const x = f.x, z = f.z; flowDir(e.pos, f, F); if (!f.lengthSq()) f.set(x, 0, z); } // net om iets heen: nog even de looproute volgen in plaats van recht op je af
+    if (!(e.wt > 0)) { e.wt = 0.45; (e.wp ||= V3()).copy(e.pos); return sp; } if ((e.wt -= dt) > 0) return sp; if (e.pos.distanceTo(e.wp) > 0.11 * sp) { e.wn = 0; return sp; }
+    if (this.at === uTime.value) { e.wt = dt; return sp; } /* hooguit een per beeld */ if (f.lengthSq() && spaceFree(e.pos.x, e.pos.y + 0.302, e.pos.z, e.r + 0.2, e.h - 0.302)) return sp; /* staat in de drukte, niet tegen een obstakel */
+    this.at = uTime.value; this.n++; const w = this.find(e, dx, dz, F); if (w) { e.way = w; e.wl = 0.6 + w.length * 0.2; e.wn = 0; } else if ((e.wn = (e.wn || 0) + 1) > 8) { /* helemaal ingesloten: komt ergens anders weer uit de grond */ e.wn = 0; const s = Dead.on && e.type.undead && Dead.spot() || Foes.edge(); e.pos.set(s[0], 0, s[1]); e.stuck = 0; if (Dead.on && e.type.undead) e.rise = 1.5; } return sp;
+  },
+  find(e, dx, dz, F) {
+    const S = this.S, H = this.H, N = H * 2 + 1, R = H * S + e.r + 0.1, p = e.pos, r = e.r + 0.015, C = colliders.filter(b => b.x1 > p.x - R && b.x0 < p.x + R && b.z1 > p.z - R && b.z0 < p.z + R && b.y1 > p.y + 0.302 && b.y0 < p.y + e.h), from = this.from ||= new Int16Array(N * N), cost = this.cost ||= new Int16Array(N * N), q = this.q ||= new Int16Array(N * N); from.fill(-1); const s = H * N + H; from[s] = s; cost[s] = 0; q[0] = s; let n = 1, b = -1, bs = 1e9, bf = 1e9;
+    for (let h = 0; h < n; h++) {
+      const c = q[h], i = c % N, j = (c - i) / N, x = p.x + (i - H) * S, z = p.z + (j - H) * S, g = cellOf(z) * GN + cellOf(x), near = Math.hypot(dx + p.x - x, dz + p.z - z) < 1.2, v = near ? -2 : blocked[g] ? -1 : F[g]; if (near || v >= 0) { const t = v + cost[c] * S; if (t < bs - 0.01 || t < bs + 0.01 && v < bf) { bs = t; bf = v; b = c; } }
+      for (const [a, o] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = c + a + o * N; if (i + a < 0 || i + a >= N || j + o < 0 || j + o >= N || from[k] >= 0) continue; const X = x + a * S, Z = z + o * S; if (!inMap(X, Z, 0.3) || C.some(u => overlap(u, X, p.y, Z, r, e.h))) continue; from[k] = c; cost[k] = cost[c] + 1; q[n++] = k; }
+    }
+    if (b < 0) return null; const w = []; /* leeg = hij staat al op de beste plek */ for (let c = b; c !== s; c = from[c]) w.push([p.x + (c % N - H) * S, p.z + (Math.floor(c / N) - H) * S]); return w.reverse();
+  },
+};
 const solo = e => e.max / (e.bossK || 1);
 const Foes = {
   list: [], fieldT: 0, nadeT: 12, heard: 0, plans: 0,
@@ -12829,7 +12850,7 @@ const Foes = {
   breakShield(e) { e.broken = true; const S = e.m.shield, p = S.getWorldPosition(V3()); S.visible = false; Fx.spark(p, 40, 0x59636e, 5, 0.07, 1.2); Fx.spark(p, 20, 0xffc070, 7, 0.03, 0.5, 6); Sfx.at('shieldbreak', p, 1); e.stun = 1.3; Hud.points('Shield broken', 'gold'); Game.add(50, 'Shield', 'gold'); },
   // Extra schade op zwakke plekken
   weak(e, d) { if (e.kind === 'vlam' && d.x * Math.sin(e.yaw) + d.z * Math.cos(e.yaw) > 0.35) return 2.6; return 1; },
-  push(e, dt, speed, dist, dx, dz, high) { let px = 0, pz = 0; for (const o of this.list) if (o !== e && !o.dead && !o.type.fly) { const ax = e.pos.x - o.pos.x, az = e.pos.z - o.pos.z, q = Math.hypot(ax, az), k0 = 0.85; if (q < k0) { const k = (k0 - q) / k0 * 5 / (q || 0.1); px += (ax || rand(-0.1, 0.1)) * k; pz += az * k; } } if (dist < 0.8 && !high) { /* een zombie wijkt net genoeg en schiet niet meer opzij */ const k = e.type.undead ? 20 * Math.min(1, (0.8 - dist) / 0.25) : 20; px -= dx / dist * k; pz -= dz / dist * k; } e.vel.x = damp(e.vel.x, _f.x * speed, 8, dt) + px * dt * 6; e.vel.z = damp(e.vel.z, _f.z * speed, 8, dt) + pz * dt * 6; Stairs.move(e, dt); e.stuck += dt; if (e.pos.distanceTo(e.last) > 1.2 || e.see || P.dead) { e.stuck = 0; e.last.copy(e.pos); } if (e.stuck > 7) { const s = this.edge(); e.pos.set(s[0], 0, s[1]); e.stuck = 0; } },
+  push(e, dt, speed, dist, dx, dz, high) { let px = 0, pz = 0; for (const o of this.list) if (o !== e && !o.dead && !o.type.fly) { const ax = e.pos.x - o.pos.x, az = e.pos.z - o.pos.z, q = Math.hypot(ax, az), k0 = 0.85; if (q < k0) { const k = (k0 - q) / k0 * 5 / (q || 0.1); px += (ax || rand(-0.1, 0.1)) * k; pz += az * k; } } if (dist < 0.8 && !high) { /* een zombie wijkt net genoeg en schiet niet meer opzij */ const k = e.type.undead ? 20 * Math.min(1, (0.8 - dist) / 0.25) : 20; px -= dx / dist * k; pz -= dz / dist * k; } speed = Way.step(e, dt, speed, dist, dx, dz, _f, Team.sub?.flow || field); e.vel.x = damp(e.vel.x, _f.x * speed, 8, dt) + px * dt * 6; e.vel.z = damp(e.vel.z, _f.z * speed, 8, dt) + pz * dt * 6; Stairs.move(e, dt); e.stuck += dt; if (e.pos.distanceTo(e.last) > 1.2 || e.see || P.dead) { e.stuck = 0; e.last.copy(e.pos); } if (e.stuck > 7) { const s = this.edge(); e.pos.set(s[0], 0, s[1]); e.stuck = 0; } },
   hurt(e, dmg, info) { if (Cerb.cool(e, info)) return false; if (e.imm > 0 && !e.net && info?.src !== 't') return false; /* de Slager wordt razend */ if (info?.mine && !info.net) dmg *= tapK(info.src); if (info?.bu && info.mine && !info.net && !e.dead) Nades.tick(); if (e.net && !info?.net) return Net.hurt(e, dmg, info || {}); if (info?.blast && e.type.blast) dmg *= e.type.blast;
     if (e.dead) return false; if (info.mine && !info.net) e.byMe = true; if (e.ice && !e.ice.hold) return Wonder.shatter(e, info); if (Dead.insta > 0 && (info.mine || info.mate) && dmg > 0) dmg = Math.max(dmg, Dead.least()); /* Insta-Kill: elke klap doet minstens het leven van een gewone zombie, ook op bazen */ if (e.type.shield && info.blast) { e.open = 2.2; e.stun = Math.max(e.stun || 0, 0.9); if (!e.broken) { e.sh = (e.sh ?? e.type.shield) - dmg; if (e.sh <= 0) this.breakShield(e); } } if (e.type.shield && info.melee && !e.broken) { e.open = 1.8; e.stun = 0.7; }
     if ((e.type.boss || e.type.mini) && info.src !== 't') dmg = info.bu ? Nades.lim(e, dmg, info.bu) : Math.min(dmg, solo(e) * (info.top || 0.15)); if (info.streak && (e.type.boss || e.type.mini)) dmg *= 0.2; if (info.src !== 't' && Berserk.on(e)) dmg *= Berserk.HALF; /* razend: halve schade */ if (Lab.on && info.src !== 't') dmg = Lab.hurt(e, dmg, info); if (e.type.chief && !e.net && !e.bk && info.src !== 't' && !(Lab.on && !Lab.o.die)) dmg = Math.min(dmg, Math.max(0, e.hp - e.max / 2)); /* harde grens: geen klap gaat voorbij half leven voordat hij razend is */ if (e.type.mini && Net.on && !info.net) { const d = Math.max(0, Math.min(dmg, e.hp)); if (info.mate) e.dMate = (e.dMate || 0) + d; else if (info.mine) e.dMe = (e.dMe || 0) + d; } e.hp -= dmg; if (e.hook && !e.net && (info.hand || Hook.aim(e, info))) Hook.tear(e, dmg); if (e.fs) e.fs.dmg += dmg; e.flinch = Math.min(1, e.flinch + (info.head ? 1 : 0.45)); e.ping = 1.5; e.alert = Math.max(e.alert, 0.6); e.hitAt = 0;
@@ -17216,6 +17237,8 @@ const BigMap = {
   on: false, T: 6, t: 0,
   toggle() { if (this.on) { this.close(); return; } if (Intro.on || Exfil.fly) return; this.on = true; this.t = this.T; this.n = 0; document.body.classList.add('mapon'); this.base(); Sfx.play('tick', { gain: 0.5 }); this.draw(); },
   close() { if (!this.on) return; this.on = false; document.body.classList.remove('mapon'); },
+  // Terug (Esc, Backspace, B op de controller, terugknop van de muis): alleen de kaart dicht, niet ook het pauzemenu open
+  back() { if (this.on) { this.close(); this.ct = performance.now(); Sfx.play('tick', { gain: 0.4 }); return true; } return performance.now() - (this.ct ?? -1e4) < 250; },
   W: () => HI + 40 + 4,
   // Vaste ondergrond: vloer, muren en gebouwen, op de grootte van het scherm
   base() {
@@ -19671,7 +19694,7 @@ const Pad = {
     if (this.down('X')) { T.X = 0; T.use = /<b>F</.test(Shop.txt || ''); if (T.use && Env.nade()) { this.key('KeyF'); T.X = 9; } else if (!T.use) this.tap('KeyR'); }
     if (this.is('X') && T.X < 5) { T.X += dt; if (T.use && T.X > 0.22) { this.key('KeyF'); T.X = 9; } else if (!T.use && T.X > 0.6) { this.tap('KeyI'); T.X = 9; } } if (this.up('X')) { if (this.held.KeyF) this.key('KeyF', false); else if (T.use && T.X < 5) this.tap('KeyR'); T.X = 9; }
     if (this.down('Y')) { cycle(1); T.Y = 0; } if (this.is('Y') && T.Y < 0.33 && (T.Y += dt) >= 0.33 && own().length > 2) cycle(-2);
-    if (this.down('RB')) this.key('KeyG'); if (this.up('RB') && this.held.KeyG) this.key('KeyG', false); if (this.down('LB')) this.tap('KeyB'); if (this.down('B')) this.tap('KeyV');
+    if (this.down('RB')) this.key('KeyG'); if (this.up('RB') && this.held.KeyG) this.key('KeyG', false); if (this.down('LB')) this.tap('KeyB'); if (this.down('B')) { if (BigMap.on) BigMap.back(); else this.tap('KeyV'); }
     if (this.down('UP')) this.tap('KeyX'); if (this.down('RIGHT')) this.tap('KeyQ'); if (this.down('LEFT')) this.tap('KeyE'); if (this.down('DOWN')) this.tap(Streaks.on ? 'KeyT' : 'KeyM');
     if (this.down('VIEW')) T.V = 0; if (this.is('VIEW') && T.V < 0.5 && (T.V += dt) >= 0.5) this.tap('KeyN'); if (this.up('VIEW') && T.V < 0.5) this.tap('KeyL');
     if (P.dead || Fin.on || Exfil.fly) return; this.look(dt, L, R);
@@ -20415,7 +20438,8 @@ function lockFailed() { if (document.pointerLockElement || free || Loader.on) re
 for (const n of ['mousedown', 'keydown']) addEventListener(n, e => { if (e.repeat || Pad.syn || Game.mode !== 'play') return; if (Sfx.ctx?.state === 'suspended') Sfx.ctx.resume(); if (free && !Pad.on && e.code !== 'Escape' && e.code !== 'KeyP') lockMouse(); });
 function unlockMouse() { if (document.pointerLockElement) document.exitPointerLock(); }
 document.addEventListener('pointerlockerror', lockFailed);
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { wasLocked = true; free = false; } else if (Game.mode === 'choice') { if (Choice.bar >= 0) { free = true; Choice.close(); } /* Esc bij een automaat sluit hem */ } else if (!free) Game.pause(); });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { wasLocked = true; free = false; } else if (Game.mode === 'choice') { if (Choice.bar >= 0) { free = true; Choice.close(); } /* Esc bij een automaat sluit hem */ } else if (!free) { if (Game.mode === 'play' && document.hasFocus() && BigMap.back()) { free = true; return; } /* Esc met de kaart open sluit alleen de kaart */ Game.pause(); } });
+{ let b = false; addEventListener('mousedown', e => { if (e.button === 3) { b = Game.mode === 'play' && BigMap.on; if (b) { BigMap.back(); e.preventDefault(); } } }); addEventListener('mouseup', e => { if (e.button === 3 && b) { b = false; e.preventDefault(); } }); }
 addEventListener('mousemove', e => {
   if (Game.mode !== 'play' || P.dead || !(document.pointerLockElement || free)) return;
   const s = 0.0021 * Save.data.sens * (camera.fov / 75) * (P.ads > 0.5 ? W().sens || 1 : 1), x = clamp(e.movementX, -400, 400), y = clamp(e.movementY, -400, 400);
@@ -20432,7 +20456,7 @@ addEventListener('keydown', e => {
   if (Game.mode === 'pause' && !e.repeat && !Pad.syn && ['Escape', 'KeyP'].includes(e.code)) { e.preventDefault(); Game.back(); return; }
   if (Game.mode !== 'play') return; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; Input.k[e.code] = true;
   const n = /^Digit([0-9])$/.exec(e.code); if (n) { const id = own()[(+n[1] + 9) % 10]; if (id) switchTo(id); }
-  ({ KeyR: reload, KeyG: cookGrenade, KeyV: melee, KeyX: useStim, KeyB: () => Flash.throw(), KeyI: () => { if (!P.dead && P.reloadT <= 0 && !P.next) { P.insT = 2.6; Sfx.play('swap', { gain: 0.3 }); } }, KeyF: () => Shop.interact(), KeyM: () => BigMap.toggle(), KeyN: () => { if (Game.state === 'inter' && Game.wave && Game.timer > 1.5) { const b = Math.floor(Game.timer) * 15; Game.timer = 0.6; if (Net.guest) Net.say({ t: 'n' }); Game.add(b, 'Quick start'); } }, KeyL: () => { Mood.torch = !Mood.torch; Sfx.play('tick', { gain: 0.6 }); }, KeyQ: () => Streaks.airstrike(), KeyT: () => Ally.call(), KeyE: () => Shop.skip() || Streaks.placeSentry(), KeyP: () => Game.pause(), Escape: () => Game.pause() })[e.code]?.();
+  ({ KeyR: reload, KeyG: cookGrenade, KeyV: melee, KeyX: useStim, KeyB: () => Flash.throw(), KeyI: () => { if (!P.dead && P.reloadT <= 0 && !P.next) { P.insT = 2.6; Sfx.play('swap', { gain: 0.3 }); } }, KeyF: () => Shop.interact(), KeyM: () => BigMap.toggle(), KeyN: () => { if (Game.state === 'inter' && Game.wave && Game.timer > 1.5) { const b = Math.floor(Game.timer) * 15; Game.timer = 0.6; if (Net.guest) Net.say({ t: 'n' }); Game.add(b, 'Quick start'); } }, KeyL: () => { Mood.torch = !Mood.torch; Sfx.play('tick', { gain: 0.6 }); }, KeyQ: () => Streaks.airstrike(), KeyT: () => Ally.call(), KeyE: () => Shop.skip() || Streaks.placeSentry(), KeyP: () => Game.pause(), Backspace: () => BigMap.back(), Escape: () => { if (!BigMap.back()) Game.pause(); } })[e.code]?.();
 });
 for (const b of document.querySelectorAll('[data-do]')) b.onclick = () => {
   b.blur(); ({ start: () => { if (Net.on && Net.guest) { $('overtitle').textContent = 'WAITING FOR YOUR TEAMMATE'; return; } Loader.start(); }, coop: () => { Sfx.init(); Net.ui('kies'); }, resume: () => { if (!document.pointerLockElement) free = true; Game.play(); }, /* ook op het winscherm */ menu: () => { Game.save(); Net.quit(); Game.mode = 'menu'; Foes.clear(); Blast.clear(); Fires.clear(); Fx.wipe(); Shots.clear(); Streaks.reset(); Drops.clear(); Team.clear(); Dead.end(); Lab.end(); show('menu'); }, lab: () => Lab.open() })[b.dataset.do]();
