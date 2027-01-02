@@ -16814,7 +16814,7 @@ const Up = {
   ground(p, max = 6) { const h = rayWorld(p, V3(0, -1, 0), max); return h ? p.y - h.t : null; },
   // ---- Cyclone: windhoos ----
   // Per niveau: duur, straal van de zuiging, hoogte, snelheid, tijd in de lucht voor een zombie sterft
-  TW: { T: [0, 3.5, 4.5, 5.5], R: [0, 3, 4, 8], H: [0, 5, 7, 12], V: [0, 4.2, 4.6, 5], K: [0, 1, 1.5, 2] /* zoveel seconden in de slurf kost een vol leven, tot en met golf FW */ },
+  TW: { T: [0, 3.5, 4.5, 5.5], R: [0, 3, 4, 8], P: [0, 4.5, 6, 8] /* zover trekt hij gewone zombies aan; R is de slurf zelf en geldt voor bazen */, H: [0, 5, 7, 12], V: [0, 4.2, 4.6, 5], K: [0, 1, 1.5, 2] /* zoveel seconden in de slurf kost een vol leven, tot en met golf FW */ },
   tdmg(t) { return 0.25 / this.TW.K[t] * this.fade(t); },
   // Vorm van de slurf: straal op hoogte y (0 tot 1) en de kronkel van de as; dezelfde formules als in de shader
   tprof: y => 0.3 + 0.7 * Math.pow(y, 1.35) + 0.2 * Math.exp(-y * 16),
@@ -16861,7 +16861,7 @@ const Up = {
     const tick = (o.k -= dt) <= 0; if (tick) o.k = 0.25; const core = o.R * 0.36, top = Math.max(1.2, Math.min(o.h * 0.72, o.ce - 2.1));
     for (const e of [...o.in]) if (e.dead || e.fin || e.ice || !Foes.list.includes(e)) { o.in.delete(e); e.tw = null; }
     for (const e of [...Foes.list]) {
-      if (e.dead || e.fin || e.ice || e.rise > 0.3 || e.tw && e.tw !== o) continue; const dx = o.p.x - e.pos.x, dz = o.p.z - e.pos.z, l = Math.hypot(dx, dz) || 0.01, dy = e.pos.y - o.p.y, inn = o.in.has(e); if (!inn && (l > o.R || dy < -1.5 || dy > o.h)) continue;
+      if (e.dead || e.fin || e.ice || e.rise > 0.3 || e.tw && e.tw !== o) continue; const dx = o.p.x - e.pos.x, dz = o.p.z - e.pos.z, l = Math.hypot(dx, dz) || 0.01, dy = e.pos.y - o.p.y, inn = o.in.has(e); if (!inn && (l > (Wonder.big(e) || Cerb.steel(e) ? o.R : this.TW.P[o.up]) || dy < -1.5 || dy > o.h)) continue;
       if (Cerb.steel(e)) { /* niet mee te sleuren, wel te raken */ if (tick && Foes.hurt(e, solo(e) * this.tdmg(o.up), { src, mine: true, quiet: true })) { o.n++; Hud.marker(true); } continue; }
       if (Wonder.big(e) || e.type.mech && !e.type.low && !e.type.fly) { if (tick) Foes.hurt(e, solo(e) * 0.002 * o.up, { src, mine: true, quiet: true }); continue; }
       e.stun = Math.max(e.stun || 0, 0.35); e.act = null; e.clm = null; e.hop = null; e.vel.set(0, 0, 0); e.stuck = 0; e.drag = uTime.value;
