@@ -12027,7 +12027,7 @@ const WEAPONS = {
   shotgun: { name: 'Breaker', dmg: 160, rpm: 78, rate: [1, 1.57, 2.13, 2.7], auto1: true, mag: 7, res: 42, mag3: 3, res3: 250, pellets: 9, hip: 0.048, ads: 0.03, kick: 0.05, zoom: 58, reload: 2.4, head: 1.8, falloff: 16, fx: 'shotgun', shell: 1.6, special: 'Survive wave or round 2', at: 2 },
   sniper: { name: 'Falcon Eye', dmg: 500, rpm: 46, burst: 3, mag: 6, res: 36, hip: 0.07, ads: 0, kick: 0.055, zoom: 16, reload: 2.7, head: 4, pierce: true, scope: true, fx: 'sniper', shell: 1.4, special: '10 headshots' },
   rail: { name: 'Lasergun', dmg: 66, rpm: 460, rate: [1, 1.3, 1.65, 2], mag: 40, res: 240, auto: true, hip: 0.012, ads: 0, kick: 0.05, zoom: 42, reload: 2.5, head: 2.5, pierce: true, beam: true, fx: 'rail', special: 'Survive wave or round 4', at: 4 },
-  rocket: { name: 'Inferno', dmg: 340, rpm: 60, mag: 1, magMax: 1, res: 2, resT: [2, 2, 4, 8], /* reserve per rang */ hip: 0.01, ads: 0, kick: 0.045, zoom: 55, reload: 2.9, rocket: true, fx: 'rocket', special: 'Survive wave or round 6', at: 6 },
+  rocket: { name: 'Inferno', dmg: 340, rpm: 60, mag: 1, magMax: 1, res: 2, resT: [2, 2, 4, 4], /* reserve per rang */ hip: 0.01, ads: 0, kick: 0.045, zoom: 55, reload: 2.9, rocket: true, fx: 'rocket', special: 'Survive wave or round 6', at: 6 },
   minigun: { name: 'Midas', dmg: 60, rpm: 1700, mag: 250, res: 750, auto: true, hipOnly: true, steady: 0.12, hip: 0.017, ads: 0.016, kick: 0.0004, zoom: 60, reload: 3.4, head: 2, spin: 0.5, slow: 0.75, fx: 'minigun', shell: 1, special: 'Defeat Volkov or the Butcher', noStart: true },
   void: { name: 'Black Star', dmg: 0, rpm: 40, mag: 1, magMax: 1, res: 24, resUp: 0, hip: 0.004, ads: 0, kick: 0.05, zoom: 52, reload: 3.1, hole: true, fx: 'holeshot', special: 'Survive wave or round 8', at: 8, noStart: true },
   hammer: { name: 'Skybreaker', dmg: 900, rpm: 56, mag: 10, res: 32, magUp: 0.4, resUp: 0.5, hip: 0, ads: 0, kick: 0.05, zoom: 75, reload: 1.3, slam: true, fx: 'hammer', slow: 1.04, special: 'Only from the mystery box', box: true },
@@ -12340,7 +12340,7 @@ function fire() {
       }
       if (!w.pellets || i % 2 === 0) Fx[Rico.IDS[P.cur] ? 'bullet' : 'tracer'](mz, ep, tier(P.cur) ? TIERS[tier(P.cur)].col : undefined);
     }
-    if (w.burst) { const was = two && P.bq?.m > bm, hd = was || [...total.values()].some(t => t.head && !t.blocked), i = bn + 1; P.bq = i < w.burst && a.mag > 0 ? { id: P.cur, i, m: hd ? bm * 2 : 1, t: 0.13 } : null; if (P.bq && hd && !was) Hud.points(`Next shot ×${bm * 2}`, 'gold'); }
+    if (w.burst) { const was = two && P.bq?.i === bn + 1 && P.bq.hd, hd = was || [...total.values()].some(t => t.head && !t.blocked), i = bn + 1; P.bq = i < w.burst && a.mag > 0 ? { id: P.cur, i, hd, m: hd ? 2 : 1 /* na een headshot dubbele schade, stapelt niet */, t: 0.13 } : null; if (P.bq && hd && !was) Hud.points(`Next shot ×2`, 'gold'); }
     let anyHead = false, killed = false; const burst = P.cur === 'minigun' && tier('minigun') ? [...total.values()].filter(t => !t.blocked).map(t => t.pt) : null, hitE = new Set(total.keys()); if (burst && !burst.length && missP) burst.push(missP);
     for (const [e, t] of total) { if (t.blocked) { total.delete(e); Hud.marker(false, false, true); continue; } anyHead ||= t.head || t.weak; if (!two) Game.cash += Dead.hit(e); killed = Foes.hurt(e, t.dmg, { src: w.name, head: t.head, mine: true }) || killed; }
     if (burst?.length) killed = bulletBurst(burst, w.dmg * DM * EB.K[tier('minigun')], hitE, w.name) || killed;
@@ -14931,7 +14931,7 @@ const Hook = {
 Synth.make('chain', 0.5, (d, N) => { for (let i = 0; i < 15; i++) { const t = i * 0.027 + rand(0, 0.02), f = rand(1900, 3900); Synth.ring(d, N, t, 0.09, rand(0.12, 0.3), [[f, 1, 40], [f * 1.51, 0.6, 52], [f * 2.3, 0.3, 66]]); Synth.noise(d, N, t, 0.008, rand(0.2, 0.5), 9000, 3500, 1200); } }, 3);
 // ---------- De Slager: haakt een zombie naar zich toe en eet hem op om leven terug te krijgen ----------
 const Feast = {
-  EVERY: 30, FROM: 0.7, R: 13, T: 3, HEAL: 0.12, STOP: 0.08, V: 11, /* minstens zoveel tijd ertussen, pas onder dit deel van zijn leven, bereik, duur, deel dat hij terugkrijgt, zoveel schade breekt het af */
+  EVERY: 30, FROM: 0.7, R: 13, T: 3, HEAL: 0.25, STOP: 0.08, V: 11, /* minstens zoveel tijd ertussen, pas onder dit deel van zijn leven, bereik, duur, deel dat hij terugkrijgt, zoveel schade breekt het af */
   ok: z => z && !z.dead && !z.fin && !z.ice && !(z.rise > 0) && !z.hop && !z.clm && !z.pull && !z.lift && (z.kind === 'dode' || z.kind === 'renner'),
   sees: (e, z) => Hook.sees(e, Hook.chest(z.pos)),
   want(e) {
@@ -18582,7 +18582,7 @@ const Proc = {
 'use strict';
 // ---------- Versterkte Inferno: de raket klimt 18 meter, splitst en de delen duiken snel in een spiraal omlaag op de cirkel. De bom valt meteen mee, maar trager, en komt als laatste in het midden neer ----------
 const Barrage = {
-  N: [0, 8, 12, 12], S: [0, 4, 5.5, 7], RB: [0, 0, 0, 12], /* hoeveel raketten, hoe wijd ze neerkomen en de straal van de grote knal (alleen rang 3 heeft de bom) */ H: 18, r: [0, 4, 6, 4], /* straal van elke kleine raket per rang */ K: 0.45, /* deel van de gewone raketschade per deel */ HOME: 4, BB: [0, 0, 0, 0.5], BT: 0.92, /* grote knal per rang: deel van het leven van de Slager in deze golf, en hoe lang de bom valt */ up: [], sub: [], rings: [], rq: [], mq: [], bq: [],
+  N: [0, 8, 12, 12], S: [0, 4, 5.5, 7], RB: [0, 0, 0, 12], /* hoeveel raketten, hoe wijd ze neerkomen en de straal van de grote knal (alleen rang 3 heeft de bom) */ H: 18, r: [0, 4, 6, 4], /* straal van elke kleine raket per rang */ K: 0.45, /* deel van de gewone raketschade per deel */ KT: [1, 1, 1, 0.8], /* rang 3 doet 20% minder */ HOME: 4, BB: [0, 0, 0, 0.2], BT: 0.92, /* grote knal per rang: deel van het leven van de Slager in deze golf, en hoe lang de bom valt */ up: [], sub: [], rings: [], rq: [], mq: [], bq: [],
   // Leven van de Slager in deze golf: de levende, of anders zoals hij nu zou verschijnen (elke volgende is 10% taaier)
   butch() { const b = Foes.list.find(e => e.kind === 'slager' && !e.dead); if (b) return solo(b); return this.butchAt(Game.wave) * this.tough(Game.wave); },
   // Extra leven van de Slager per tiental rondes: 10 = 20.000, 20 = 80.000, 30 = 166.000, 40 = 244.000 (de eerste van die ronde, alleen), daarna niets extra
@@ -18612,7 +18612,7 @@ const Barrage = {
   },
   // Het wapen zelf omhoog; wie richt laat het vizier even los
   pose(gun, a) { const o = this.lift; if (!o) return; const k = o.k, g = gun.g, P0 = this.PO; g.position.x += k * (a * gun.hipX + P0[0]); g.position.y += k * (a * (gun.hipY + gun.sight) + P0[1]); g.position.z += k * (a * (gun.hipZ - gun.adsZ) + P0[2]); g.rotation.x += o.w * k; },
-  fire(tip, from, d, DM, t) { const L = this.lift?.ph === 0 ? this.lift : null, to = L ? L.to : this.aim(from, d), wall = rayWorld(from, tip.clone().sub(from).normalize(), tip.distanceTo(from) + 0.1), a = rand(6.283); this.launch(wall ? from.clone() : tip, to, t, a, WEAPONS.rocket.dmg * DM * this.K, L?.ring); Net.fx('bar', wall ? from : tip, to, t, a); },
+  fire(tip, from, d, DM, t) { const L = this.lift?.ph === 0 ? this.lift : null, to = L ? L.to : this.aim(from, d), wall = rayWorld(from, tip.clone().sub(from).normalize(), tip.distanceTo(from) + 0.1), a = rand(6.283); this.launch(wall ? from.clone() : tip, to, t, a, WEAPONS.rocket.dmg * DM * this.K * this.KT[t], L?.ring); Net.fx('bar', wall ? from : tip, to, t, a); },
   launch(p, to, t, a, dmg, ring) {
     const top = (q, l) => { const h = rayWorld(q, V3(0, 1, 0), l + 0.5); return q.y + (h ? Math.max(0.3, h.t - 0.5) : l); }, Y = Math.max(to.y, p.y - 1.5) + this.H, c = V3(to.x, Math.min(Y, top(V3(to.x, to.y + 0.4, to.z), Y - to.y)), to.z), b = V3(lerp(p.x, to.x, 0.3), Math.min(Y + 1.5, top(p, this.H + 1.5)), lerp(p.z, to.z, 0.3));
     const l = Math.hypot(to.x - p.x, to.z - p.z), o = { u: t, vis: Ghost.cur, p: p.clone(), a: p.clone(), b, c, to, t: 0, T: 0.75 + l / 75, n: this.N[t], S: this.S[t], R: this.RB[t], B: this.BB[t], a0: a, dmg, m: this.mesh(3.6, true), hurt: false, left: this.N[t] + (this.BB[t] ? 1 : 0), s: 0 }; o.ring = ring || this.ring(to, o.S + 1); /* de cirkel toont waar de kleine raketten neerkomen, de grote knal reikt verder */ this.up.push(o);
@@ -18652,7 +18652,7 @@ const Barrage = {
     if (s.main) return this.big(o, p);
     const r = this.r[o.u], near = !o.hurt && p.distanceTo(P.pos) < r + 1; if (near) o.hurt = true; explode(p, r, o.dmg, { mine: true, src: WEAPONS.rocket.name, shk: 0.3, kr: near ? r : 0.01, hit: (e, v) => this.chop(o, e, v) }); /* een salvo doet jou hooguit een keer pijn */
   },
-  // Slotklap: iedereen in de straal verliest 50% van het leven van de Slager, zonder afname naar de rand; achter een muur een derde
+  // Slotklap: iedereen in de straal verliest 20% van het leven van de Slager, zonder afname naar de rand; achter een muur een derde
   big(o, p) {
     const B = o.B, D = this.butch() * B, R = o.R, near = !o.hurt && p.distanceTo(P.pos) < R + 1, c = V3(p.x, p.y + 0.6, p.z), at = V3(p.x, Math.max(p.y, 0.4) + 0.3, p.z); if (near) o.hurt = true; this.flare(p, R);
     explode(p, R, D, { mine: true, src: WEAPONS.rocket.name, shk: 0.9 * Nuke.pow(R), kr: near ? R : 0.01, top: B, hit: e => (e.type.chief ? solo(e) * B : D) * (canSee(at, Foes.mid(e)) || canSee(c, Foes.mid(e)) ? 1 : 0.35) });
